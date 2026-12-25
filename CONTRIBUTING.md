@@ -29,6 +29,12 @@ When changing compatibility behavior, update [the Python contract](packages/sdk/
 
 See [module architecture](packages/sdk/docs/architecture.md) before adding new code. Environment examples use server-side `SHOTGRID_*` variables; do not put script keys into a bundled browser example.
 
+## Documentation site
+
+Run `pnpm docs:dev` from the repository root to preview the bilingual site at the printed local URL under `/shotgrid-js-sdk/`. Run `pnpm docs:build` to check the production site and `pnpm docs:preview` to serve the built files. Edit the existing Markdown sources, not the generated files under `docs/site/.generated` or `docs/site/dist`. Add new published pages to `docs/site/pages.mjs` in both languages.
+
+To enable deployment, select **Settings → Pages → Build and deployment → Source → GitHub Actions**. The Documentation workflow builds on pull requests and deploys only from `master`. Use **Actions → Documentation → Run workflow** on `master` to redeploy manually.
+
 ## Pre-commit
 
 `pnpm install` runs a prepare script that installs Lefthook in a repository checkout. CI and production-only installs skip hook setup. The dependency's own postinstall is disabled; our script controls setup explicitly. `pnpm hooks:install` can reinstall hooks manually.

@@ -2,6 +2,8 @@
 
 # shotgrid-js-sdk
 
+[Read online](https://shawnden-coder.github.io/shotgrid-js-sdk/en/)
+
 TypeScript SDK for Autodesk Flow Production Tracking (ShotGrid / Shotgun), with typed fluent queries, OAuth token management, and Python-style entity methods. Built for server tools and full-stack TypeScript applications.
 
 The workspace members `shotgrid-js-sdk` and `shotgrid-cli` have sources in `packages/sdk/src/` and `packages/cli/src/`. Both publish independently to GitHub Packages under `@shawnden-coder`. The private `shotgrid-workspace` root is not published.
