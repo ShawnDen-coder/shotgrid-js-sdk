@@ -110,6 +110,8 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 ## 离线 CLI（阶段 A）
 
+如果使用编程 Agent，可以[从 GitHub 安装 `shotgrid-cli` skill](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/install-skill.zh-CN.md)。
+
 CLI 单独发布。按上面的步骤登录 GitHub Packages 后，运行 `npm install -g @shawnden-coder/shotgrid-cli`，再运行 `shotgrid --help`。如需从源码运行，使用 Node.js 22+ 和仓库指定的 pnpm，在仓库根目录执行：
 
 ```sh
