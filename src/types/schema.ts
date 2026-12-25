@@ -22,6 +22,7 @@ export interface ProjectFields extends CommonFields {
 }
 
 export interface AssetFields extends CommonFields {
+  image: string | null
   code: string
   project: EntityLink<'Project'> | null
   sg_status_list: string | null
@@ -68,6 +69,7 @@ export interface SequenceFields extends CommonFields {
 }
 
 export interface HumanUserFields extends CommonFields {
+  image: string | null
   name: string
   login: string
   email: string | null
@@ -85,27 +87,44 @@ export interface EntitySchema {
   HumanUser: HumanUserFields
 }
 
-export type EntityType = keyof EntitySchema & string
+export interface EventLogEntryFields {
+  event_type: string
+  entity: EntityLink | null
+  project: EntityLink<'Project'> | null
+  attribute_name: string | null
+  meta: Record<string, unknown> | null
+  user: EntityLink<'HumanUser' | 'ApiUser'> | null
+  created_at: string
+  session_uuid: string | null
+}
+
+// Existing consumers may already declare EventLogEntry in their site registry.
+export type RegisteredEntities = EntitySchema &
+  Omit<{ EventLogEntry: EventLogEntryFields }, keyof EntitySchema>
+export type EntityType = keyof RegisteredEntities & string
 export type EntityField<E extends EntityType> =
   | 'id'
   | 'type'
   | (E extends EntityType
-      ? (keyof EntitySchema[E] & string) | `${keyof EntitySchema[E] & string}.${string}`
+      ? (keyof RegisteredEntities[E] & string) | `${keyof RegisteredEntities[E] & string}.${string}`
       : never)
-export type Entity<E extends EntityType = EntityType> = BaseEntity<E> & EntitySchema[E]
+export type Entity<E extends EntityType = EntityType> = BaseEntity<E> & RegisteredEntities[E]
 export type SelectedEntity<
   E extends EntityType,
   F extends readonly EntityField<E>[],
 > = BaseEntity<E> &
-  Pick<EntitySchema[E], Extract<F[number], keyof EntitySchema[E]>> & {
+  Pick<RegisteredEntities[E], Extract<F[number], keyof RegisteredEntities[E]>> & {
     [P in F[number] as P extends `${string}.${string}` ? P : never]: unknown
   }
 
-export type EntityInput<E extends EntityType> = Partial<Omit<EntitySchema[E], keyof CommonFields>>
+export type EntityInput<E extends EntityType> = Partial<
+  Omit<RegisteredEntities[E], keyof CommonFields>
+>
 export type ExactInput<E extends EntityType, D> = D &
   Record<Exclude<keyof D, keyof EntityInput<E>>, never>
 export type MutationResult<
   E extends EntityType,
   D,
   F extends readonly EntityField<E>[] = readonly [],
-> = BaseEntity<E> & Pick<EntitySchema[E], Extract<keyof D | F[number], keyof EntitySchema[E]>>
+> = BaseEntity<E> &
+  Pick<RegisteredEntities[E], Extract<keyof D | F[number], keyof RegisteredEntities[E]>>

@@ -98,6 +98,37 @@ test('authentication failure precedes dispatch, but a wrong update receipt is am
   assert.equal(bad.calls.length, 1)
 })
 
+test('dynamic names use the same queries, grouping, mutations and request controls', async () => {
+  const item = { id: '13', type: 'CustomEntity32', attributes: { sg_tier: 'A' } }
+  const { sg, calls } = fixture((config) => {
+    if (config.url?.endsWith('_search'))
+      return { data: [item], meta: { count: 1 }, links: { next: null } }
+    if (config.url?.endsWith('_summarize')) return { data: { groups: [], summaries: { id: 1 } } }
+    return { data: item }
+  })
+  const name: string = 'CustomEntity32'
+  const options = { timeoutMs: 200, maxResponseBytes: 10000, maxRequestBytes: 3000 }
+  const result = await sg.dynamic.findOne(name, [['sg_tier', 'is', 'A']], ['sg_tier'], options)
+  assert.equal(result?.id, 13)
+  assert.equal(result?.sg_tier, 'A')
+  assert.equal(calls[0].url, '/entity/custom_entity_32s/_search')
+  assert.equal(calls[0].timeout, 200)
+  assert.equal(calls[0].maxContentLength, 10000)
+  assert.equal(calls[0].maxBodyLength, 3000)
+  const summary = await sg.dynamic.summarize(name, [], [{ field: 'id', type: 'count' }], {
+    grouping: [{ field: 'sg_tier', type: 'exact', direction: 'asc' }],
+  })
+  assert.equal(summary.summaries.id, 1)
+  await sg.dynamic.create(name, { sg_tier: 'A' })
+  await sg.dynamic.update(name, 13, { sg_tier: 'B' })
+  assert.equal(calls[3].url, '/entity/custom_entity_32s/13')
+  await sg.dynamic.fieldRead(name)
+  assert.equal(calls[4].url, '/schema/custom_entity_32/fields')
+  const page = await sg.rest.search('custom_entity_32s')
+  assert.equal(page.meta?.count, 1)
+  assert.equal(page.links?.next, null)
+})
+
 test('standalone authentication obeys cancellation during retry backoff', async () => {
   const controller = new AbortController()
   let attempts = 0

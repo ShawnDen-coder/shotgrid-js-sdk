@@ -1,12 +1,12 @@
 import type { FilterOperator } from './query'
-import type { EntityField, EntitySchema, EntityType } from './schema'
+import type { EntityField, EntityType, RegisteredEntities } from './schema'
 
 type FieldValue<E extends EntityType, K extends EntityField<E>> = K extends 'id'
   ? number
   : K extends 'type'
     ? E
-    : K extends keyof EntitySchema[E]
-      ? EntitySchema[E][K]
+    : K extends keyof RegisteredEntities[E]
+      ? RegisteredEntities[E][K]
       : unknown
 type Comparable<V> = V extends readonly (infer Item)[] ? Item : V
 type TimeUnit = 'HOUR' | 'DAY' | 'WEEK' | 'MONTH' | 'YEAR'

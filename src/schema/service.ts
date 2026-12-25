@@ -2,19 +2,7 @@ import { snakeCase } from '../entities/names'
 import type { RestClient } from '../http/rest-client'
 import type { EntityType, JsonApiResponse, OperationOptions } from '../types'
 
-export interface SchemaProperty<T = unknown> {
-  value: T
-  editable: boolean
-}
-export interface EntitySchemaInfo {
-  name: SchemaProperty<string>
-  visible: SchemaProperty<boolean>
-}
-export interface FieldSchemaInfo {
-  data_type: SchemaProperty<string>
-  name: SchemaProperty<string>
-  [property: string]: unknown
-}
+import type { EntitySchemaInfo, FieldSchemaInfo } from '../types/metadata'
 
 export class SchemaService {
   private readonly rest: RestClient

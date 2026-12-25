@@ -20,11 +20,12 @@ export interface SummaryField<E extends EntityType> {
   field: EntityField<E>
   type: SummaryType
 }
-export interface SummaryOptions<E extends EntityType> extends OperationOptions {
+export interface SummaryOptions<E extends EntityType, Field extends string = EntityField<E>>
+  extends OperationOptions {
   filter_operator?: 'all' | 'any'
   include_archived_projects?: boolean
   grouping?: readonly {
-    field: EntityField<E>
+    field: Field
     type:
       | 'exact'
       | 'tens'
