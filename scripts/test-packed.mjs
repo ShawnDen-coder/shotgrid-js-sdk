@@ -15,12 +15,18 @@ try {
   const pnpm = env.npm_execpath
   assert(pnpm, 'Run via pnpm test:package')
   const archive = join(cwd, 'package.tgz')
-  const args = ['pack', '--out', archive]
-  if (/\.[cm]?js$/.test(pnpm)) execFileSync(process.execPath, [pnpm, ...args], { env })
-  else execFileSync(pnpm, args, { env })
+  const pack = (destination, directory = process.cwd()) => {
+    const args = ['pack', '--out', destination]
+    const settings = { cwd: directory, env }
+    if (/\.[cm]?js$/.test(pnpm)) execFileSync(process.execPath, [pnpm, ...args], settings)
+    else execFileSync(pnpm, args, settings)
+  }
+  pack(archive)
+  if (name === 'shotgrid-cli') pack(join(cwd, 'sdk.tgz'), join(process.cwd(), '..', 'sdk'))
   fs.writeFileSync(join(cwd, 'package.json'), '{"private":true}')
+  const archives = name === 'shotgrid-cli' ? './sdk.tgz ./package.tgz' : './package.tgz'
   execSync(
-    'npm install ./package.tgz --ignore-scripts --no-audit --no-fund --prefer-offline',
+    `npm install ${archives} --ignore-scripts --no-audit --no-fund --prefer-offline`,
     options,
   )
 
@@ -58,6 +64,15 @@ try {
   } else {
     const bin = join('node_modules', '.bin', 'shotgrid')
     assert.equal(JSON.parse(execSync(`${bin} commands --json`, options)).ok, true)
+    execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        "const { AuthService } = await import('shotgrid-js-sdk'); if (typeof AuthService !== 'function') process.exit(1)",
+      ],
+      options,
+    )
     const bad = spawnSync(`${bin} entity find Task --limit 0 --validate --json`, {
       ...options,
       shell: true,

@@ -88,6 +88,10 @@ jobs:
           tar -xzf ./*.tgz
           cd package
           npm pkg set "name=@shawnden-coder/$NAME"
+          if [ "$NAME" = 'shotgrid-cli' ]; then
+            SDK_RANGE=$(node -p "require('./package.json').dependencies['shotgrid-js-sdk']")
+            npm pkg set "dependencies.shotgrid-js-sdk=npm:@shawnden-coder/shotgrid-js-sdk@$SDK_RANGE"
+          fi
       - working-directory: package
         run: npm publish --ignore-scripts --registry https://npm.pkg.github.com
         env:
