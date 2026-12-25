@@ -97,7 +97,7 @@ Core runtime dependencies do not include oRPC, React, Vue, a query cache, or a l
 
 Error causes are retained for debugging but are non-enumerable to avoid accidentally serializing Axios configuration. That does not make whole errors safe to send to browsers: expose application-level messages and selected fields, as the examples do.
 
-Full Python parity, uploads/downloads, text-search compatibility, filter presets, schema writes, and Schema-to-TypeScript generation remain outside the current high-level API. Dates remain API strings. Tests use protocol fixtures rather than a real ShotGrid site.
+`sg.files` supports single-part file and thumbnail transfers. Full Python parity, multipart uploads, text-search compatibility, filter presets, schema writes, and Schema-to-TypeScript generation remain outside the current high-level API. Dates remain API strings. Tests use protocol fixtures rather than a real ShotGrid site.
 
 ## Development
 

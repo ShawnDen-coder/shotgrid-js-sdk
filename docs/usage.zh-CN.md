@@ -107,7 +107,7 @@ const asset = await sg.findOne('Asset', [], ['code', 'sg_pipeline_tag'])
 // asset: { type: 'Asset'; id: number; code: string; sg_pipeline_tag: string | null } | null
 ```
 
-内置注册表覆盖 Project、Asset、Shot、Task、Version、Sequence、HumanUser 的常用字段，描述字段被选中时的值类型，不保证所有工作室都有这些字段。服务器始终是最终依据。通过声明合并添加实体和字段；没有被查询选中的字段不会出现在静态结果类型中。
+内置注册表覆盖 Project、Asset、Shot、Task、Version、Sequence、HumanUser、EventLogEntry 的常用字段，描述字段被选中时的值类型，不保证所有工作室都有这些字段。服务器始终是最终依据。通过声明合并添加实体和字段；没有被查询选中的字段不会出现在静态结果类型中。
 
 支持以已注册字段为起点的点路径，例如 `entity.Asset.code`。在引入 schema 感知的路径生成前，其投影值为 `unknown`。过滤参数使用 `unknown` 以容纳关系操作符的不同参数结构。类型化写入排除只读元数据。
 
@@ -157,7 +157,48 @@ Schema 读取会去掉响应外层结构；单字段读取返回以字段名为�
 
 `sg.rest.request<T>(method, path, options)` 接受 `signal`、`params`、`data` 和 `contentType`。快捷方法包括 `get`、`post`、`put`、`delete`、`search`、`list`、`read`、`create`、`update`、`remove`、`batch`、`schema`。路径相对于配置的 API 版本，查询参数单独传入。绝对 URL 和目录穿越路径会被拒绝。
 
+## 动态字段与原始响应
+
+字段名在运行时才确定时，使用 `sg.dynamic`。它复用实体方法的协议处理，保留 `id` 和 `type`，其他字段值为 `unknown`，读取前先缩小类型。固定字段继续使用强类型方法。动态入口提供 `find`、`findOne`、`iterate`、`create`、`update`、`delete`、`revive`、`summarize` 和 `fieldRead`。
+
+```ts
+const entity: string = 'CustomEntity32'
+const field: string = 'sg_tier'
+const row = await sg.dynamic.findOne(entity, [[field, 'is_not', null]], [field])
+if (row && typeof row[field] === 'string') console.log(row[field])
+const fields = await sg.dynamic.fieldRead(entity)
+const targets = fields[field]?.properties?.valid_types?.value
+const page = await sg.rest.search('assets', { filters: [] })
+console.log(targets, page.links?.next, page.meta)
+```
+
+## 文件字段
+
+在 Node.js 22 中，用 `Uint8Array` 上传单个非分片文件。`upload` 的第三个参数指定附件字段；`uploadThumbnail` 使用 `image`。签名 PUT 通过独立的 Fetch 请求发送，不携带站点令牌，仅接受站点自身的上传端点或 S3 HTTPS 地址。下载返回字节，不跟随重定向。
+
+```ts
+const signal = AbortSignal.timeout(30_000)
+const bytes = await sg.files.downloadThumbnail('Asset', 42, { signal })
+await sg.files.uploadThumbnail('Asset', 43, bytes, {
+  filename: 'preview.jpg', contentType: 'image/jpeg', signal, authReplay: 'never',
+})
+const file = await sg.files.download('Version', 7, 'sg_uploaded_movie')
+await sg.files.upload('Version', 8, 'sg_uploaded_movie', file, {
+  filename: 'review.mov', authReplay: 'never',
+})
+```
+
 ## 配置与错误
+
+默认 `authReplay: 'always'` 保持首次 401 后最多重放一次的行为。`'read-only'` 仅重放 GET、HEAD、OPTIONS 和查询、汇总的 POST；`'never'` 禁止重放。可在客户端或单次操作上设置。若创建或更新必须只发送一次，请显式禁用重放。
+
+```ts
+await sg.update('Asset', 42, { code: 'Hero' }, undefined, {
+  authReplay: 'never', timeoutMs: 10_000, maxResponseBytes: 262_144, signal,
+})
+```
+
+`timeoutMs`、`maxRequestBytes`、`maxResponseBytes` 按 HTTP 请求生效，Axios 的字节限制依赖适配器。共享认证使用客户端级限制。独立调用 `AuthService.authenticate` 和 `refresh` 时，可在第二个参数传入限制与 `signal`。链式查询使用 `.requestOptions({ timeoutMs: 5000 })`。用 `signal` 限制整个操作，取消等待不会中止其他调用共享的认证。初次认证失败时，`ShotGridClientError.outcome` 为 `not_sent`，表示该业务请求尚未发送；`unknown` 不证明写入失败，不能据此安全重试。
 
 配置包括 `apiVersion`（默认 `v1.1`）、`timeoutMs`（15 秒）、`leewayMs`（30 秒，上限为令牌有效期的一半）、`maxRetries`（符合条件的令牌交换重试 2 次）、`retryBaseDelayMs`（300）、`logger`，以及可注入的 Axios `httpClient`。注入实例需要自行配置 API `baseURL`、超时及其他默认值。
 
