@@ -1,6 +1,20 @@
 # Changelog
 
 - - -
+## cli-0.2.0 - 2026-12-25
+#### Features
+- (**cli**) add persisted authentication profiles - (8908894) - ShawnDen-coder
+#### Documentation
+- (**cli**) document sign-in and profile management - (b97ee4b) - ShawnDen-coder
+- explain how to install the ShotGrid CLI skill - (5a069e7) - ShawnDen-coder
+#### Build system
+- (**cli**) wire the SDK dependency into packaging - (628a96e) - ShawnDen-coder
+#### Continuous Integration
+- (**cli**) verify authentication on macOS and Linux - (de67af9) - ShawnDen-coder
+- (**release**) publish SDK and CLI exclusively to GitHub Packages - (b6e3563) - ShawnDen-coder
+
+- - -
+
 ## cli-0.1.0 - 2026-12-25
 #### Features
 - (**cli**) validate entity queries from flags, files and stdin with structured feedback - (38d6778) - ShawnDen-coder
