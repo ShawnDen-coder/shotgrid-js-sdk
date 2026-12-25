@@ -11,10 +11,11 @@ import { waitForAuth } from './http/options'
 import { RestClient } from './http/rest-client'
 import { Transport } from './http/transport'
 import { SchemaService } from './schema/service'
-import type { EntityType, ShotGridClientOptions } from './types'
+import type { DynamicOperations, EntityType, ShotGridClientOptions } from './types'
 
 /** Public composition root; business logic belongs to the individual services. */
 export class ShotGridClient {
+  readonly dynamic: DynamicOperations
   readonly rest: RestClient
   readonly auth: { authenticate: (options?: { signal?: AbortSignal }) => Promise<void> }
   readonly schema: SchemaService
@@ -68,6 +69,17 @@ export class ShotGridClient {
     this.batch = batches.execute.bind(batches)
     const summaries = new SummaryService(this.rest)
     this.summarize = summaries.summarize.bind(summaries)
+    this.dynamic = {
+      fieldRead: this.schema.fieldRead.bind(this.schema),
+      find: this.find,
+      findOne: this.findOne,
+      iterate: this.iterate,
+      create: this.create,
+      update: this.update,
+      delete: this.delete,
+      revive: this.revive,
+      summarize: this.summarize,
+    } as DynamicOperations
   }
 
   entity<E extends EntityType>(entity: E): EntityRepository<E> {

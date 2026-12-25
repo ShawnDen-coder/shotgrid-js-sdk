@@ -1,5 +1,5 @@
 import type { OperationOptions } from './client-options'
-import type { EntityField, EntityLink, EntitySchema, EntityType } from './schema'
+import type { EntityField, EntityLink, EntityType, RegisteredEntities } from './schema'
 
 export type FilterOperator =
   | 'is'
@@ -61,10 +61,12 @@ export type FindOneOptions<E extends EntityType = EntityType> = Omit<
 export type MultiEntityUpdateMode = 'set' | 'add' | 'remove'
 type MultiEntityField<E extends EntityType> = E extends EntityType
   ? {
-      [K in keyof EntitySchema[E]]: NonNullable<EntitySchema[E][K]> extends readonly EntityLink[]
+      [K in keyof RegisteredEntities[E]]: NonNullable<
+        RegisteredEntities[E][K]
+      > extends readonly EntityLink[]
         ? K
         : never
-    }[keyof EntitySchema[E]] &
+    }[keyof RegisteredEntities[E]] &
       string
   : never
 export type MultiEntityUpdateModes<E extends EntityType = EntityType> = Partial<

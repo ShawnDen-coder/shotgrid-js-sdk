@@ -37,3 +37,21 @@ export async function fluentConsumer(sg: ShotGridClient) {
   // @ts-expect-error select narrows the public result
   records[0].project
 }
+
+export async function runtimeConsumer(sg: ShotGridClient, entity: string, field: string) {
+  const row = await sg.dynamic.findOne(entity, [[field, 'is', false]], [field])
+  if (row) {
+    const id: number = row.id
+    // @ts-expect-error runtime values require narrowing
+    const invalid: string = row[field]
+    void invalid
+    await sg.dynamic.update(entity, id, { [field]: true }, undefined, { authReplay: 'never' })
+  }
+  // @ts-expect-error dynamic field names do not disable operator checks
+  await sg.dynamic.find(entity, [[field, 'typo', 1]])
+  const events = await sg.find('EventLogEntry', [], ['event_type', 'meta'])
+  const eventType: string = events[0].event_type
+  const fields = await sg.schema.fieldRead('Task')
+  const targets: string[] | undefined = fields.entity.properties?.valid_types?.value
+  void [eventType, targets]
+}

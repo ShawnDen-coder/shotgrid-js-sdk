@@ -8,5 +8,6 @@ export interface JsonApiRecord<TAttributes extends object = object> {
 
 export interface JsonApiResponse<TData> {
   data: TData
+  meta?: Record<string, unknown>
   links?: { self?: string; next?: string | null; prev?: string | null }
 }

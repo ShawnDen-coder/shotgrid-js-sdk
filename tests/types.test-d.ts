@@ -7,10 +7,15 @@ declare module '../src' {
   }
   interface EntitySchema {
     StudioEntity: { code: string; asset: EntityLink<'Asset'> | null }
+    // Existing site declarations must override the default EventLogEntry shape.
+    EventLogEntry: { event_type: string; meta: unknown; site_custom: string }
   }
 }
 
 export async function checkTypes(sg: ShotGridClient) {
+  const event = await sg.findOne('EventLogEntry', [], ['site_custom'])
+  const customEventField: string | undefined = event?.site_custom
+  void customEventField
   const assets = await sg.find('Asset', [['code', 'is', 'Hero']], ['code', 'project'])
   const code: string = assets[0].code
   const type: 'Asset' = assets[0].type
