@@ -35,6 +35,8 @@ jobs:
         run: |
           pnpm lint
           pnpm docs:check
+          # The CLI imports the SDK public entry, which resolves to build output.
+          pnpm --filter shotgrid-js-sdk --fail-if-no-match build
           pnpm lint:boundaries
           pnpm test:release
       - name: Type check, test, build and install tarball
