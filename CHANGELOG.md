@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0](https://github.com/ShawnDen-coder/shotgrid-js-sdk/compare/v1.1.2...v1.2.0) (2026-12-25)
+
+
+### Features
+
+* **files:** transfer single-part attachments and thumbnails ([230f7d1](https://github.com/ShawnDen-coder/shotgrid-js-sdk/commit/230f7d1144bc8e9ad5e69af0b71702521da340a5))
+* **http:** control auth replay, cancellation and request limits per operation ([b9366f0](https://github.com/ShawnDen-coder/shotgrid-js-sdk/commit/b9366f0fb8e25dd87f9d2322205e28c48f39b1cd))
+* **types:** support dynamic entity operations and extend schema and event types ([24ea0bf](https://github.com/ShawnDen-coder/shotgrid-js-sdk/commit/24ea0bf48299cb45edf9ead2547b71fe0ece1ebb))
+
 ## [1.1.2](https://github.com/ShawnDen-coder/shotgrid-js-sdk/compare/v1.1.1...v1.1.2) (2026-03-09)
 
 
