@@ -4,6 +4,7 @@ import { AuthService } from './auth/service'
 import { TokenManager } from './auth/token-manager'
 import { BatchService } from './entities/batch'
 import type { EntityQuery } from './entities/builder'
+import { FileService } from './entities/files'
 import { EntityRepository } from './entities/repository'
 import { EntityService } from './entities/service'
 import { SummaryService } from './entities/summary'
@@ -15,6 +16,7 @@ import type { DynamicOperations, EntityType, ShotGridClientOptions } from './typ
 
 /** Public composition root; business logic belongs to the individual services. */
 export class ShotGridClient {
+  readonly files: FileService
   readonly dynamic: DynamicOperations
   readonly rest: RestClient
   readonly auth: { authenticate: (options?: { signal?: AbortSignal }) => Promise<void> }
@@ -56,6 +58,7 @@ export class ShotGridClient {
       maxResponseBytes: options.maxResponseBytes,
     }
     this.rest = new RestClient(new Transport(http, tokens, defaults))
+    this.files = new FileService(this.rest, `${baseUrl}/api/${apiVersion}`, defaults)
     this.entities = new EntityService(this.rest)
     this.schema = new SchemaService(this.rest)
     this.find = this.entities.find.bind(this.entities)

@@ -51,7 +51,8 @@ export async function runtimeConsumer(sg: ShotGridClient, entity: string, field:
   await sg.dynamic.find(entity, [[field, 'typo', 1]])
   const events = await sg.find('EventLogEntry', [], ['event_type', 'meta'])
   const eventType: string = events[0].event_type
+  const bytes: Uint8Array = await sg.files.downloadThumbnail('Asset', 1)
   const fields = await sg.schema.fieldRead('Task')
   const targets: string[] | undefined = fields.entity.properties?.valid_types?.value
-  void [eventType, targets]
+  void [eventType, bytes, targets]
 }
