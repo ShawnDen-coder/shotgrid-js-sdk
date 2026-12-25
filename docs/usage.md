@@ -107,7 +107,7 @@ const asset = await sg.findOne('Asset', [], ['code', 'sg_pipeline_tag'])
 // asset: { type: 'Asset'; id: number; code: string; sg_pipeline_tag: string | null } | null
 ```
 
-The built-in registry covers common fields for Project, Asset, Shot, Task, Version, Sequence, and HumanUser. It describes field values when selected, not a guarantee that every studio has every field. The server remains authoritative. Register additional entities and fields with declaration merging; fields omitted from a query are omitted from its static result type.
+The built-in registry covers common fields for Project, Asset, Shot, Task, Version, Sequence, HumanUser, and EventLogEntry. It describes field values when selected, not a guarantee that every studio has every field. The server remains authoritative. Register additional entities and fields with declaration merging; fields omitted from a query are omitted from its static result type.
 
 Dot paths rooted in a registered field, e.g. `entity.Asset.code`, are accepted. Their projected value is `unknown` until a schema-aware path generator is added. Filter operands use `unknown` because relation operators support different argument shapes. Read-only metadata is excluded from typed write inputs.
 
@@ -157,7 +157,48 @@ Schema reads remove the response envelope; a single-field read returns an object
 
 `sg.rest.request<T>(method, path, options)` accepts a `signal`, `params`, `data`, and `contentType`. Convenience methods include `get`, `post`, `put`, `delete`, `search`, `list`, `read`, `create`, `update`, `remove`, `batch`, and `schema`. Paths are relative to the configured API version and query parameters are supplied separately. Absolute URLs and traversal paths are rejected.
 
+## Runtime fields and raw responses
+
+Use `sg.dynamic` when field names come from runtime configuration. It shares the entity protocol and preserves `id` and `type`. Narrow other field values from `unknown` before use. Keep the typed methods for fixed fields. The dynamic API exposes `find`, `findOne`, `iterate`, `create`, `update`, `delete`, `revive`, `summarize`, and `fieldRead`.
+
+```ts
+const entity: string = 'CustomEntity32'
+const field: string = 'sg_tier'
+const row = await sg.dynamic.findOne(entity, [[field, 'is_not', null]], [field])
+if (row && typeof row[field] === 'string') console.log(row[field])
+const fields = await sg.dynamic.fieldRead(entity)
+const targets = fields[field]?.properties?.valid_types?.value
+const page = await sg.rest.search('assets', { filters: [] })
+console.log(targets, page.links?.next, page.meta)
+```
+
+## File fields
+
+On Node.js 22, pass a `Uint8Array` for a single-part upload. The third argument of `upload` selects the attachment field. `uploadThumbnail` uses `image`. The signed PUT uses a separate Fetch request without the site token. It accepts only the site's upload endpoint or an S3 URL over HTTPS. Downloads return bytes without following redirects.
+
+```ts
+const signal = AbortSignal.timeout(30_000)
+const bytes = await sg.files.downloadThumbnail('Asset', 42, { signal })
+await sg.files.uploadThumbnail('Asset', 43, bytes, {
+  filename: 'preview.jpg', contentType: 'image/jpeg', signal, authReplay: 'never',
+})
+const file = await sg.files.download('Version', 7, 'sg_uploaded_movie')
+await sg.files.upload('Version', 8, 'sg_uploaded_movie', file, {
+  filename: 'review.mov', authReplay: 'never',
+})
+```
+
 ## Configuration and errors
+
+The default `authReplay: 'always'` preserves one recovery attempt after a 401. With `'read-only'`, only GET, HEAD, OPTIONS, search POSTs and summary POSTs can replay. Set `'never'` on the client or operation to prevent replay, especially for single-attempt writes.
+
+```ts
+await sg.update('Asset', 42, { code: 'Hero' }, undefined, {
+  authReplay: 'never', timeoutMs: 10_000, maxResponseBytes: 262_144, signal,
+})
+```
+
+`timeoutMs`, `maxRequestBytes`, and `maxResponseBytes` apply per HTTP request. Axios byte limits depend on the adapter. Shared authentication uses client limits. Standalone `AuthService.authenticate` and `refresh` accept limits and `signal` as a second argument. For fluent queries use `.requestOptions({ timeoutMs: 5000 })`. Use `signal` for an overall deadline; cancelling a waiter does not stop shared authentication. If initial authentication fails, `ShotGridClientError.outcome` is `not_sent` for that business request. An `unknown` outcome does not establish that a write failed or that retrying is safe.
 
 Client configuration includes `apiVersion` (default `v1.1`), `timeoutMs` (15 seconds), `leewayMs` (30 seconds, capped to half the token lifetime), `maxRetries` (2 for eligible token exchanges), `retryBaseDelayMs` (300), `logger`, and an injectable Axios `httpClient`. An injected instance must have its API `baseURL`, timeout and any desired defaults configured.
 

@@ -97,7 +97,7 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 错误保留 `cause` 以便调试，但将其设为不可枚举，减少意外序列化 Axios 配置的机会。这并不意味着可以把整个错误发给浏览器：请像示例一样返回应用定义的消息和选定字段。
 
-当前高层 API 尚未覆盖完整 Python SDK、文件上传下载、文本搜索兼容层、过滤预设、schema 写入及 schema 转 TypeScript 生成。日期保留 API 字符串。测试使用协议范本，不连接真实 ShotGrid 站点。
+`sg.files` 支持非分片附件及缩略图传输。当前高层 API 尚未覆盖完整 Python SDK、分片上传、文本搜索兼容层、过滤预设、schema 写入及 schema 转 TypeScript 生成。日期保留 API 字符串。测试使用协议范本，不连接真实 ShotGrid 站点。
 
 ## 开发
 

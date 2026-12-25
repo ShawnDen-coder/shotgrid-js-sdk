@@ -17,6 +17,8 @@ The public client composes services. Services own behavior, adapters own REST di
 | `src/http/transport.ts`                 | Authorized requests, one 401 recovery, signals, timeout inherited from Axios |
 | `src/http/rest-client.ts`               | Raw REST verbs and resource helpers preserving response envelopes            |
 | `src/http/paths.ts`, `errors.ts`        | Safe API paths and HTTP error translation                                    |
+| `src/entities/files.ts` | Attachment and thumbnail fields, isolated signed uploads |
+| `src/http/options.ts` | Per-request limits and cancellable waits for shared authentication |
 | `src/entities/service.ts`               | Python-compatible entity operations and pagination                           |
 | `src/entities/filters.ts`, `query.ts`   | Filter translation and Python query defaults                                 |
 | `src/entities/records.ts`               | Record flattening and numeric IDs                                            |

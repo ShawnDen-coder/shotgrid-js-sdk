@@ -17,6 +17,8 @@
 | `src/http/transport.ts` | 授权请求、一次 401 恢复、signal 及继承 Axios 超时 |
 | `src/http/rest-client.ts` | 保留响应外层结构的原始 REST 方法与资源工具 |
 | `src/http/paths.ts`、`errors.ts` | 安全 API 路径与 HTTP 错误转换 |
+| `src/entities/files.ts` | 附件与缩略图字段、独立签名上传 |
+| `src/http/options.ts` | 单次请求限制、可取消的共享认证等待 |
 | `src/entities/service.ts` | 接近 Python 行为的实体操作与分页 |
 | `src/entities/filters.ts`、`query.ts` | 过滤转换与 Python 查询默认值 |
 | `src/entities/records.ts` | 扁平记录和数值 ID |

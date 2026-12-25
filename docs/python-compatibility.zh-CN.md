@@ -64,7 +64,7 @@ const asset = await sg.findOne('Asset', [['code', 'is', 'Hero']], ['code', 'proj
 | 类型注册表 | 包含常用字段，自定义实体/字段需声明合并，并非完整站点 schema。 |
 | 点路径 | 直接传递，投影值类型为 `unknown`。 |
 | 过滤预设 | 暂无 `additional_filter_presets` 的高层适配。 |
-| 文件 | 暂无上传、下载、缩略图高层工具，也不从 `image` / `filmstrip_image` 输入自动上传。 |
+| 文件 | `sg.files` 显式读写非分片附件和缩略图，不从 `image` / `filmstrip_image` 输入自动上传。 |
 | 其他 Python 方法 | 文本搜索、schema 写入、完整 schema 读取、活动/关注和工作日程暂未提供兼容工具；存在文档化 REST 端点时可用 `sg.rest` 调用。 |
 | 错误 | 使用结构化 TypeScript 错误，不复制 Python 异常继承体系。 |
 
