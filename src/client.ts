@@ -7,6 +7,7 @@ import type { EntityQuery } from './entities/builder'
 import { EntityRepository } from './entities/repository'
 import { EntityService } from './entities/service'
 import { SummaryService } from './entities/summary'
+import { waitForAuth } from './http/options'
 import { RestClient } from './http/rest-client'
 import { Transport } from './http/transport'
 import { SchemaService } from './schema/service'
@@ -15,7 +16,7 @@ import type { EntityType, ShotGridClientOptions } from './types'
 /** Public composition root; business logic belongs to the individual services. */
 export class ShotGridClient {
   readonly rest: RestClient
-  readonly auth: Pick<TokenManager, 'authenticate'>
+  readonly auth: { authenticate: (options?: { signal?: AbortSignal }) => Promise<void> }
   readonly schema: SchemaService
   readonly find: EntityService['find']
   readonly findOne: EntityService['findOne']
@@ -44,8 +45,16 @@ export class ShotGridClient {
       source,
       options.leewayMs,
     )
-    this.auth = { authenticate: () => tokens.authenticate() }
-    this.rest = new RestClient(new Transport(http, tokens))
+    this.auth = {
+      authenticate: (options) => waitForAuth(() => tokens.authenticate(), options?.signal),
+    }
+    const defaults = {
+      authReplay: options.authReplay,
+      timeoutMs: options.timeoutMs,
+      maxRequestBytes: options.maxRequestBytes,
+      maxResponseBytes: options.maxResponseBytes,
+    }
+    this.rest = new RestClient(new Transport(http, tokens, defaults))
     this.entities = new EntityService(this.rest)
     this.schema = new SchemaService(this.rest)
     this.find = this.entities.find.bind(this.entities)
@@ -69,11 +78,11 @@ export class ShotGridClient {
     return this.entity(entity).query()
   }
 
-  connect(): Promise<void> {
-    return this.auth.authenticate()
+  connect(options?: { signal?: AbortSignal }): Promise<void> {
+    return this.auth.authenticate(options)
   }
   /** @deprecated Use connect() or auth.authenticate(). */
-  authenticate(): Promise<void> {
-    return this.connect()
+  authenticate(options?: { signal?: AbortSignal }): Promise<void> {
+    return this.connect(options)
   }
 }

@@ -1,5 +1,5 @@
 import type { RestClient } from '../http/rest-client'
-import type { BatchRequest, BatchResult, RestBatchRequest } from '../types'
+import type { BatchRequest, BatchResult, OperationOptions, RestBatchRequest } from '../types'
 import { mutationData } from './mutations'
 import { flattenRecord, validateEntityId } from './records'
 
@@ -9,7 +9,10 @@ export class BatchService {
     this.rest = rest
   }
 
-  async execute(requests: readonly BatchRequest[]): Promise<BatchResult[]> {
+  async execute(
+    requests: readonly BatchRequest[],
+    options?: OperationOptions,
+  ): Promise<BatchResult[]> {
     if (!requests.length) return []
     const body = requests.map((operation): RestBatchRequest => {
       if (operation.request_type !== 'create') validateEntityId(operation.entity_id)
@@ -37,7 +40,7 @@ export class BatchService {
       }
       throw new TypeError('Unsupported batch operation.')
     })
-    const response = await this.rest.batch(body)
+    const response = await this.rest.batch(body, options)
     if (!Array.isArray(response.data) || response.data.length !== requests.length) {
       throw new TypeError('Batch response must contain one result per operation.')
     }

@@ -1,4 +1,4 @@
-export type { AuthServiceOptions } from './auth'
+export type { AuthServiceOptions, TokenRequestOptions } from './auth'
 export { AuthService, AuthServiceError } from './auth'
 export { ShotGridClient } from './client'
 export { createClientProvider } from './client-provider'

@@ -7,6 +7,7 @@ import type {
   FilterOperator,
   Filters,
   FindOptions,
+  OperationOptions,
   SelectedEntity,
 } from '../types'
 import type { EntityService } from './service'
@@ -104,6 +105,9 @@ export class EntityQuery<
   }
   includeArchivedProjects(include = true): EntityQuery<E, F> {
     return this.withOptions({ include_archived_projects: include })
+  }
+  requestOptions(options: OperationOptions): EntityQuery<E, F> {
+    return this.withOptions(options)
   }
   signal(signal: AbortSignal): EntityQuery<E, F> {
     return this.withOptions({ signal })

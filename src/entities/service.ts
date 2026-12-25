@@ -12,8 +12,10 @@ import type {
   JsonApiResponse,
   MultiEntityUpdateModes,
   MutationResult,
+  OperationOptions,
   SelectedEntity,
 } from '../types'
+import { ShotGridClientError } from '../types/client-error'
 import { mutationData, returnFieldParams } from './mutations'
 import { restEntityName } from './names'
 import { prepareQuery } from './query'
@@ -66,7 +68,7 @@ export class EntityService {
         pathEntity,
         { filters: query.filters },
         {
-          signal: options.signal,
+          ...options,
           params: { ...query.params, 'page[size]': query.pageSize, 'page[number]': page },
         },
       )
@@ -97,11 +99,17 @@ export class EntityService {
     E extends EntityType,
     const D extends EntityInput<E>,
     const F extends readonly EntityField<E>[] = readonly [],
-  >(entity: E, data: ExactInput<E, D>, returnFields?: F): Promise<MutationResult<E, D, F>> {
+  >(
+    entity: E,
+    data: ExactInput<E, D>,
+    returnFields?: F,
+    options?: OperationOptions,
+  ): Promise<MutationResult<E, D, F>> {
     const response = await this.rest.create(
       restEntityName(entity),
       mutationData(data),
       returnFieldParams(data, returnFields),
+      options,
     )
     return flattenRecord(response.data) as MutationResult<E, D, F>
   }
@@ -111,6 +119,7 @@ export class EntityService {
     id: number,
     data: ExactInput<E, D>,
     modes?: MultiEntityUpdateModes<E>,
+    options?: OperationOptions,
   ): Promise<MutationResult<E, D>> {
     validateEntityId(id)
     const response = await this.rest.update(
@@ -118,25 +127,34 @@ export class EntityService {
       id,
       mutationData(data, modes),
       returnFieldParams(data),
+      options,
     )
-    return flattenRecord(response.data) as MutationResult<E, D>
+    const result = flattenRecord(response.data)
+    if (result.id !== id)
+      throw new ShotGridClientError('Update returned a different entity ID.', {
+        kind: 'unexpected',
+      })
+    return result as MutationResult<E, D>
   }
 
-  async delete(entity: EntityType, id: number): Promise<boolean> {
+  async delete(entity: EntityType, id: number, options?: OperationOptions): Promise<boolean> {
     validateEntityId(id)
     // REST returns 204 rather than Python's boolean. Check retired state explicitly;
     // never translate all 404s into false because missing entities must still fail.
-    const retired = await this.findOne(entity, [['id', 'is', id]], ['id'], { retired_only: true })
+    const retired = await this.findOne(entity, [['id', 'is', id]], ['id'], {
+      ...options,
+      retired_only: true,
+    })
     if (retired) return false
-    await this.rest.remove(restEntityName(entity), id)
+    await this.rest.remove(restEntityName(entity), id, options)
     return true
   }
 
-  async revive(entity: EntityType, id: number): Promise<boolean> {
+  async revive(entity: EntityType, id: number, options?: OperationOptions): Promise<boolean> {
     validateEntityId(id)
     const response = await this.rest.post<
       JsonApiResponse<JsonApiRecord> & { meta?: { did_revive?: boolean } }
-    >(entityPath(restEntityName(entity), id), undefined, { revive: true })
+    >(entityPath(restEntityName(entity), id), undefined, { revive: true }, options)
     if (typeof response.meta?.did_revive !== 'boolean')
       throw new TypeError('Revive response is missing meta.did_revive.')
     return response.meta.did_revive

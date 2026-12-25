@@ -1,4 +1,10 @@
-import type { JsonApiRecord, JsonApiResponse, RestBatchRequest, SearchRequest } from '../types'
+import type {
+  JsonApiRecord,
+  JsonApiResponse,
+  OperationOptions,
+  RestBatchRequest,
+  SearchRequest,
+} from '../types'
 import { entityPath } from './paths'
 import type { RequestOptions, Transport } from './transport'
 
@@ -12,17 +18,31 @@ export class RestClient {
   request<T>(method: string, path: string, options?: RequestOptions): Promise<T> {
     return this.transport.request<T>(method, path, options)
   }
-  get<T>(path: string, params?: Record<string, unknown>): Promise<T> {
-    return this.request<T>('GET', path, { params })
+  get<T>(path: string, params?: Record<string, unknown>, options?: OperationOptions): Promise<T> {
+    return this.request<T>('GET', path, { ...options, params })
   }
-  post<T>(path: string, data?: unknown, params?: Record<string, unknown>): Promise<T> {
-    return this.request<T>('POST', path, { data, params })
+  post<T>(
+    path: string,
+    data?: unknown,
+    params?: Record<string, unknown>,
+    options?: OperationOptions,
+  ): Promise<T> {
+    return this.request<T>('POST', path, { ...options, data, params })
   }
-  put<T>(path: string, data?: unknown, params?: Record<string, unknown>): Promise<T> {
-    return this.request<T>('PUT', path, { data, params })
+  put<T>(
+    path: string,
+    data?: unknown,
+    params?: Record<string, unknown>,
+    options?: OperationOptions,
+  ): Promise<T> {
+    return this.request<T>('PUT', path, { ...options, data, params })
   }
-  delete<T = void>(path: string, params?: Record<string, unknown>): Promise<T> {
-    return this.request<T>('DELETE', path, { params })
+  delete<T = void>(
+    path: string,
+    params?: Record<string, unknown>,
+    options?: OperationOptions,
+  ): Promise<T> {
+    return this.request<T>('DELETE', path, { ...options, params })
   }
   search<T = JsonApiResponse<JsonApiRecord[]>>(
     entity: string,
@@ -40,43 +60,54 @@ export class RestClient {
   list<T extends object = Record<string, unknown>>(
     entity: string,
     params?: Record<string, unknown>,
+    options?: OperationOptions,
   ) {
-    return this.get<JsonApiResponse<JsonApiRecord<T>[]>>(entityPath(entity), params)
+    return this.get<JsonApiResponse<JsonApiRecord<T>[]>>(entityPath(entity), params, options)
   }
   read<T extends object = Record<string, unknown>>(
     entity: string,
     id: number | string,
     params?: Record<string, unknown>,
+    options?: OperationOptions,
   ) {
-    return this.get<JsonApiResponse<JsonApiRecord<T>>>(entityPath(entity, id), params)
+    return this.get<JsonApiResponse<JsonApiRecord<T>>>(entityPath(entity, id), params, options)
   }
   create<T extends object = Record<string, unknown>>(
     entity: string,
     data: Record<string, unknown>,
     params?: Record<string, unknown>,
+    options?: OperationOptions,
   ) {
-    return this.post<JsonApiResponse<JsonApiRecord<T>>>(entityPath(entity), data, params)
+    return this.post<JsonApiResponse<JsonApiRecord<T>>>(entityPath(entity), data, params, options)
   }
   update<T extends object = Record<string, unknown>>(
     entity: string,
     id: number | string,
     data: Record<string, unknown>,
     params?: Record<string, unknown>,
+    options?: OperationOptions,
   ) {
-    return this.put<JsonApiResponse<JsonApiRecord<T>>>(entityPath(entity, id), data, params)
+    return this.put<JsonApiResponse<JsonApiRecord<T>>>(
+      entityPath(entity, id),
+      data,
+      params,
+      options,
+    )
   }
-  remove(entity: string, id: number | string): Promise<void> {
-    return this.delete(entityPath(entity, id))
+  remove(entity: string, id: number | string, options?: OperationOptions): Promise<void> {
+    return this.delete(entityPath(entity, id), undefined, options)
   }
   batch<T = JsonApiResponse<(JsonApiRecord | boolean | null)[]>>(
     requests: readonly RestBatchRequest[],
+    options?: OperationOptions,
   ): Promise<T> {
-    return this.post<T>('/entity/_batch', { requests })
+    return this.post<T>('/entity/_batch', { requests }, undefined, options)
   }
-  schema<T = unknown>(entity?: string, projectId?: number): Promise<T> {
+  schema<T = unknown>(entity?: string, projectId?: number, options?: OperationOptions): Promise<T> {
     return this.get<T>(
       entity ? `/schema/${encodeURIComponent(entity)}` : '/schema',
       projectId === undefined ? undefined : { project_id: projectId },
+      options,
     )
   }
 }

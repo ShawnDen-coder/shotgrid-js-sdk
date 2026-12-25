@@ -7,6 +7,7 @@ import type {
   FindOneOptions,
   FindOptions,
   MultiEntityUpdateModes,
+  OperationOptions,
 } from '../types'
 import { EntityQuery } from './builder'
 import type { EntityService } from './service'
@@ -48,20 +49,22 @@ export class EntityRepository<E extends EntityType> {
   create<const D extends EntityInput<E>, const F extends readonly EntityField<E>[] = readonly []>(
     data: ExactInput<E, D>,
     returnFields?: F,
+    options?: OperationOptions,
   ) {
-    return this.service.create(this.type, data, returnFields)
+    return this.service.create(this.type, data, returnFields, options)
   }
   update<const D extends EntityInput<E>>(
     id: number,
     data: ExactInput<E, D>,
     modes?: MultiEntityUpdateModes<E>,
+    options?: OperationOptions,
   ) {
-    return this.service.update(this.type, id, data, modes)
+    return this.service.update(this.type, id, data, modes, options)
   }
-  delete(id: number) {
-    return this.service.delete(this.type, id)
+  delete(id: number, options?: OperationOptions) {
+    return this.service.delete(this.type, id, options)
   }
-  revive(id: number) {
-    return this.service.revive(this.type, id)
+  revive(id: number, options?: OperationOptions) {
+    return this.service.revive(this.type, id, options)
   }
 }
