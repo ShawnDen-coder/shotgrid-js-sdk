@@ -27,8 +27,9 @@
   ],
   "scripts": {
     "fmt": "biome format --write .",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
+    "build": "vite build && pnpm --dir packages/cli build",
+    "cli": "node packages/cli/dist/main.js",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json && pnpm --dir packages/cli typecheck",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:package": "node --test tests/package.test.mjs && tsc --noEmit -p tests/package/tsconfig.json",
     "lint": "biome check .",
