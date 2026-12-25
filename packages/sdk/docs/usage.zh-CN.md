@@ -5,7 +5,7 @@
 ## 连接与认证
 
 ```ts
-import { ShotGridClient } from 'shotgrid-js-sdk'
+import { ShotGridClient } from '@shawnden-coder/shotgrid-js-sdk'
 
 const sg = new ShotGridClient({
   baseUrl: 'https://your-site.shotgrid.autodesk.com',
@@ -88,9 +88,9 @@ for await (const asset of sg.entity('Asset').iterate([], ['code'])) {
 ## 类型与工作室自定义字段
 
 ```ts
-import type { EntityLink } from 'shotgrid-js-sdk'
+import type { EntityLink } from '@shawnden-coder/shotgrid-js-sdk'
 
-declare module 'shotgrid-js-sdk' {
+declare module '@shawnden-coder/shotgrid-js-sdk' {
   interface AssetFields {
     sg_pipeline_tag: string | null
   }
@@ -203,7 +203,7 @@ await sg.update('Asset', 42, { code: 'Hero' }, undefined, {
 配置包括 `apiVersion`（默认 `v1.1`）、`timeoutMs`（15 秒）、`leewayMs`（30 秒，上限为令牌有效期的一半）、`maxRetries`（符合条件的令牌交换重试 2 次）、`retryBaseDelayMs`（300）、`logger`，以及可注入的 Axios `httpClient`。注入实例需要自行配置 API `baseURL`、超时及其他默认值。
 
 ```ts
-import { ShotGridClientError } from 'shotgrid-js-sdk'
+import { ShotGridClientError } from '@shawnden-coder/shotgrid-js-sdk'
 
 try {
   await sg.find('Asset', [])

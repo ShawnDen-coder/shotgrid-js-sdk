@@ -22,7 +22,7 @@
 | [browser/react.ts](../examples/fullstack/browser/react.ts) | React `useAssets` hook 工厂 |
 | [browser/vue.ts](../examples/fullstack/browser/vue.ts) | 响应式 Vue `useAssets` composable 工厂 |
 
-将范本复制到应用中并调整业务操作。它们不是 `shotgrid-js-sdk/orpc` 之类的导出，也不是 SDK 打包的框架适配器。
+将范本复制到应用中并调整业务操作。它们不是 `@shawnden-coder/shotgrid-js-sdk/orpc` 之类的导出，也不是 SDK 打包的框架适配器。 使用 GitHub Packages 时，将示例中的 `shotgrid-js-sdk` 导入改为 `@shawnden-coder/shotgrid-js-sdk`，保留 `/types` 等子路径。
 
 在采用示例的应用中安装可选依赖：
 
@@ -67,7 +67,7 @@ const assets = await api.assets.list({ projectId: 123, limit: 20 })
 // assets[number].code is inferred from the server's selected result.
 ```
 
-浏览器客户端使用 `import type` 导入路由类型，编译后会被移除；服务端 SDK、路由实现和凭据不会进入浏览器包。浏览器构建测试验证这一边界。非 RPC 应用可从 `shotgrid-js-sdk/types` 只导入 DTO 类型，此子路径故意不提供运行时导出。
+浏览器客户端使用 `import type` 导入路由类型，编译后会被移除；服务端 SDK、路由实现和凭据不会进入浏览器包。浏览器构建测试验证这一边界。非 RPC 应用可从 `@shawnden-coder/shotgrid-js-sdk/types` 只导入 DTO 类型，此子路径故意不提供运行时导出。
 
 在浏览器应用的会话初始化时创建一次客户端和查询工具。退出、切换站点/租户或权限变化时，重建或清理缓存和工具。站点/租户/用户标签不能代替服务端授权，也不能包含令牌。
 
@@ -114,7 +114,7 @@ const query = useAssets(computed(() => ({ projectId: projectId.value })))
 
 Vue 应先注册 VueQueryPlugin；React 的 hooks 应在 QueryClientProvider 下调用。示例关闭自动重试，数据新鲜时间为 30 秒。Mutation 需要显式增加缓存失效和应用错误处理，不应自动重试上游写入。
 
-目前没有 `shotgrid-js-sdk/react` 或 `/vue` 专属入口及其 peer dependencies。只有当多个应用需要共享超出这些小包装的 SDK 特有逻辑时，独立框架 API 才值得发布。当前范本使用 React 19 / Vue 3、TanStack Query 5 进行类型检查；HTTP/RPC/查询缓存流程有集成测试，但未挂载界面测试。
+目前没有 `@shawnden-coder/shotgrid-js-sdk/react` 或 `/vue` 专属入口及其 peer dependencies。只有当多个应用需要共享超出这些小包装的 SDK 特有逻辑时，独立框架 API 才值得发布。当前范本使用 React 19 / Vue 3、TanStack Query 5 进行类型检查；HTTP/RPC/查询缓存流程有集成测试，但未挂载界面测试。
 
 ## SSR 直接调用，无需请求自身
 

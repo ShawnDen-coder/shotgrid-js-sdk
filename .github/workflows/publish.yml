@@ -8,19 +8,16 @@ on:
       tag:
         required: true
         type: string
-    secrets:
-      NPM_TOKEN:
-        required: true
   workflow_dispatch:
     inputs:
       tag:
         description: 'Existing tag, e.g. sdk-1.2.1 or cli-0.1.0'
         required: true
         type: string
-      registry:
-        description: Retry just one registry or create the missing GitHub Release
+      target:
+        description: Publish the package and release, or only create the missing GitHub Release
         type: choice
-        options: [both, npm, github, release]
+        options: [both, release]
         default: both
 
 permissions:
@@ -69,25 +66,9 @@ jobs:
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
 
-  publish-npm:
-    needs: build
-    if: inputs.registry != 'github' && inputs.registry != 'release'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-${{ needs.build.outputs.member }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
-      - run: npm publish ./*.tgz --access public --ignore-scripts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
   publish-gpr:
     needs: build
-    if: inputs.registry != 'npm' && inputs.registry != 'release'
+    if: inputs.target != 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -113,11 +94,11 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   github-release:
-    needs: [build, publish-npm, publish-gpr]
+    needs: [build, publish-gpr]
     if: >-
       !cancelled() && needs.build.result == 'success' &&
-      (inputs.registry == 'release' ||
-      (needs.publish-npm.result == 'success' && needs.publish-gpr.result == 'success'))
+      (needs.publish-gpr.result == 'success' ||
+      (inputs.target == 'release' && needs.publish-gpr.result == 'skipped'))
     runs-on: ubuntu-latest
     permissions:
       contents: write

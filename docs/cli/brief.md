@@ -308,7 +308,7 @@ packages/cli/src/
 
 The CLI may import only public SDK entry points, never files under `packages/sdk/src/`. The SDK must not depend on the CLI. Only `main` writes to process streams. Handlers return typed results. CI builds and installs each package independently.
 
-Use the npm package `shotgrid-cli` and binary `shotgrid`. Verify package ownership before publishing independently. Use independent semantic versions and a contractVersion major for machines. Optional properties may be additive. Removing or renaming fields, changing default effects, stream routing, exit codes or existing semantics requires breaking-change review. Before release, install the actual tarball in an empty directory and verify minimum Node, Windows launchers, help, failure exits and SDK resolution. This proposal does not authorize publication.
+Publish `shotgrid-cli` to GitHub Packages as `@shawnden-coder/shotgrid-cli`. The executable is `shotgrid`. Use independent semantic versions and a contractVersion major for machines. Optional properties may be additive. Removing or renaming fields, changing default effects, stream routing, exit codes or existing semantics requires breaking-change review. Before release, install the actual tarball in an empty directory and verify minimum Node, Windows launchers, help, failure exits and SDK resolution. This proposal does not authorize publication.
 
 ## 10. Verification strategy and release gates
 

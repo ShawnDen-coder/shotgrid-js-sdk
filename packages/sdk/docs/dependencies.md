@@ -4,12 +4,12 @@
 
 ## Why Axios is installed automatically
 
-The SDK declares Axios as a runtime dependency for HTTP transport. Install only the SDK when a version is available on npm. Otherwise, build and install a local archive as described in the [repository README](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/README.md):
+The SDK declares Axios as a runtime dependency. Follow the [setup instructions](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/README.md) to sign in to GitHub Packages before installing a published SDK version:
 
 ```sh
-npm install shotgrid-js-sdk
+npm install @shawnden-coder/shotgrid-js-sdk
 # or
-pnpm add shotgrid-js-sdk
+pnpm add @shawnden-coder/shotgrid-js-sdk
 ```
 
 The earlier manifest used `peerDependencies` and the README explicitly installed both packages. Peer dependencies describe compatibility with a host package; npm 7+ often installs them automatically, while other versions/configurations can require consumer action. This SDK creates its own Axios instance by default, so an ordinary dependency better expresses ownership. See [npm's dependency documentation](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#peerdependencies).

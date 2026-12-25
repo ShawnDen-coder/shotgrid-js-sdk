@@ -2,9 +2,6 @@ name: Release
 
 on:
   workflow_call:
-    secrets:
-      NPM_TOKEN:
-        required: true
   # A manual run only previews changes in the runner's checkout.
   workflow_dispatch:
     inputs:
@@ -84,10 +81,8 @@ jobs:
         if: github.event_name == 'push' && steps.plan.outputs.tags != '[]'
         env:
           TAGS: ${{ join(fromJSON(steps.plan.outputs.tags || '[]'), ' ') }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         shell: bash
         run: |
-          : "${NODE_AUTH_TOKEN:?Set NPM_TOKEN before releasing}"
           read -ra tags <<< "$TAGS"
           refs=(HEAD:refs/heads/master)
           for tag in "${tags[@]}"; do refs+=("refs/tags/$tag"); done
@@ -107,5 +102,3 @@ jobs:
     uses: ./.github/workflows/publish.yml
     with:
       tag: ${{ matrix.tag }}
-    secrets:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

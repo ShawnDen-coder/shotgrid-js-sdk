@@ -8,7 +8,7 @@
 
 ```ts
 // server/shotgrid.ts
-import { ShotGridClient, createClientProvider } from 'shotgrid-js-sdk'
+import { ShotGridClient, createClientProvider } from '@shawnden-coder/shotgrid-js-sdk'
 
 export const getShotGrid = createClientProvider(() => new ShotGridClient({
   baseUrl: process.env.SHOTGRID_BASE_URL!,

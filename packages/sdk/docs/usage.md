@@ -5,7 +5,7 @@
 ## Connect and authenticate
 
 ```ts
-import { ShotGridClient } from 'shotgrid-js-sdk'
+import { ShotGridClient } from '@shawnden-coder/shotgrid-js-sdk'
 
 const sg = new ShotGridClient({
   baseUrl: 'https://your-site.shotgrid.autodesk.com',
@@ -88,9 +88,9 @@ for await (const asset of sg.entity('Asset').iterate([], ['code'])) {
 ## Types and studio fields
 
 ```ts
-import type { EntityLink } from 'shotgrid-js-sdk'
+import type { EntityLink } from '@shawnden-coder/shotgrid-js-sdk'
 
-declare module 'shotgrid-js-sdk' {
+declare module '@shawnden-coder/shotgrid-js-sdk' {
   interface AssetFields {
     sg_pipeline_tag: string | null
   }
@@ -203,7 +203,7 @@ await sg.update('Asset', 42, { code: 'Hero' }, undefined, {
 Client configuration includes `apiVersion` (default `v1.1`), `timeoutMs` (15 seconds), `leewayMs` (30 seconds, capped to half the token lifetime), `maxRetries` (2 for eligible token exchanges), `retryBaseDelayMs` (300), `logger`, and an injectable Axios `httpClient`. An injected instance must have its API `baseURL`, timeout and any desired defaults configured.
 
 ```ts
-import { ShotGridClientError } from 'shotgrid-js-sdk'
+import { ShotGridClientError } from '@shawnden-coder/shotgrid-js-sdk'
 
 try {
   await sg.find('Asset', [])

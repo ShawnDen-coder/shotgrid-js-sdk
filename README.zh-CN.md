@@ -4,13 +4,13 @@
 
 面向 Autodesk Flow Production Tracking（ShotGrid / Shotgun）的 TypeScript SDK，提供类型安全的链式查询、OAuth 令牌管理和接近 Python SDK 习惯的实体方法，适用于服务端工具和全栈 TypeScript 应用。
 
-本仓库包含两个独立发布的 npm 包：`shotgrid-js-sdk`（源码在 `packages/sdk/src/`）和 `shotgrid-cli`（源码在 `packages/cli/src/`）。根项目 `shotgrid-workspace` 只管理工作区，不发布到 npm。
+仓库中的 `shotgrid-js-sdk` 和 `shotgrid-cli` 分别位于 `packages/sdk/src/` 和 `packages/cli/src/`。两个包独立发布到 GitHub Packages，安装时使用 `@shawnden-coder` 作用域。根项目 `shotgrid-workspace` 不发布。
 
 ## 服务端：初始化一次，在路由间复用
 
 ```ts
 // server/shotgrid.ts — import this provider from your server routes/services
-import { ShotGridClient, createClientProvider } from 'shotgrid-js-sdk'
+import { ShotGridClient, createClientProvider } from '@shawnden-coder/shotgrid-js-sdk'
 
 export const getShotGrid = createClientProvider(() => new ShotGridClient({
   baseUrl: process.env.SHOTGRID_BASE_URL!,
@@ -45,7 +45,7 @@ export async function listAssets(projectId: number) {
 
 ```ts
 // Browser code — import only the DTO type, not the credential-bearing server module
-import type { SelectedEntity } from 'shotgrid-js-sdk/types'
+import type { SelectedEntity } from '@shawnden-coder/shotgrid-js-sdk/types'
 
 type AssetDto = SelectedEntity<'Asset', readonly ['code', 'sg_status_list']>
 
@@ -60,15 +60,18 @@ export async function loadAssets(projectId: number, signal?: AbortSignal): Promi
 
 ## 安装
 
-以下命令需要公共 npm 上已有可安装的 SDK 版本。若没有，请在仓库根目录运行 `pnpm install --frozen-lockfile`、`pnpm --filter shotgrid-js-sdk build` 和 `pnpm --filter shotgrid-js-sdk pack`，再从消费项目安装生成的 `.tgz` 文件。
+在本机使用 GitHub 用户名和具备 `read:packages` 权限的个人访问令牌（classic）登录 GitHub Packages。仅将 `@shawnden-coder` 作用域指向该服务，令牌在密码提示处输入，不要提交到仓库。
+
+以下安装命令要求 GitHub Packages 已有 SDK 版本。若尚未发布，请在仓库根目录依次运行 `pnpm install --frozen-lockfile`、`pnpm --filter shotgrid-js-sdk build` 和 `pnpm --filter shotgrid-js-sdk pack`。在应用中安装本地 `.tgz` 时，导入名为 `shotgrid-js-sdk`，不带作用域。
 
 ```sh
-npm install shotgrid-js-sdk
+npm login --scope=@shawnden-coder --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install @shawnden-coder/shotgrid-js-sdk
 # or
-pnpm add shotgrid-js-sdk
+pnpm add @shawnden-coder/shotgrid-js-sdk
 ```
 
-本分支引入了新 API，尚未作为兼容版本发布。ESM 和 CommonJS 产物均提供 TypeScript 声明，服务端支持基线为 Node.js 22+。
+SDK 支持 Node.js 22+，为 ESM 和 CommonJS 入口提供 TypeScript 声明。
 
 ## 按习惯选择查询方式
 
@@ -105,7 +108,7 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 ## 离线 CLI（阶段 A）
 
-CLI 是独立包，不随 SDK 安装。首次发布到 npm 后可运行 `npm install -g shotgrid-cli`，然后使用 `shotgrid --help`。发布前请使用源码。需要 Node.js 22+ 和仓库指定的 pnpm，在根目录运行：
+CLI 单独发布。按上面的步骤登录 GitHub Packages 后，运行 `npm install -g @shawnden-coder/shotgrid-cli`，再运行 `shotgrid --help`。如需从源码运行，使用 Node.js 22+ 和仓库指定的 pnpm，在仓库根目录执行：
 
 ```sh
 pnpm install --frozen-lockfile
