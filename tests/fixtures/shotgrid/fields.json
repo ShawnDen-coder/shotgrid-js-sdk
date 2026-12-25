@@ -1,0 +1,1380 @@
+{
+  "Project": {
+    "name": {
+      "data_type": {
+        "editable": false,
+        "value": "text"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": true
+      },
+      "name": {
+        "value": "name",
+        "editable": false
+      },
+      "properties": {}
+    },
+    "archived": {
+      "data_type": {
+        "editable": false,
+        "value": "checkbox"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "archived",
+        "editable": false
+      },
+      "properties": {}
+    }
+  },
+  "Asset": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3", "option_4", "option_5"],
+          "editable": false
+        }
+      }
+    },
+    "sg_asset_type": {
+      "data_type": {
+        "editable": false,
+        "value": "list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_asset_type",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3"],
+          "editable": false
+        }
+      }
+    },
+    "sg_hero": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_hero",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["CustomEntity01"],
+          "editable": false
+        }
+      }
+    },
+    "sg_phase": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_phase",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Phase"],
+          "editable": false
+        }
+      }
+    },
+    "sg_sync_in_jira": {
+      "data_type": {
+        "editable": false,
+        "value": "checkbox"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_sync_in_jira",
+        "editable": false
+      },
+      "properties": {}
+    },
+    "shots": {
+      "data_type": {
+        "editable": false,
+        "value": "multi_entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "shots",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Shot"],
+          "editable": false
+        }
+      }
+    }
+  },
+  "Task": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": [
+            "option_6",
+            "option_7",
+            "option_8",
+            "option_9",
+            "option_10",
+            "option_1",
+            "option_2",
+            "option_3",
+            "option_11",
+            "option_12",
+            "option_13"
+          ],
+          "editable": false
+        }
+      }
+    },
+    "entity": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "entity",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": [
+            "Asset",
+            "Level",
+            "MocapTake",
+            "Shot",
+            "Sequence",
+            "CustomEntity04",
+            "CustomEntity02",
+            "CustomEntity07",
+            "CustomEntity08",
+            "CustomEntity09",
+            "CustomEntity10",
+            "CustomEntity12",
+            "CustomEntity06",
+            "CustomEntity05",
+            "CustomNonProjectEntity01",
+            "Ticket",
+            "CustomEntity26",
+            "CustomEntity28",
+            "CustomEntity29",
+            "CustomEntity27",
+            "CustomEntity30",
+            "CustomEntity31",
+            "CustomEntity32",
+            "CustomEntity33",
+            "CustomEntity15",
+            "CustomEntity35",
+            "CustomEntity36",
+            "CustomEntity38",
+            "CustomEntity40",
+            "CustomEntity41"
+          ],
+          "editable": false
+        }
+      }
+    },
+    "step": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "step",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Step"],
+          "editable": false
+        }
+      }
+    },
+    "task_assignees": {
+      "data_type": {
+        "editable": false,
+        "value": "multi_entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "task_assignees",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Group", "HumanUser"],
+          "editable": false
+        }
+      }
+    },
+    "start_date": {
+      "data_type": {
+        "editable": false,
+        "value": "date"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "start_date",
+        "editable": false
+      },
+      "properties": {}
+    },
+    "due_date": {
+      "data_type": {
+        "editable": false,
+        "value": "date"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "due_date",
+        "editable": false
+      },
+      "properties": {}
+    },
+    "duration": {
+      "data_type": {
+        "editable": false,
+        "value": "duration"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "duration",
+        "editable": false
+      },
+      "properties": {}
+    },
+    "milestone": {
+      "data_type": {
+        "editable": false,
+        "value": "checkbox"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "milestone",
+        "editable": false
+      },
+      "properties": {}
+    },
+    "sg_priority_1": {
+      "data_type": {
+        "editable": false,
+        "value": "list"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_priority_1",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3", "option_4"],
+          "editable": false
+        }
+      }
+    }
+  },
+  "Shot": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3"],
+          "editable": false
+        }
+      }
+    },
+    "assets": {
+      "data_type": {
+        "editable": false,
+        "value": "multi_entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "assets",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Asset"],
+          "editable": false
+        }
+      }
+    },
+    "sg_sequence": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_sequence",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Sequence"],
+          "editable": false
+        }
+      }
+    },
+    "sg_shot_type": {
+      "data_type": {
+        "editable": false,
+        "value": "list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_shot_type",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3", "option_4", "option_5", "option_6"],
+          "editable": false
+        }
+      }
+    },
+    "sg_cut_in": {
+      "data_type": {
+        "editable": false,
+        "value": "number"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_cut_in",
+        "editable": false
+      },
+      "properties": {}
+    },
+    "sg_cut_out": {
+      "data_type": {
+        "editable": false,
+        "value": "number"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_cut_out",
+        "editable": false
+      },
+      "properties": {}
+    }
+  },
+  "Version": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_13", "option_11", "option_14", "option_15"],
+          "editable": false
+        }
+      }
+    },
+    "entity": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "entity",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": [
+            "Asset",
+            "Level",
+            "MocapTake",
+            "Shot",
+            "Sequence",
+            "CustomEntity04",
+            "CustomEntity02",
+            "CustomEntity07",
+            "CustomEntity08",
+            "CustomEntity09",
+            "CustomEntity10",
+            "CustomEntity12",
+            "CustomEntity06",
+            "CustomEntity05",
+            "CustomNonProjectEntity01",
+            "CustomEntity24",
+            "CustomEntity25",
+            "CustomEntity26",
+            "CustomEntity28",
+            "CustomEntity29",
+            "CustomEntity27",
+            "CustomEntity31",
+            "CustomEntity32",
+            "CustomEntity33",
+            "CustomEntity15",
+            "CustomEntity35",
+            "CustomEntity36",
+            "CustomEntity38",
+            "CustomEntity40",
+            "CustomEntity41"
+          ],
+          "editable": false
+        }
+      }
+    },
+    "sg_task": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_task",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Task"],
+          "editable": false
+        }
+      }
+    },
+    "sg_version_type": {
+      "data_type": {
+        "editable": false,
+        "value": "list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_version_type",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3"],
+          "editable": false
+        }
+      }
+    },
+    "frame_count": {
+      "data_type": {
+        "editable": false,
+        "value": "number"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "frame_count",
+        "editable": false
+      },
+      "properties": {}
+    },
+    "flagged": {
+      "data_type": {
+        "editable": false,
+        "value": "checkbox"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "flagged",
+        "editable": false
+      },
+      "properties": {}
+    }
+  },
+  "CustomEntity01": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3"],
+          "editable": false
+        }
+      }
+    }
+  },
+  "CustomEntity32": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3"],
+          "editable": false
+        }
+      }
+    }
+  },
+  "CustomEntity02": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3"],
+          "editable": false
+        }
+      }
+    },
+    "sg_gender": {
+      "data_type": {
+        "editable": false,
+        "value": "list"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_gender",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3", "option_4", "option_5"],
+          "editable": false
+        }
+      }
+    }
+  },
+  "CustomEntity03": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3"],
+          "editable": false
+        }
+      }
+    },
+    "sg_type_id": {
+      "data_type": {
+        "editable": false,
+        "value": "number"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_type_id",
+        "editable": false
+      },
+      "properties": {}
+    }
+  },
+  "CustomEntity04": {
+    "project": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "project",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Project"],
+          "editable": false
+        }
+      }
+    },
+    "sg_status_list": {
+      "data_type": {
+        "editable": false,
+        "value": "status_list"
+      },
+      "visible": {
+        "editable": false,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_status_list",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_1", "option_2", "option_3"],
+          "editable": false
+        }
+      }
+    },
+    "sg_hero": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_hero",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["CustomEntity01"],
+          "editable": false
+        }
+      }
+    },
+    "sg_phase": {
+      "data_type": {
+        "editable": false,
+        "value": "entity"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_phase",
+        "editable": false
+      },
+      "properties": {
+        "valid_types": {
+          "value": ["Phase"],
+          "editable": false
+        }
+      }
+    },
+    "sg_asset_type": {
+      "data_type": {
+        "editable": false,
+        "value": "list"
+      },
+      "visible": {
+        "editable": true,
+        "value": true
+      },
+      "editable": {
+        "editable": false,
+        "value": true
+      },
+      "mandatory": {
+        "editable": false,
+        "value": false
+      },
+      "name": {
+        "value": "sg_asset_type",
+        "editable": false
+      },
+      "properties": {
+        "valid_values": {
+          "value": ["option_4", "option_5"],
+          "editable": false
+        }
+      }
+    }
+  }
+}
