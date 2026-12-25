@@ -2,7 +2,7 @@
 
 # ShotGrid CLI design: from command discovery to verified outcomes
 
-**Design baseline `34da19a` · phase A implemented, B–D proposed.** Only offline discovery and `entity find --validate` are available. See the [run instructions](../../packages/cli/README.md). This design is for CLI implementers, SDK maintainers and agent integrators. The executable name `shotgrid` is provisional. Sites, IDs, field values and terminal results are examples, not evidence of a published package.
+**Design baseline `34da19a` · phase A implemented, B–D proposed.** Only offline discovery and `entity find --validate` are available. See the [run instructions](../../packages/cli/README.md). This design is for CLI implementers, SDK maintainers and agent integrators. The `shotgrid-cli` package provides the `shotgrid` executable. Sites, IDs, field values and terminal results are examples, not evidence of a published package.
 
 **Acceptance question:** A user asks for animation tasks in progress. Can an agent that knows only the executable name discover the query, resolve the project and field values, run a bounded read and report whether results are complete? If asked to add an assignee, it must preserve existing assignees and avoid a second write after a lost response.
 
@@ -293,6 +293,8 @@ Precedence: controlled SIGINT exits 130 with outcome preserved. Otherwise uncert
 
 The private root manages a pnpm workspace. `packages/sdk` and `packages/cli` build independently. Phase A has no SDK dependency. In phase B, use `workspace:^` for the public SDK entry and verify that a compatible version with dynamic entities is published before shipping the CLI.
 
+Phase A uses four files in `packages/cli/src/`: `main.ts` handles process I/O, `registry.ts` defines commands, `input.ts` parses input and `find.ts` validates queries. The layout below shows planned responsibilities, not the current file tree.
+
 ```text
 packages/cli/src/
   main          process I/O, signals, exit code
@@ -304,7 +306,7 @@ packages/cli/src/
   output        JSON envelopes, text and redaction
 ```
 
-These are responsibilities, not empty directories required up front. Import the SDK through its public package only. Forbid private src imports and SDK dependencies on the CLI. Only main owns process output. Handlers return typed results. The first implementation PR should reuse TypeScript, Biome, Node test and pnpm scripts and verify both builds and package consumers.
+The CLI may import only public SDK entry points, never files under `packages/sdk/src/`. The SDK must not depend on the CLI. Only `main` writes to process streams. Handlers return typed results. CI builds and installs each package independently.
 
 Use the npm package `shotgrid-cli` and binary `shotgrid`. Verify package ownership before publishing independently. Use independent semantic versions and a contractVersion major for machines. Optional properties may be additive. Removing or renaming fields, changing default effects, stream routing, exit codes or existing semantics requires breaking-change review. Before release, install the actual tarball in an empty directory and verify minimum Node, Windows launchers, help, failure exits and SDK resolution. This proposal does not authorize publication.
 

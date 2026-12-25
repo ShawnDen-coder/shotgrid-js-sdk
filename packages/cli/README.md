@@ -20,6 +20,7 @@ shotgrid entity find Task --validate --json
 From the repository root:
 
 ```sh
+pnpm install --frozen-lockfile
 pnpm --filter shotgrid-cli build
 pnpm --silent cli commands --json
 pnpm --silent cli describe entity find --json

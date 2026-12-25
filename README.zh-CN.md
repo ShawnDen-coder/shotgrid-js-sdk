@@ -4,6 +4,8 @@
 
 面向 Autodesk Flow Production Tracking（ShotGrid / Shotgun）的 TypeScript SDK，提供类型安全的链式查询、OAuth 令牌管理和接近 Python SDK 习惯的实体方法，适用于服务端工具和全栈 TypeScript 应用。
 
+本仓库包含两个独立发布的 npm 包：`shotgrid-js-sdk`（源码在 `packages/sdk/src/`）和 `shotgrid-cli`（源码在 `packages/cli/src/`）。根项目 `shotgrid-workspace` 只管理工作区，不发布到 npm。
+
 ## 服务端：初始化一次，在路由间复用
 
 ```ts

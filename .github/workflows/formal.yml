@@ -1,6 +1,11 @@
 name: Formal verification
 
-on: [push, pull_request]
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches-ignore: [master]
+    tags: ['**']
 
 permissions:
   contents: read

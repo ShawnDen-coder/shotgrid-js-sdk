@@ -4,7 +4,7 @@
 
 ## Why Axios is installed automatically
 
-Axios is an implementation dependency of the SDK's HTTP transport. It is now declared in `dependencies`, so normal consumers install only the SDK:
+The SDK declares Axios as a runtime dependency for HTTP transport. Install only the SDK when a version is available on npm. Otherwise, build and install a local archive as described in the [repository README](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/README.md):
 
 ```sh
 npm install shotgrid-js-sdk

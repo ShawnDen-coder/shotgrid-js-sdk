@@ -4,7 +4,7 @@
 
 ## 为什么 Axios 会自动安装
 
-Axios 是 SDK HTTP 传输的实现依赖，现在声明在 `dependencies` 中，普通使用者只需安装 SDK：
+SDK 在 `dependencies` 中声明了 HTTP 传输所需的 Axios，无需单独安装。以下命令适用于 npm 已有可安装版本的情况；否则请按[仓库说明](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/README.zh-CN.md)从源码打包安装：
 
 ```sh
 npm install shotgrid-js-sdk

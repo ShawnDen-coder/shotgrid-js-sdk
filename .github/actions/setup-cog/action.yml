@@ -1,0 +1,12 @@
+name: Set up Cocogitto
+description: Install and verify the project's Cocogitto 7.0.0 binary for Linux x64.
+runs:
+  using: composite
+  steps:
+    - uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
+      with:
+        install-only: 'true'
+    - shell: bash
+      run: |
+        echo "43de087a44cb2f50bb4f8b3cc99e1c3c4fdaeb57fcd742124543a7c48a9bb6b2  $(command -v cog)" | sha256sum --check
+        cog --version
