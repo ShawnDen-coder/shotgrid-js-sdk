@@ -1,7 +1,6 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "paths": {},
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "noEmit": false,

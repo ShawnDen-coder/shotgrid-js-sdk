@@ -1,6 +1,6 @@
 /-
 Source read at b0e815c. packages/cli/src/find.ts:50-66 findInput offset guard.
-docs/brief.zh-CN.md:170-221,323: planned policy and field conflicts, NOT shipped code.
+docs/cli/brief.zh-CN.md:170-221,323: planned policy and field conflicts, NOT shipped code.
 Approximations: Nat after safe-integer validation. Diff assumes readable update;
 confirmed includes explicit human consent. Interactive only permits prompting.
 One field key, already typed operands. No site permissions or input decoder.

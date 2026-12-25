@@ -13,7 +13,7 @@ import { fixture, httpError, response } from './helpers'
 function sample(name: string) {
   return JSON.parse(
     readFileSync(
-      new URL(`../verification/fixtures/shotgrid/${name}.json`, import.meta.url),
+      new URL(`../../../verification/fixtures/shotgrid/${name}.json`, import.meta.url),
       'utf8',
     ),
   )

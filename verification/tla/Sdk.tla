@@ -1,6 +1,6 @@
 ----------------------------- MODULE Sdk -----------------------------
 EXTENDS Naturals, FiniteSets
-\* Source read at b0e815c. src/auth/token-manager.ts:34-97 getTokens/rejectToken,
+\* Source read at b0e815c. Now relative to packages/sdk/: src/auth/token-manager.ts:34-97 getTokens/rejectToken,
 \* src/http/options.ts:19-32 waitForAuth, src/http/transport.ts:28-81 request.
 \* Two callers, independent read/write classification, one client replay policy.
 \* Atomic token handoff, distinct generations, no scheduled expiry or provider

@@ -11,7 +11,7 @@ on:
         required: true
 
 permissions:
-  packages: write
+  contents: read
 
 jobs:
   build:
@@ -31,24 +31,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm build
+      - name: Build and pack only the tagged SDK
+        env:
+          EXPECTED_TAG: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+        run: |
+          mkdir artifacts
+          # Manual retries may target a tag from before the workspace migration.
+          member=packages/sdk
+          if [[ ! -f "$member/package.json" ]]; then member=.; fi
+          cd "$member"
+          node -e "const p=require('./package.json'); if(p.private || p.name!=='shotgrid-js-sdk' || 'v'+p.version!==process.env.EXPECTED_TAG) process.exit(1)"
+          pnpm build
+          pnpm test:package
+          pnpm pack --pack-destination "$GITHUB_WORKSPACE/artifacts"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dist
-          path: |
-            dist/
-            package.json
-            README.md
-            README.zh-CN.md
-            CONTRIBUTING.md
-            CONTRIBUTING.zh-CN.md
-            CHANGELOG.md
-            LICENSE
-            docs/
-            examples/
-            scripts/install-hooks.mjs
+          name: sdk
+          path: artifacts/shotgrid-js-sdk-*.tgz
+          if-no-files-found: error
 
   publish-npm:
     needs: build
@@ -56,7 +57,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: dist
+          name: sdk
           path: .
 
       - uses: actions/setup-node@v4
@@ -65,17 +66,20 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       - name: Publish to npm
-        run: npm publish --access public
+        run: npm publish ./shotgrid-js-sdk-*.tgz --access public --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-gpr:
+    permissions:
+      contents: read
+      packages: write
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: dist
+          name: sdk
           path: .
 
       - uses: actions/setup-node@v4
@@ -84,9 +88,13 @@ jobs:
           registry-url: 'https://npm.pkg.github.com'
 
       - name: Scope package name for GitHub Packages
-        run: npm pkg set name='@shawnden-coder/shotgrid-js-sdk'
+        run: |
+          tar -xzf ./shotgrid-js-sdk-*.tgz
+          cd package
+          npm pkg set name='@shawnden-coder/shotgrid-js-sdk'
 
       - name: Publish to GitHub Packages
-        run: npm publish --access public --registry https://npm.pkg.github.com
+        working-directory: package
+        run: npm publish --ignore-scripts --access public --registry https://npm.pkg.github.com
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

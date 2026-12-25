@@ -35,11 +35,11 @@ export async function listAssets(projectId: number) {
 }
 ```
 
-每个 provider 在第一次调用时创建一个客户端，复用进行中的认证请求以及轮换的令牌对。请在一个公共模块中导出 provider，不要在每个处理函数或组件中重复创建。仅当站点、身份及权限范围相同时复用。[实例生命周期与多用户指引](docs/client-lifecycle.zh-CN.md)。
+每个 provider 在第一次调用时创建一个客户端，复用进行中的认证请求以及轮换的令牌对。请在一个公共模块中导出 provider，不要在每个处理函数或组件中重复创建。仅当站点、身份及权限范围相同时复用。[实例生命周期与多用户指引](docs/sdk/client-lifecycle.zh-CN.md)。
 
 ## 前端：调用应用自己的 API
 
-脚本密钥留在服务端。经过用户认证的应用路由检查项目访问权限，再返回数量受限的列表。仓库提供[普通 HTTP 示例](examples/fullstack/server/http.ts)。
+脚本密钥留在服务端。经过用户认证的应用路由检查项目访问权限，再返回数量受限的列表。仓库提供[普通 HTTP 示例](packages/sdk/examples/fullstack/server/http.ts)。
 
 ```ts
 // Browser code — import only the DTO type, not the credential-bearing server module
@@ -54,7 +54,7 @@ export async function loadAssets(projectId: number, signal?: AbortSignal): Promi
 }
 ```
 
-需要端到端推导参数和返回类型时，可以参考 [oRPC 示例](docs/fullstack.zh-CN.md)：包含输入校验、Fetch 处理器、类型化浏览器客户端，以及基于 TanStack Query 的 React hooks 和 Vue composables。这些是供应用采用的范本，不是 SDK 的必选依赖。SSR 可以直接调用同一个路由，无需向自身发送 HTTP 请求。
+需要端到端推导参数和返回类型时，可以参考 [oRPC 示例](docs/sdk/fullstack.zh-CN.md)：包含输入校验、Fetch 处理器、类型化浏览器客户端，以及基于 TanStack Query 的 React hooks 和 Vue composables。这些是供应用采用的范本，不是 SDK 的必选依赖。SSR 可以直接调用同一个路由，无需向自身发送 HTTP 请求。
 
 ## 安装
 
@@ -84,12 +84,12 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 此外还提供带类型的 CRUD、批处理、汇总和 schema 读取。`sg.rest` 保留原始 REST 数据结构。工作室自定义字段可以通过扩展实体注册表声明。
 
-- [使用、认证与链式 API](docs/usage.zh-CN.md)
-- [实例生命周期、性能与租户隔离](docs/client-lifecycle.zh-CN.md)
-- [HTTP、oRPC、React、Vue 与 SSR 集成](docs/fullstack.zh-CN.md)
-- [Python 兼容性与迁移](docs/python-compatibility.zh-CN.md)
-- [依赖与运行时校验](docs/dependencies.zh-CN.md)
-- [类型化工作流示例](examples/python-compatible.ts)
+- [使用、认证与链式 API](docs/sdk/usage.zh-CN.md)
+- [实例生命周期、性能与租户隔离](docs/sdk/client-lifecycle.zh-CN.md)
+- [HTTP、oRPC、React、Vue 与 SSR 集成](docs/sdk/fullstack.zh-CN.md)
+- [Python 兼容性与迁移](docs/sdk/python-compatibility.zh-CN.md)
+- [依赖与运行时校验](docs/sdk/dependencies.zh-CN.md)
+- [类型化工作流示例](packages/sdk/examples/python-compatible.ts)
 
 ## 功能范围与日志
 
@@ -138,10 +138,10 @@ node packages/cli/dist/main.js entity find --input query.json --validate --json
 
 管道输入改用 `--input -`。不要混用 JSON 与实体位置参数、字段或分页选项。拒绝重复键、未知属性和重复单值选项。JSON 上限为 1 MiB、32 层、含容器在内 10000 个值。不会主动提示；输入等待默认 30 秒，可用 `--timeout-ms` 调整。
 
-脚本请直接调用构建产物。指定 `--json` 时，成功只写 stdout，失败只写 stderr，各为一份 JSON。退出码 0 表示成功，2 表示命令或输入错误，6 表示输入超时，1 表示内部错误。例如 `--limit 0` 返回 `INVALID_INPUT`，按 `error.path` 修正后再调用。根目录 `pnpm test` 包含 CLI 进程测试。更多规划见[设计稿](docs/brief.zh-CN.md)，后续阶段尚未实现。
+脚本请直接调用构建产物。指定 `--json` 时，成功只写 stdout，失败只写 stderr，各为一份 JSON。退出码 0 表示成功，2 表示命令或输入错误，6 表示输入超时，1 表示内部错误。例如 `--limit 0` 返回 `INVALID_INPUT`，按 `error.path` 修正后再调用。根目录 `pnpm test` 包含 CLI 进程测试。更多规划见[设计稿](docs/cli/brief.zh-CN.md)，后续阶段尚未实现。
 
 ## 开发
 
-[贡献指南](CONTRIBUTING.zh-CN.md)介绍 Biome、提交前检查、类型断言、浏览器构建和发布包检查。[模块架构](docs/architecture.zh-CN.md)说明内部职责划分。
+[贡献指南](CONTRIBUTING.zh-CN.md)介绍 Biome、提交前检查、类型断言、浏览器构建和发布包检查。[模块架构](docs/architecture/architecture.zh-CN.md)说明内部职责划分。
 
 参考：[Python SDK](https://developers.shotgridsoftware.com/python-api/reference.html)、[REST API](https://developers.shotgridsoftware.com/rest-api/)。

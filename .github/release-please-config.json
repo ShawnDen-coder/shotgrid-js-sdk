@@ -1,0 +1,8 @@
+{
+  "packages": {
+    "packages/sdk": {
+      "release-type": "node",
+      "include-component-in-tag": false
+    }
+  }
+}

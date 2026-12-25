@@ -2,7 +2,7 @@
 
 # ShotGrid CLI design: from command discovery to verified outcomes
 
-**Design baseline `34da19a` · phase A implemented, B–D proposed.** Only offline discovery and `entity find --validate` are available. See the [run instructions](../README.md). This design is for CLI implementers, SDK maintainers and agent integrators. The executable name `shotgrid` is provisional. Sites, IDs, field values and terminal results are examples, not evidence of a published package.
+**Design baseline `34da19a` · phase A implemented, B–D proposed.** Only offline discovery and `entity find --validate` are available. See the [run instructions](../../packages/cli/README.md). This design is for CLI implementers, SDK maintainers and agent integrators. The executable name `shotgrid` is provisional. Sites, IDs, field values and terminal results are examples, not evidence of a published package.
 
 **Acceptance question:** A user asks for animation tasks in progress. Can an agent that knows only the executable name discover the query, resolve the project and field values, run a bounded read and report whether results are complete? If asked to add an assignee, it must preserve existing assignees and avoid a second write after a lost response.
 
@@ -291,7 +291,7 @@ Precedence: controlled SIGINT exits 130 with outcome preserved. Otherwise uncert
 
 ## 9. Packaging and versioning
 
-Keep the root SDK. Add a separate `packages/cli` member to the existing pnpm workspace without moving the SDK or changing its exports, packaging scope or runtime dependencies. The CLI declares Commander, Zod and the SDK. Use a workspace dependency locally. Verify that packaging resolves it to a published compatible range containing dynamic and other required APIs. The repository version 1.1.2 alone does not establish registry availability.
+The private root manages a pnpm workspace. `packages/sdk` and `packages/cli` build independently. Phase A has no SDK dependency. In phase B, use `workspace:^` for the public SDK entry and verify that a compatible version with dynamic entities is published before shipping the CLI.
 
 ```text
 packages/cli/src/
@@ -345,4 +345,4 @@ In A advertise validation only, never a fixture as a working remote command. Ena
 - [Google Workspace CLI](https://github.com/googleworkspace/cli): adopt method introspection and preview. Site data models vary; command paths stay static.
 - [OpenCLI](https://github.com/jackwener/opencli): adopt compact paginated catalogs and machine-readable help. Local list help inspected; no browser adapter dependency.
 - [Commander](https://github.com/tj/commander.js) and [Zod JSON Schema](https://zod.dev/json-schema): choices based on documented interfaces. A local Zod check exported integer bounds and defaults. Full command parsing remains untested.
-- Repository evidence: [SDK usage](usage.md), [architecture](architecture.md), [dynamic operations](../src/types/dynamic.ts), [metadata](../src/types/metadata.ts), [request recovery](../src/http/transport.ts). Verify the existing SDK and proposed CLI separately.
+- Repository evidence: [SDK usage](../sdk/usage.md), [architecture](../architecture/architecture.md), [dynamic operations](../../packages/sdk/src/types/dynamic.ts), [metadata](../../packages/sdk/src/types/metadata.ts), [request recovery](../../packages/sdk/src/http/transport.ts). Verify the existing SDK and proposed CLI separately.

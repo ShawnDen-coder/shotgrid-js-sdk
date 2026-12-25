@@ -1,0 +1,9 @@
+# Match Biome and CI on Windows checkouts.
+*.ts text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.lean text eol=lf
+*.tla text eol=lf
+lean-toolchain text eol=lf

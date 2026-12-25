@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "shotgrid-js-sdk": ["./src/index.ts"],
+      "shotgrid-js-sdk/types": ["./src/types/index.ts"]
+    }
+  },
+  "include": ["src", "examples"]
+}

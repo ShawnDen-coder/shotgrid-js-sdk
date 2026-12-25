@@ -1,7 +1,7 @@
 {
   "code-runner.runInTerminal": true,
   "code-runner.executorMap": {
-    "typescript": "pnpm --dir \"$workspaceRoot\" exec tsx \"$fullFileName\"",
+    "typescript": "pnpm --dir \"$workspaceRoot/packages/sdk\" exec tsx \"$fullFileName\"",
     "javascript": "node \"$fullFileName\""
   },
   "editor.guides.bracketPairs": true,
