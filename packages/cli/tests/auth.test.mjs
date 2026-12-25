@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFile, execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -60,6 +60,12 @@ async function fixture(t, handler) {
   const path = await directory(t)
   const cert = join(path, 'test.crt')
   const key = join(path, 'test.key')
+  const config = join(path, 'openssl.cnf')
+  // Use a config file so this fixture also works with macOS LibreSSL.
+  await writeFile(
+    config,
+    '[req]\nprompt=no\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\nCN=localhost\n[ext]\nsubjectAltName=IP:127.0.0.1\n',
+  )
   execFileSync(
     'openssl',
     [
@@ -70,10 +76,8 @@ async function fixture(t, handler) {
       '-nodes',
       '-days',
       '1',
-      '-subj',
-      '/CN=localhost',
-      '-addext',
-      'subjectAltName=IP:127.0.0.1',
+      '-config',
+      config,
       '-keyout',
       key,
       '-out',
@@ -126,6 +130,31 @@ test('discovery and validation stay offline; missing or mixed credentials fail c
   assert.deepEqual((await cli(['auth', 'list'], home, env)).data, { current: null, profiles: [] })
 })
 
+test('interactive login on macOS and Linux stops before prompting or writing local files', {
+  skip: !['darwin', 'linux'].includes(process.platform),
+}, async (t) => {
+  const home = await directory(t)
+  const result = await run(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+    import assert from 'node:assert/strict';
+    import { login } from ${JSON.stringify(authModule)};
+    await assert.rejects(
+      login({}, { signal: AbortSignal.timeout(5000), timeoutMs: 5000,
+        prompt: async () => assert.fail('Unexpected prompt') }),
+      { code: 'AUTH_STORAGE_UNAVAILABLE', message: /Use environment credentials/ },
+    );
+  `,
+    ],
+    { env: { HOME: home, LOCALAPPDATA: home }, timeout: 10000 },
+  )
+  assert.equal(result.stdout + result.stderr, '')
+  assert.deepEqual(await readdir(home), [])
+})
+
 test('real CLI exchanges each environment credential group over HTTPS and redacts replies', async (t) => {
   const requests = []
   const { path, site, cert } = await fixture(t, (req, res, fields) => {
@@ -133,6 +162,11 @@ test('real CLI exchanges each environment credential group over HTTPS and redact
       url: req.url,
       grant: fields.get('grant_type'),
       twoFactor: fields.get('auth_token'),
+      credentialsMatch: {
+        client_credentials: fields.get('client_secret') === sentinel,
+        password: fields.get('username') === 'operator' && fields.get('password') === sentinel,
+        session_token: fields.get('session_token') === sentinel,
+      }[fields.get('grant_type')],
     })
     respond(res, fields.get('client_id') === 'rejected' ? 401 : 200)
   })
@@ -170,7 +204,11 @@ test('real CLI exchanges each environment credential group over HTTPS and redact
     ['client_credentials', 'password', 'session_token', 'client_credentials'],
   )
   assert.equal(requests[1].twoFactor, '123456')
-  assert.ok(requests.every(({ url }) => url === '/api/v1.1/auth/access_token'))
+  assert.ok(
+    requests.every(
+      ({ url, credentialsMatch }) => url === '/api/v1.1/auth/access_token' && credentialsMatch,
+    ),
+  )
 })
 
 test('an uncertain renewal is not replayed; expired local sessions are not opened', async () => {
