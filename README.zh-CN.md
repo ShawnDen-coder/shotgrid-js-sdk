@@ -99,6 +99,47 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 `sg.files` 支持非分片附件及缩略图传输。当前高层 API 尚未覆盖完整 Python SDK、分片上传、文本搜索兼容层、过滤预设、schema 写入及 schema 转 TypeScript 生成。日期保留 API 字符串。测试使用协议范本，不连接真实 ShotGrid 站点。
 
+## 离线 CLI（阶段 A）
+
+仅在仓库内使用，未随 SDK 发布。需要 Node.js 22+ 和仓库指定的 pnpm。在根目录运行：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --dir packages/cli build
+pnpm --silent cli --help
+pnpm --silent cli commands --json
+pnpm --silent cli commands entity --json
+pnpm --silent cli describe entity find --json
+pnpm --silent cli entity find Task --fields content,due_date --limit 5 --validate --json
+```
+
+`commands` 列出资源；用 `--search find` 搜索命令，或用 `--effect read --limit 1 --offset 0` 分页。读取 `meta.nextOffset` 直到为 null。`describe` 提供输入及输出的 JSON Schema、调用示例和额外约束。当前 `entity find` **必须带 --validate**：只返回规范化输入和未检查项，不加载凭证、不联网、不返回记录。默认 limit 为 25（1–500），page 从 1 开始。字段是否存在、状态候选值和站点权限均未验证。
+
+复杂筛选请把下面的示例保存为 UTF-8 的 `query.json`：
+
+```json
+{
+  "entity": "Task",
+  "fields": ["content", "task_assignees"],
+  "filters": {
+    "filter_operator": "all",
+    "filters": [
+      ["project", "is", {"type": "Project", "id": 91}],
+      ["sg_status_list", "in", ["ip", "wtg"]]
+    ]
+  },
+  "limit": 25
+}
+```
+
+```sh
+node packages/cli/dist/main.js entity find --input query.json --validate --json
+```
+
+管道输入改用 `--input -`。不要混用 JSON 与实体位置参数、字段或分页选项。拒绝重复键、未知属性和重复单值选项。JSON 上限为 1 MiB、32 层、含容器在内 10000 个值。不会主动提示；输入等待默认 30 秒，可用 `--timeout-ms` 调整。
+
+脚本请直接调用构建产物。指定 `--json` 时，成功只写 stdout，失败只写 stderr，各为一份 JSON。退出码 0 表示成功，2 表示命令或输入错误，6 表示输入超时，1 表示内部错误。例如 `--limit 0` 返回 `INVALID_INPUT`，按 `error.path` 修正后再调用。根目录 `pnpm test` 包含 CLI 进程测试。更多规划见[设计稿](docs/brief.zh-CN.md)，后续阶段尚未实现。
+
 ## 开发
 
 [贡献指南](CONTRIBUTING.zh-CN.md)介绍 Biome、提交前检查、类型断言、浏览器构建和发布包检查。[模块架构](docs/architecture.zh-CN.md)说明内部职责划分。
