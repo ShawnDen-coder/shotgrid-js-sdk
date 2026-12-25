@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { findInput, validationResult } from './find.js'
 import { InputError } from './input.js'
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
@@ -32,7 +33,9 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   throw new InputError(message, field)
 }
 
-export const resourceDescriptions = new Map<string, string>()
+export const resourceDescriptions = new Map([
+  ['entity', 'Inspect record queries offline. No remote operations are available.'],
+])
 
 export const catalogInput = z.strictObject({
   resource: z.string().min(1).optional(),
@@ -108,7 +111,10 @@ export const commands: Descriptor[] = [
     ...operation(catalogInput, catalog),
     output: z.array(summary),
     constraints: [],
-    examples: [['commands', '--json']],
+    examples: [
+      ['commands', '--json'],
+      ['commands', 'entity', '--json'],
+    ],
     relatedCommands: [['describe']],
   },
   {
@@ -117,12 +123,56 @@ export const commands: Descriptor[] = [
     effect: 'read',
     requiresAuth: false,
     mode: 'discover',
-    arguments: [{ name: 'path', description: 'Command path, e.g. commands.', variadic: true }],
+    arguments: [{ name: 'path', description: 'Command path, e.g. entity find.', variadic: true }],
     ...operation(describeInput, ({ path }) => ({ data: describe(path) })),
     options: [],
     output: descriptorOutput,
     constraints: [],
-    examples: [['describe', 'commands', '--json']],
+    examples: [['describe', 'entity', 'find', '--json']],
+    relatedCommands: [['commands']],
+  },
+  {
+    path: ['entity', 'find'],
+    description: 'Validate a find request locally. Requires --validate; never queries a site.',
+    effect: 'read',
+    requiresAuth: false,
+    mode: 'validate',
+    arguments: [{ name: 'entity', description: 'Entity API name. Omit with --input.' }],
+    options: [
+      {
+        flag: '--fields <names>',
+        description: 'Comma-separated field API names.',
+        encoding: 'csv',
+      },
+      { flag: '--limit <count>', description: 'Result limit (1–500).', encoding: 'integer' },
+      { flag: '--page <number>', description: 'One-based page.', encoding: 'integer' },
+      { flag: '--input <file>', description: 'Read JSON from a file or - for stdin.' },
+      {
+        flag: '--validate',
+        description: 'Required. Validate only, without credentials or network.',
+      },
+    ],
+    ...operation(findInput, (input) => ({
+      data: { valid: true, input, unchecked: ['siteSchema', 'permissions', 'records'] },
+      meta: { writeAttempted: false },
+    })),
+    output: validationResult,
+    inputExample: {
+      entity: 'Task',
+      fields: ['content'],
+      filters: [['project', 'is', { type: 'Project', id: 91 }]],
+      limit: 5,
+    },
+    constraints: [
+      'Pass --validate. Supply either positional entity and flags or one --input JSON object, not both.',
+      'Fields must be unique. (page - 1) * limit must be a safe integer.',
+      'JSON: UTF-8, at most 1 MiB, 32 levels and 10000 values including containers, no duplicate keys.',
+      'Only local structure is checked. No records are returned.',
+    ],
+    examples: [
+      ['entity', 'find', 'Task', '--fields', 'content,due_date', '--validate', '--json'],
+      ['entity', 'find', '--input', '-', '--validate', '--json'],
+    ],
     relatedCommands: [['commands']],
   },
 ]
@@ -180,7 +230,7 @@ export function catalog(input: z.infer<typeof catalogInput>) {
       'UNKNOWN_COMMAND',
     )
   const rows =
-    !resourceDescriptions.size || resource || search || effect
+    resource || search || effect
       ? commands
           .filter((command) => !resource || command.path[0] === resource)
           .filter((command) => !effect || command.effect === effect)
