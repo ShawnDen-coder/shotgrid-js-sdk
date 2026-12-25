@@ -89,8 +89,8 @@ test('a fresh process discovers the validation action from help without credenti
   assert.equal(root.stderr, '')
   assert.match(root.stdout, /commands --json/)
   assert.match(json(['entity', '--help']).data.help, /find/)
-  const [resource] = json(['commands']).data
-  assert.equal(resource.name, 'entity')
+  const resource = json(['commands']).data.find(({ name }) => name === 'entity')
+  assert.ok(resource)
   const [action] = json(['commands', resource.name]).data
   assert.equal(action.mode, 'validate')
   const { data } = json(['describe', ...action.name.split(' ')])
@@ -112,7 +112,10 @@ test('a fresh process discovers the validation action from help without credenti
 test('catalog search, filters, pagination and descriptor links agree with the registry', () => {
   const page = json(['commands', '--effect', 'read', '--limit', '1'])
   assert.equal(page.meta.nextOffset, 1)
-  assert.equal(json(['commands', '--effect', 'read', '--offset', '1']).meta.nextOffset, null)
+  assert.equal(
+    json(['commands', '--effect', 'read', '--offset', String(commands.length)]).meta.nextOffset,
+    null,
+  )
   assert.equal(json(['commands', '--effect', 'write']).data.length, 0)
   assert.equal(json(['commands', '--search', 'FIND']).data[0].name, 'entity find')
   for (const { path } of commands) assert.deepEqual(json(['describe', ...path]).data.path, path)

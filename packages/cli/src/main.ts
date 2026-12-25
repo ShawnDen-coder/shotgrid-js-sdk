@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { createInterface } from 'node:readline/promises'
+import { Writable } from 'node:stream'
 import { Command, CommanderError, Option } from 'commander'
 import { InputError, readInput } from './input.js'
 import { commands, globalOptions, resourceDescriptions } from './registry.js'
@@ -18,9 +20,10 @@ function integer(value: string, path: string) {
   return Number(value)
 }
 
-function success(data: unknown, extra: Record<string, unknown> = {}) {
+function success(data: unknown, extra: Record<string, unknown> = {}, text?: string) {
   const result = { ok: true, data, meta: { ...meta, ...extra, status: 'succeeded' } }
   if (json) console.log(JSON.stringify(result))
+  else if (text !== undefined) console.log(text)
   else if (Array.isArray(data))
     console.log(
       data.map((row) => `${row.name}  ${row.description}`).join('\n') || 'No matching commands.',
@@ -42,9 +45,41 @@ function addOption(cmd: Command, flag: string, description: string) {
   })
 }
 
+const cancelled = () => new InputError('Operation cancelled.', undefined, 'OPERATION_CANCELLED')
+
+async function ask(question: string, secret: boolean, signal: AbortSignal) {
+  const muted = new Writable({
+    write(_chunk, _encoding, done) {
+      done()
+    },
+  })
+  const terminal = createInterface({
+    input: process.stdin,
+    output: secret ? muted : process.stderr,
+    terminal: true,
+    historySize: 0,
+  })
+  const interrupted = new AbortController()
+  terminal.once('SIGINT', () => interrupted.abort(cancelled()))
+  terminal.once('close', () => interrupted.abort(cancelled()))
+  const promptSignal = AbortSignal.any([signal, interrupted.signal])
+  try {
+    if (secret) process.stderr.write(question)
+    return await terminal.question(secret ? '' : question, { signal: promptSignal })
+  } catch (error) {
+    promptSignal.throwIfAborted()
+    if (error instanceof Error && 'code' in error && error.code === 'ERR_USE_AFTER_CLOSE')
+      throw cancelled()
+    throw error
+  } finally {
+    terminal.close()
+    if (secret) process.stderr.write('\n')
+  }
+}
+
 async function main() {
   const root = new Command('shotgrid')
-    .description('Discover commands and validate ShotGrid requests offline. No network access.')
+    .description('Manage ShotGrid authentication, discover commands and validate requests.')
     .exitOverride()
     .showSuggestionAfterError(false)
     .helpCommand(false)
@@ -103,8 +138,43 @@ async function main() {
           throw new InputError('Do not mix --input with query arguments.', 'input')
         request = typeof input === 'string' ? await readInput(input, timeout) : inline
       }
-      const result = definition.run(request)
-      success(definition.output.parse(result.data), result.meta)
+      const controller = new AbortController()
+      const interrupt = () => controller.abort(cancelled())
+      const startDeadline = () =>
+        setTimeout(
+          () =>
+            controller.abort(
+              new InputError('Operation timed out.', undefined, 'DEADLINE_EXCEEDED'),
+            ),
+          timeout,
+        ).unref()
+      let timer = startDeadline()
+      process.once('SIGINT', interrupt)
+      try {
+        const result = await definition.run(request, {
+          signal: controller.signal,
+          timeoutMs: timeout,
+          prompt:
+            !json && root.opts().input !== false && process.stdin.isTTY && process.stderr.isTTY
+              ? async (question, secret = false) => {
+                  clearTimeout(timer)
+                  try {
+                    return await ask(question, secret, controller.signal)
+                  } finally {
+                    timer = startDeadline()
+                  }
+                }
+              : undefined,
+        })
+        controller.signal.throwIfAborted()
+        success(definition.output.parse(result.data), result.meta, result.text)
+      } catch (error) {
+        controller.signal.throwIfAborted()
+        throw error
+      } finally {
+        process.removeListener('SIGINT', interrupt)
+        clearTimeout(timer)
+      }
     })
   }
   for (const group of [root, ...resources.values()]) {
@@ -130,10 +200,22 @@ main().catch((error) => {
         ? new InputError('Invalid arguments. Check --help for accepted options.')
         : new InputError('An internal error occurred.', undefined, 'INTERNAL_ERROR')
   const { code, path, message } = failure
-  process.exitCode = code === 'INTERNAL_ERROR' ? 1 : code === 'DEADLINE_EXCEEDED' ? 6 : 2
-  const recovery = meta.command
-    ? { action: 'inspect_command', command: ['describe', ...meta.command.split(' '), '--json'] }
-    : { action: 'inspect_command', command: ['commands', '--json'] }
+  const exitCodes: Record<string, number> = {
+    INTERNAL_ERROR: 1,
+    AUTH_REQUIRED: 3,
+    CONFIG_INVALID: 3,
+    AUTH_STORAGE_UNAVAILABLE: 3,
+    DEADLINE_EXCEEDED: 6,
+    REQUEST_FAILED: 6,
+    OPERATION_CANCELLED: 130,
+  }
+  process.exitCode = exitCodes[code] ?? 2
+  const recovery =
+    process.exitCode === 3
+      ? { action: 'inspect_command', command: ['describe', 'auth', 'status', '--json'] }
+      : meta.command
+        ? { action: 'inspect_command', command: ['describe', ...meta.command.split(' '), '--json'] }
+        : { action: 'inspect_command', command: ['commands', '--json'] }
   if (json)
     console.error(
       JSON.stringify({

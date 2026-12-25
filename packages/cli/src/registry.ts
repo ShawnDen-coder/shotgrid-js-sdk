@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { AuthContext } from './auth-commands.js'
 import { findInput, validationResult } from './find.js'
 import { InputError } from './input.js'
 
@@ -35,6 +36,7 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 
 export const resourceDescriptions = new Map([
   ['entity', 'Inspect record queries offline. No remote operations are available.'],
+  ['auth', 'Sign in and select a ShotGrid authentication profile.'],
 ])
 
 export const catalogInput = z.strictObject({
@@ -51,17 +53,20 @@ export const describeInput = z.strictObject({
 export const globalOptions = [
   ['--json', 'Return one JSON document; errors go to stderr.'],
   ['--no-input', 'Never prompt (already the default).'],
-  ['--read-only', 'Permit reads only (all operations are offline).'],
-  ['--timeout-ms <ms>', 'Input deadline in milliseconds (default 30000).'],
+  ['--read-only', 'Do not permit remote record writes.'],
+  ['--timeout-ms <ms>', 'Input or operation deadline in milliseconds (default 30000).'],
 ] as const
 
+type CommandResult = { data: unknown; meta?: Record<string, unknown>; text?: string }
 interface Descriptor {
-  run: (values: unknown) => { data: unknown; meta?: Record<string, unknown> }
+  run: (values: unknown, context: AuthContext) => CommandResult | Promise<CommandResult>
   path: string[]
   description: string
   effect: 'read'
-  requiresAuth: false
-  mode: 'discover' | 'validate'
+  requiresAuth: boolean
+  mode: 'discover' | 'validate' | 'execute'
+  localWrite?: boolean
+  errors?: string[]
   arguments: { name: string; description: string; variadic?: boolean }[]
   options: { flag: string; description: string; encoding?: 'csv' | 'integer' }[]
   input: z.ZodType
@@ -76,25 +81,148 @@ const summary = z.strictObject({
   name: z.string(),
   description: z.string(),
   effect: z.literal('read').optional(),
-  mode: z.enum(['discover', 'validate']).optional(),
+  mode: z.enum(['discover', 'validate', 'execute']).optional(),
 })
 const descriptorOutput = z
   .object({
     path: z.array(z.string()),
     description: z.string(),
     effect: z.literal('read'),
-    mode: z.enum(['discover', 'validate']),
-    requiresAuth: z.literal(false),
+    mode: z.enum(['discover', 'validate', 'execute']),
+    requiresAuth: z.boolean(),
     inputSchema: z.record(z.string(), z.unknown()),
     outputSchema: z.record(z.string(), z.unknown()),
   })
   .loose()
 
-function operation<T>(input: z.ZodType<T>, handler: (value: T) => ReturnType<Descriptor['run']>) {
-  return { input, run: (value: unknown) => handler(parse(input, value)) }
+function operation<T>(
+  input: z.ZodType<T>,
+  handler: (value: T, context: AuthContext) => ReturnType<Descriptor['run']>,
+) {
+  return {
+    input,
+    run: (value: unknown, context: AuthContext) => handler(parse(input, value), context),
+  }
 }
 
+const empty = z.strictObject({})
+const profileName = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/)
+const profileSummary = z.strictObject({
+  name: profileName,
+  site: z.string(),
+  method: z.enum(['script', 'password', 'session']),
+  expiresAt: z.int().positive(),
+})
+const authErrors = ['AUTH_STORAGE_UNAVAILABLE', 'AUTH_REQUIRED', 'CONFIG_INVALID', 'REQUEST_FAILED']
+
 export const commands: Descriptor[] = [
+  {
+    path: ['auth', 'login'],
+    description: 'Sign in interactively and save a local profile.',
+    effect: 'read',
+    mode: 'execute',
+    requiresAuth: false,
+    localWrite: true,
+    errors: [...authErrors, 'INTERACTION_REQUIRED'],
+    arguments: [],
+    options: [],
+    ...operation(empty, async (input, context) =>
+      (await import('./auth-commands.js')).login(input, context),
+    ),
+    output: profileSummary,
+    constraints: [
+      'Requires an interactive Windows terminal. Protects stored tokens with Windows user-scoped data protection. The local session expires after seven days. Never stores passwords or two-factor codes.',
+    ],
+    examples: [['auth', 'login']],
+    relatedCommands: [
+      ['auth', 'status'],
+      ['auth', 'logout'],
+    ],
+  },
+  {
+    path: ['auth', 'list'],
+    description: 'List local authentication profiles without contacting ShotGrid.',
+    effect: 'read',
+    mode: 'execute',
+    requiresAuth: false,
+    errors: ['AUTH_STORAGE_UNAVAILABLE'],
+    arguments: [],
+    options: [],
+    ...operation(empty, async (input, context) =>
+      (await import('./auth-commands.js')).list(input, context),
+    ),
+    output: z.strictObject({ current: profileName.nullable(), profiles: z.array(profileSummary) }),
+    constraints: [],
+    examples: [['auth', 'list', '--json']],
+    relatedCommands: [['auth', 'use']],
+  },
+  {
+    path: ['auth', 'use'],
+    description: 'Select a local authentication profile without contacting ShotGrid.',
+    effect: 'read',
+    mode: 'execute',
+    requiresAuth: false,
+    localWrite: true,
+    errors: ['AUTH_STORAGE_UNAVAILABLE'],
+    arguments: [{ name: 'name', description: 'Existing profile name.' }],
+    options: [],
+    ...operation(z.strictObject({ name: profileName }), async (input, context) =>
+      (await import('./auth-commands.js')).use(input, context),
+    ),
+    output: profileSummary,
+    constraints: ['Explicit ShotGrid environment configuration takes precedence.'],
+    examples: [['auth', 'use', 'studio']],
+    relatedCommands: [['auth', 'list']],
+  },
+  {
+    path: ['auth', 'status'],
+    description: 'Check active authentication and renew an expired access token if possible.',
+    effect: 'read',
+    mode: 'execute',
+    requiresAuth: true,
+    localWrite: true,
+    errors: authErrors,
+    arguments: [],
+    options: [],
+    ...operation(empty, async (input, context) =>
+      (await import('./auth-commands.js')).status(input, context),
+    ),
+    output: z.strictObject({
+      source: z.enum(['environment', 'profile']),
+      site: z.string(),
+      method: profileSummary.shape.method,
+      name: profileName.optional(),
+      expiresAt: z.int().positive().optional(),
+      accessExpiresAt: z.int().positive(),
+      verified: z.boolean(),
+    }),
+    constraints: [
+      'A cached access token is not remotely verified unless renewed. Set SHOTGRID_BASE_URL and exactly one credential group: SHOTGRID_SCRIPT_NAME + SHOTGRID_SCRIPT_KEY, SHOTGRID_USERNAME + SHOTGRID_PASSWORD (optionally SHOTGRID_AUTH_TOKEN), or SHOTGRID_SESSION_TOKEN. Environment configuration does not mix with profiles.',
+    ],
+    examples: [['auth', 'status', '--json']],
+    relatedCommands: [
+      ['auth', 'login'],
+      ['auth', 'list'],
+    ],
+  },
+  {
+    path: ['auth', 'logout'],
+    description: 'Remove the current local profile and its stored session.',
+    effect: 'read',
+    mode: 'execute',
+    requiresAuth: false,
+    localWrite: true,
+    errors: ['AUTH_STORAGE_UNAVAILABLE'],
+    arguments: [],
+    options: [],
+    ...operation(empty, async (input, context) =>
+      (await import('./auth-commands.js')).logout(input, context),
+    ),
+    output: z.strictObject({ removed: profileName.nullable() }),
+    constraints: ['Does not revoke server tokens or clear environment credentials.'],
+    examples: [['auth', 'logout']],
+    relatedCommands: [['auth', 'login']],
+  },
   {
     path: ['commands'],
     description: 'List resources or search command paths.',
@@ -205,19 +333,19 @@ export function describe(path: string[]) {
   const entry = registry.get(path.join(' '))
   if (!entry || entry.path.length !== path.length)
     throw new InputError('Unknown path. Run shotgrid commands --json.', 'path', 'UNKNOWN_COMMAND')
-  const { input, output, run: _run, ...metadata } = entry
+  const { input, output, run: _run, errors = [], ...metadata } = entry
   return {
     ...metadata,
     capabilities: {
       validate: entry.mode === 'validate',
-      execute: entry.mode === 'discover',
+      execute: entry.mode !== 'validate',
       dryRun: false,
       diff: false,
     },
     globalOptions: globalOptions.map(([flag, description]) => ({ flag, description })),
     inputSchema: z.toJSONSchema(input, { io: 'input' }),
     outputSchema: z.toJSONSchema(output, { reused: 'ref' }),
-    errors: ['INVALID_INPUT', 'UNKNOWN_COMMAND', 'DEADLINE_EXCEEDED', 'INTERNAL_ERROR'],
+    errors: ['INVALID_INPUT', 'UNKNOWN_COMMAND', 'DEADLINE_EXCEEDED', 'INTERNAL_ERROR', ...errors],
   }
 }
 

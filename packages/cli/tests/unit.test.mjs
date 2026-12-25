@@ -26,7 +26,8 @@ test('registry rejects invalid paths, unclassified commands and dangling recover
     const descriptor = describe(entry.path)
     assert.equal(descriptor.effect, 'read')
     assert.equal(descriptor.capabilities.dryRun, false)
-    assert.equal(descriptor.capabilities.execute, entry.mode === 'discover')
+    assert.equal(descriptor.capabilities.execute, entry.mode !== 'validate')
+    assert.equal(descriptor.requiresAuth, entry.path.join(' ') === 'auth status')
   }
 })
 
