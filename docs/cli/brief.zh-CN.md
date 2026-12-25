@@ -2,7 +2,7 @@
 
 # ShotGrid CLI 设计：让 Agent 从发现命令走到确认结果
 
-**设计基线 `34da19a` · 阶段 A 已实现，B–D 仍为提案。** 当前只支持离线发现和 `entity find --validate`，见[运行说明](../../packages/cli/README.zh-CN.md)。 本文面向 CLI 实现者、SDK 维护者和接入 Agent 的开发者。下文的 `shotgrid` 是拟用命令名，所有站点、ID、字段值和终端结果均为示例。本文不代表 npm 上已有对应版本。
+**设计基线 `34da19a` · 阶段 A 已实现，B–D 仍为提案。** 当前只支持离线发现和 `entity find --validate`，见[运行说明](../../packages/cli/README.zh-CN.md)。本文面向 CLI 实现者、SDK 维护者和接入 Agent 的开发者。`shotgrid-cli` 包提供 `shotgrid` 命令。所有站点、ID、字段值和终端结果均为示例。本文不代表 npm 上已有对应版本。
 
 **验收问题：** 用户只说“查项目里正在做的动画任务”。一个只知道可执行文件名、没有读过手册的 Agent，能否找到查询入口、确认项目和字段含义、执行有界查询，并如实告诉用户结果是否完整？如果用户随后说“加一位负责人”，它还必须保留原负责人，且不能在响应丢失后重复写入。
 
@@ -293,6 +293,8 @@ shotgrid entity get Task 123 --fields task_assignees --json
 
 私有根项目管理 pnpm workspace。`packages/sdk` 和 `packages/cli` 独立构建。阶段 A 的 CLI 不依赖 SDK。阶段 B 通过 `workspace:^` 接入 SDK 公共入口；发布前核实目标版本已发布且包含动态实体能力。
 
+阶段 A 的实现位于 `packages/cli/src/`：`main.ts` 处理进程输入输出，`registry.ts` 定义命令，`input.ts` 解析输入，`find.ts` 校验查询。下图展示后续阶段的职责划分，不是当前目录清单。
+
 ```text
 packages/cli/src/
   main          process I/O, signals, exit code
@@ -304,7 +306,7 @@ packages/cli/src/
   output        JSON envelopes, text and redaction
 ```
 
-这些是职责划分，不要求首期创建空目录。只从公开包入口导入 SDK；禁止 CLI 深入 src 或 SDK 反向依赖 CLI。main 独占进程输出，处理器只返回类型化结果。首个 PR 应复用现有 TypeScript、Biome、Node test 和 pnpm 脚本，分别验证根 SDK 与 CLI 的构建及包消费。
+CLI 只能通过 SDK 的公共包入口导入，不能直接引用 `packages/sdk/src/`。SDK 不得依赖 CLI。只有 `main` 写入进程输出流，处理器返回类型化结果。CI 分别验证两个包的构建和安装。
 
 CLI 使用独立 npm 包名 `shotgrid-cli` 和命令 `shotgrid`，实际发布前核验包名权限。独立维护语义版本；机器契约以 contractVersion 标注主版本。新增可选属性可兼容扩展；删除或改名、改变默认副作用、流路由、退出码或已有字段含义必须进行破坏性变更评审。发布前从空目录安装实际 tarball，检查 Node 最低版本、Windows 命令入口、帮助、失败退出和 SDK 解析；本设计不授权发布。
 

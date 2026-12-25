@@ -3,6 +3,14 @@ name: Publish
 on:
   push:
     tags: ['sdk-[0-9]*', 'cli-[0-9]*']
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      NPM_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       tag:

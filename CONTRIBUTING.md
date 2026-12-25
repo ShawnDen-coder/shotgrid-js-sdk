@@ -2,7 +2,7 @@
 
 # Contributing
 
-The project builds TypeScript into ESM, CommonJS, and a bundled declaration file. Use Node.js 22 for the same runtime as CI. The packageManager field pins pnpm; pnpm-workspace.yaml explicitly permits the esbuild install script used by the build tools.
+Run the commands below from the repository root. Use Node.js 22 as in CI and the pnpm version in the root `package.json` `packageManager` field. The SDK builds ESM, CommonJS and bundled declarations. The CLI builds the `shotgrid` executable.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -20,9 +20,9 @@ In a source checkout, run `pnpm formal` separately to check the SDK and CLI mode
 The private root runs workspace tasks. `packages/sdk` and `packages/cli` own their versions and dependencies. Run `pnpm --filter shotgrid-js-sdk test` or `pnpm --filter shotgrid-cli test` separately. `pnpm lint:boundaries` checks production imports and manifests for reverse or private dependencies. Edit SDK guides in `packages/sdk/docs/`. Only the root README, contributing guides and CLI brief are copied for SDK packaging.
 
 - `docs:check` checks English/Chinese section and code-block parity, table sizes, language switches and local links. Update both languages together.
-- `typecheck` checks source/examples, runtime test types, and expected TypeScript failures in `packages/sdk/tests/types.test-d.ts`.
-- `test` uses Axios adapter fixtures; it never requires a real ShotGrid site or live credentials.
-- `test:package` runs ESM/CommonJS package smoke tests and compiles a consumer against the built declaration file. Run build first.
+- `typecheck` checks both packages’ sources, SDK examples and tests, and type assertions in `packages/sdk/tests/types.test-d.ts`.
+- `test` runs SDK protocol tests and offline CLI tests without a site or credentials. The SDK HTTP timeout test uses a local loopback port.
+- Run `pnpm build` before `pnpm test:package`. Package checks install both archives separately and verify SDK ESM, CommonJS and types, plus the CLI executable and exit codes.
 - `fmt` formats supported files with Biome. `lint` runs Biome formatting, import organization and recommended lint rules; `lint:fix` applies safe fixes.
 
 When changing compatibility behavior, update [the Python contract](packages/sdk/docs/python-compatibility.md) and add a fixture for the observable difference. Protocol fixtures are not live-server parity verification. Keep private site URLs, credentials and returned production data out of fixtures.
@@ -43,18 +43,18 @@ Optional oRPC, Zod, React/Vue and TanStack Query packages are exact-pinned devel
 
 ## Independent releases
 
-Use Cocogitto 7.0.0 (`cog`). CI checks Conventional Commits on pull requests. Version each member by its changed paths: `fix` bumps the patch and `feat` the minor. Select one package at a time. Do not run a bare `cog bump --auto`. See the root `cog.toml`.
+After a merge to `master`, CI waits for quality, both package checks and formal verification before calling Release. Cocogitto 7.0.0 determines each version from changed paths and Conventional Commits. For example, a `fix` affecting only SDK code bumps only the SDK patch version. Members without qualifying commits are skipped.
 
-In a clean, full-history master checkout, run `git fetch origin --tags`. For the first SDK transition only, if no `sdk-*` tag exists, run `git tag sdk-1.2.0 v1.2.0` locally to seed the historical version. Do not push this alias or change the old tags. The CLI starts at the placeholder `0.0.0`.
+1. Preview: select `master` in **Actions → Release → Run workflow**. The default previews automatic bumps for both members. You can also select one member or try `patch`, `minor` or `major`. Manual runs generate versions and changelogs only in the temporary checkout. Review the run summary. Nothing is pushed or published.
+2. Automatic bump: the runner maps the legacy `v1.2.0` to a local `sdk-1.2.0` for the first SDK bump. It never pushes that alias. Release changes only each affected member's `package.json` and changelog. It pushes the version commits and new tags atomically with the built-in `GITHUB_TOKEN`, without another PR. If branch or tag rules reject the push, nothing is published.
+3. Automatic publication: Release calls Publish directly for each new tag. Before merging, verify that Actions can update `master`, create tags and GitHub Releases, and publish as described below.
+
+Local checks require no publishing credentials:
 
 ```sh
-cog bump --package cli --auto --dry-run
-cog bump --package sdk --auto --dry-run
 pnpm test:release
 pnpm build
 pnpm test:package
 ```
 
-With release approval, omit `--dry-run` for the chosen package. Cocogitto updates its package.json and CHANGELOG and creates a local commit and tag. Inspect `git show --stat HEAD` and `git tag --points-at HEAD`. Only push the approved version and commit, e.g. `git push --atomic origin HEAD:master refs/tags/cli-0.1.0`. If master is protected, use a PR first and verify the version and changelog at the merged release commit before tagging it. Never push all tags.
-
-Publish runs on stable tags such as `sdk-1.2.1` and `cli-0.1.0`. Verify npm package ownership, the repository's `NPM_TOKEN` and GitHub Packages write permission. After both registries succeed, the workflow creates a GitHub Release from the member changelog. For partial failures, verify published versions, retry only the missing `npm` or `github` registry with the original tag, then select `release` separately. Do not retag.
+Publish also runs when a maintainer pushes stable tags such as `sdk-1.2.1` and `cli-0.1.0`. Verify npm package ownership, the repository's `NPM_TOKEN` and GitHub Packages write permission. After both registries succeed, the workflow creates a GitHub Release from the member changelog. For partial failures, verify published versions, retry only the missing `npm` or `github` registry with the original tag, then select `release` separately. Do not retag.

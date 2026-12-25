@@ -2,7 +2,7 @@
 
 # 贡献指南
 
-项目将 TypeScript 构建为 ESM、CommonJS 和合并后的类型声明。使用 Node.js 22 与 CI 保持一致。`packageManager` 固定 pnpm 版本；`pnpm-workspace.yaml` 明确允许构建工具所需的 esbuild 安装脚本。
+请在源码仓库根目录执行以下命令。使用与 CI 一致的 Node.js 22 和根 `package.json` 中 `packageManager` 指定的 pnpm 版本。SDK 构建 ESM、CommonJS 和类型声明，CLI 构建 `shotgrid` 命令入口。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -20,9 +20,9 @@ pnpm test:package
 根项目只负责工程命令。`packages/sdk` 和 `packages/cli` 各自维护版本与依赖，使用 `pnpm --filter shotgrid-js-sdk test` 或 `pnpm --filter shotgrid-cli test` 分别测试。`pnpm lint:boundaries` 检查生产源码和包声明，禁止 SDK 依赖 CLI，也禁止跨包访问私有文件。SDK 指南直接维护在 `packages/sdk/docs/`。打包时只复制根目录 README、贡献指南和 CLI 设计稿。
 
 - `docs:check` 检查中英文标题和代码块结构、表格行数、语言切换及本地链接。文档变更请同步维护两种语言。
-- `typecheck` 检查源码、示例、运行时测试类型，以及 `packages/sdk/tests/types.test-d.ts` 中预期失败的类型断言。
-- `test` 使用 Axios adapter 协议范本，不需要真实站点或凭据。
-- `test:package` 执行 ESM/CommonJS 冒烟测试，并编译依赖构建后声明文件的消费端。先执行 build。
+- `typecheck` 检查两个包的源码，以及 SDK 示例、测试和 `packages/sdk/tests/types.test-d.ts` 中的类型断言。
+- `test` 运行 SDK 协议测试和 CLI 离线测试，无需真实站点或凭据。SDK 的 HTTP 超时测试需要本机回环端口。
+- 先执行 `pnpm build`，再执行 `pnpm test:package`。后者分别安装两个包的归档，验证 SDK 的 ESM、CommonJS 和类型声明，以及 CLI 的命令入口与退出码。
 - `fmt` 用 Biome 格式化支持的文件。`lint` 检查格式、导入顺序和推荐规则，`lint:fix` 应用安全修复。
 
 修改兼容行为时，更新 [Python 行为约定](packages/sdk/docs/python-compatibility.zh-CN.md)，并为可观察差异补充协议范本。协议测试不代表真实服务器上的一致性验证。请勿在测试中放入私有站点地址、凭据或生产数据。
@@ -43,18 +43,18 @@ oRPC、Zod、React/Vue 和 TanStack Query 是验证示例所用的可选开发�
 
 ## 独立发布
 
-使用 Cocogitto 7.0.0（`cog`）。PR 检查 Conventional Commits。按改动路径分别计算 SDK 与 CLI 的版本，`fix` 升补丁，`feat` 升次版本。每次只选一个包，禁止用裸 `cog bump --auto` 联动升版。配置见根目录 `cog.toml`。
+合并到 `master` 后，CI 等待质量检查、两个包的测试和形式化验证全部通过，再调用 Release。Cocogitto 7.0.0 按改动路径和 Conventional Commits 分别计算版本。例如，修改 SDK 源码的 `fix` 只升 SDK 补丁版本。没有符合条件的提交就跳过该包。
 
-在干净的 master 副本中运行 `git fetch origin --tags`，确保已有完整历史。首次迁移时，如果没有 `sdk-*` 标签，先在本地执行 `git tag sdk-1.2.0 v1.2.0`，为旧标签建立版本基线。此别名不推送，不删除或移动旧标签。CLI 从占位版本 `0.0.0` 开始。
+1. 预演：在 **Actions → Release → Run workflow** 选择 `master`，默认预览两个包的自动升版。也可指定单个包或试算 `patch`、`minor`、`major`。手动运行只在临时检出中生成版本与 CHANGELOG，结果见运行摘要，不推送或发布。
+2. 自动升版：首次迁移时，runner 将历史 `v1.2.0` 映射为本地 `sdk-1.2.0`，不推送该别名。Release 只修改待升版包的 `package.json` 和 CHANGELOG。它使用内置的 `GITHUB_TOKEN` 一次性推送版本提交和新标签，不创建第二个 PR。若分支或标签规则拒绝写入，整个推送失败，不会发布。
+3. 自动发布：Release 直接为每个新标签调用 Publish。合并前请确认仓库允许 Actions 更新 `master`、创建标签及 GitHub Release，并配置好下面的发布权限。
+
+本地验证不需要发布凭证：
 
 ```sh
-cog bump --package cli --auto --dry-run
-cog bump --package sdk --auto --dry-run
 pnpm test:release
 pnpm build
 pnpm test:package
 ```
 
-确认发布权限后，对目标包去掉 `--dry-run`。Cocogitto 更新该包的 package.json、CHANGELOG，并在本地创建提交和标签。检查 `git show --stat HEAD` 和 `git tag --points-at HEAD`。只有确认目标版本正确且提交已获准进入 master 时才推送，例如 `git push --atomic origin HEAD:master refs/tags/cli-0.1.0`。若 master 受保护，先走 PR，在合入的升版提交上核对版本和变更日志再推标签。不要推送全部标签。
-
-推送 `sdk-1.2.1` 或 `cli-0.1.0` 这类稳定标签才触发 Publish。需要 npm 包名权限、仓库的 `NPM_TOKEN` 和 GitHub Packages 写权限。两个 registry 都成功后，工作流用该包的变更日志创建 GitHub Release。部分失败时先核对已发布的版本，再用原标签手动选择缺失的 `npm` 或 `github`，最后单独选择 `release` 补建 Release。不要重打标签。
+维护者直接推送 `sdk-1.2.1` 或 `cli-0.1.0` 这类稳定标签也会触发 Publish。需要 npm 包名权限、仓库的 `NPM_TOKEN` 和 GitHub Packages 写权限。两个 registry 都成功后，工作流用该包的变更日志创建 GitHub Release。部分失败时先核对已发布的版本，再用原标签手动选择缺失的 `npm` 或 `github`，最后单独选择 `release` 补建 Release。不要重打标签。

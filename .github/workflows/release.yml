@@ -1,0 +1,111 @@
+name: Release
+
+on:
+  workflow_call:
+    secrets:
+      NPM_TOKEN:
+        required: true
+  # A manual run only previews changes in the runner's checkout.
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Preview package
+        type: choice
+        options: [both, sdk, cli]
+        default: both
+      version:
+        description: Preview increment
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tags: ${{ steps.plan.outputs.tags }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: ${{ github.event_name == 'push' }}
+      - uses: ./.github/actions/setup-cog
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compute independent package versions and preview release notes
+        id: plan
+        env:
+          SELECTED: ${{ inputs.package || 'both' }}
+          INCREMENT: ${{ inputs.version || 'auto' }}
+        shell: bash
+        run: |
+          [[ "$SELECTED" =~ ^(both|sdk|cli)$ && "$INCREMENT" =~ ^(auto|patch|minor|major)$ ]]
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tags=()
+          for member in sdk cli; do
+            [[ "$SELECTED" == both || "$SELECTED" == "$member" ]] || continue
+            # Bridge the legacy SDK version locally, never push the alias.
+            if [[ "$member" == sdk && -z "$(git tag -l 'sdk-[0-9]*')" ]]; then
+              git tag sdk-1.2.0 'refs/tags/v1.2.0^{commit}'
+            fi
+            base=$(git rev-parse HEAD)
+            # Cog 7 also exits 1 when the range contains no commits for this member.
+            if cog bump --package "$member" "--$INCREMENT" > "$RUNNER_TEMP/bump.log" 2>&1; then
+              cat "$RUNNER_TEMP/bump.log"
+            else
+              status=$?
+              if [[ "$INCREMENT" != auto || "$status" != 1 ]] ||
+                 ! grep -Fxq 'cause: No conventional commit found to bump current version.' "$RUNNER_TEMP/bump.log"; then
+                cat "$RUNNER_TEMP/bump.log" >&2
+                exit "$status"
+              fi
+            fi
+            if [[ "$(git rev-parse HEAD)" == "$base" ]]; then
+              echo "No release needed for $member." >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            tag=$(git tag --points-at HEAD)
+            [[ "$tag" == "$member"-* ]]
+            node scripts/release-target.mjs "$tag" "$RUNNER_TEMP/notes.md"
+            git diff --exit-code "$base" HEAD -- . ":!packages/$member/package.json" ":!packages/$member/CHANGELOG.md"
+            cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+            tags+=("$tag")
+          done
+          node -e 'console.log("tags=" + JSON.stringify(process.argv.slice(1)))' "${tags[@]}" >> "$GITHUB_OUTPUT"
+      - name: Push the version commits and only their new tags together
+        if: github.event_name == 'push' && steps.plan.outputs.tags != '[]'
+        env:
+          TAGS: ${{ join(fromJSON(steps.plan.outputs.tags || '[]'), ' ') }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        shell: bash
+        run: |
+          : "${NODE_AUTH_TOKEN:?Set NPM_TOKEN before releasing}"
+          read -ra tags <<< "$TAGS"
+          refs=(HEAD:refs/heads/master)
+          for tag in "${tags[@]}"; do refs+=("refs/tags/$tag"); done
+          git push --atomic origin "${refs[@]}"
+
+  # GITHUB_TOKEN pushes do not start another push workflow.
+  publish:
+    needs: bump
+    if: github.event_name == 'push' && needs.bump.outputs.tags != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.bump.outputs.tags) }}
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ matrix.tag }}
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
