@@ -6,7 +6,7 @@
 
 ## 是否需要 RPC？
 
-不必强制引入。传统的认证接口可以配合任何前端，通常也是现有应用改动最少的方式。[server/http.ts](../../packages/sdk/examples/fullstack/server/http.ts) 和 [browser/http.ts](../../packages/sdk/examples/fullstack/browser/http.ts) 提供普通 Fetch 示例：校验项目 ID、检查项目访问权限、最多返回 50 条选定字段，并隐藏上游错误。
+不必强制引入。传统的认证接口可以配合任何前端，通常也是现有应用改动最少的方式。[server/http.ts](../examples/fullstack/server/http.ts) 和 [browser/http.ts](../examples/fullstack/browser/http.ts) 提供普通 Fetch 示例：校验项目 ID、检查项目访问权限、最多返回 50 条选定字段，并隐藏上游错误。
 
 新建全栈 TS 应用时，oRPC 是值得选择的可选层：路由的输入校验与参数/结果类型可以延伸到客户端。本仓库验证的范本使用 **oRPC 1.15.7** 和 [v1 文档](https://v1.orpc.dev/docs/integrations/tanstack-query)。RPC 改善应用的类型边界，本身不减少 ShotGrid 延迟，也不合并上游请求；实例复用和结果缓存分别处理这些成本。oRPC 主站可能介绍更新的 beta API，请采用适合应用的版本。SDK 核心不依赖 oRPC。
 
@@ -14,13 +14,13 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [server/client.ts](../../packages/sdk/examples/fullstack/server/client.ts) | 固定脚本身份的延迟共享 SDK |
-| [server/router.ts](../../packages/sdk/examples/fullstack/server/router.ts) | 带认证、项目授权和输入校验的 `assets.list` |
-| [server/handler.ts](../../packages/sdk/examples/fullstack/server/handler.ts) | 注入应用上下文的 Fetch `/rpc` 处理器 |
-| [server/ssr.ts](../../packages/sdk/examples/fullstack/server/ssr.ts) | 按请求创建的服务端直接调用客户端 |
-| [browser/client.ts](../../packages/sdk/examples/fullstack/browser/client.ts) | 类型化 RPC 客户端及按站点/租户/用户划分的查询工具 |
-| [browser/react.ts](../../packages/sdk/examples/fullstack/browser/react.ts) | React `useAssets` hook 工厂 |
-| [browser/vue.ts](../../packages/sdk/examples/fullstack/browser/vue.ts) | 响应式 Vue `useAssets` composable 工厂 |
+| [server/client.ts](../examples/fullstack/server/client.ts) | 固定脚本身份的延迟共享 SDK |
+| [server/router.ts](../examples/fullstack/server/router.ts) | 带认证、项目授权和输入校验的 `assets.list` |
+| [server/handler.ts](../examples/fullstack/server/handler.ts) | 注入应用上下文的 Fetch `/rpc` 处理器 |
+| [server/ssr.ts](../examples/fullstack/server/ssr.ts) | 按请求创建的服务端直接调用客户端 |
+| [browser/client.ts](../examples/fullstack/browser/client.ts) | 类型化 RPC 客户端及按站点/租户/用户划分的查询工具 |
+| [browser/react.ts](../examples/fullstack/browser/react.ts) | React `useAssets` hook 工厂 |
+| [browser/vue.ts](../examples/fullstack/browser/vue.ts) | 响应式 Vue `useAssets` composable 工厂 |
 
 将范本复制到应用中并调整业务操作。它们不是 `shotgrid-js-sdk/orpc` 之类的导出，也不是 SDK 打包的框架适配器。
 

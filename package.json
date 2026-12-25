@@ -23,6 +23,7 @@
     "hooks:install": "lefthook install",
     "docs:check": "node scripts/check-docs.mjs",
     "test:cli": "pnpm --filter shotgrid-cli test",
+    "test:release": "node --test scripts/release-target.test.mjs",
     "lint:boundaries": "node scripts/check-boundaries.mjs"
   },
   "devDependencies": {

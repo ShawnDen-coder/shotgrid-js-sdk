@@ -15,6 +15,18 @@ jobs:
         target: [quality, shotgrid-js-sdk, shotgrid-cli]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ matrix.target == 'quality' && '0' || '1' }}
+      - name: Check PR commits with Cocogitto 7
+        if: matrix.target == 'quality' && github.event_name == 'pull_request'
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: |
+          archive="$RUNNER_TEMP/cog.tar.gz"
+          curl -fsSL --retry 3 https://github.com/cocogitto/cocogitto/releases/download/7.0.0/cocogitto-7.0.0-x86_64-unknown-linux-musl.tar.gz -o "$archive"
+          echo "e03938ff2c4c86d71c00c0f3284dbbe95c5ca76fe34a51f33e945c23010d59bb  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" --strip-components=1 x86_64-unknown-linux-musl/cog
+          "$RUNNER_TEMP/cog" check --ignore-merge-commits "$RANGE"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -27,6 +39,7 @@ jobs:
           pnpm lint
           pnpm docs:check
           pnpm lint:boundaries
+          pnpm test:release
       - name: Type check, test, build and install tarball
         if: matrix.target != 'quality'
         env:

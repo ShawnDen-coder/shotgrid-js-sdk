@@ -306,7 +306,7 @@ packages/cli/src/
 
 These are responsibilities, not empty directories required up front. Import the SDK through its public package only. Forbid private src imports and SDK dependencies on the CLI. Only main owns process output. Handlers return typed results. The first implementation PR should reuse TypeScript, Biome, Node test and pnpm scripts and verify both builds and package consumers.
 
-Publish the CLI independently on npm after checking package and binary names. Use independent semantic versions and a contractVersion major for machines. Optional properties may be additive. Removing or renaming fields, changing default effects, stream routing, exit codes or existing semantics requires breaking-change review. Before release, install the actual tarball in an empty directory and verify minimum Node, Windows launchers, help, failure exits and SDK resolution. This proposal does not authorize publication.
+Use the npm package `shotgrid-cli` and binary `shotgrid`. Verify package ownership before publishing independently. Use independent semantic versions and a contractVersion major for machines. Optional properties may be additive. Removing or renaming fields, changing default effects, stream routing, exit codes or existing semantics requires breaking-change review. Before release, install the actual tarball in an empty directory and verify minimum Node, Windows launchers, help, failure exits and SDK resolution. This proposal does not authorize publication.
 
 ## 10. Verification strategy and release gates
 
@@ -345,4 +345,4 @@ In A advertise validation only, never a fixture as a working remote command. Ena
 - [Google Workspace CLI](https://github.com/googleworkspace/cli): adopt method introspection and preview. Site data models vary; command paths stay static.
 - [OpenCLI](https://github.com/jackwener/opencli): adopt compact paginated catalogs and machine-readable help. Local list help inspected; no browser adapter dependency.
 - [Commander](https://github.com/tj/commander.js) and [Zod JSON Schema](https://zod.dev/json-schema): choices based on documented interfaces. A local Zod check exported integer bounds and defaults. Full command parsing remains untested.
-- Repository evidence: [SDK usage](../sdk/usage.md), [architecture](../architecture/architecture.md), [dynamic operations](../../packages/sdk/src/types/dynamic.ts), [metadata](../../packages/sdk/src/types/metadata.ts), [request recovery](../../packages/sdk/src/http/transport.ts). Verify the existing SDK and proposed CLI separately.
+- Repository evidence: [SDK usage](../../packages/sdk/docs/usage.md), [architecture](../../packages/sdk/docs/architecture.md), [dynamic operations](../../packages/sdk/src/types/dynamic.ts), [metadata](../../packages/sdk/src/types/metadata.ts), [request recovery](../../packages/sdk/src/http/transport.ts). Verify the existing SDK and proposed CLI separately.

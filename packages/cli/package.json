@@ -1,7 +1,12 @@
 {
   "name": "shotgrid-cli",
   "version": "0.0.0",
-  "private": true,
+  "description": "Discover ShotGrid commands and validate query inputs offline.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShawnDen-coder/shotgrid-js-sdk.git",
+    "directory": "packages/cli"
+  },
   "type": "module",
   "bin": {
     "shotgrid": "dist/main.js"

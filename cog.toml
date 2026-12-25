@@ -1,0 +1,15 @@
+generate_mono_repository_global_tag = false
+monorepo_version_separator = "-"
+# Never overwrite a manifest from a missing or stale package tag.
+pre_package_bump_hooks = [
+  """node -e "require('node:assert/strict').equal(require('./package.json').version, '{{latest|0.0.0}}')" """,
+  "npm pkg set version={{version}}",
+]
+
+[monorepo.packages.sdk]
+path = "packages/sdk"
+changelog_path = "packages/sdk/CHANGELOG.md"
+
+[monorepo.packages.cli]
+path = "packages/cli"
+changelog_path = "packages/cli/CHANGELOG.md"

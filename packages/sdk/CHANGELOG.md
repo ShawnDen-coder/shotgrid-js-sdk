@@ -1,5 +1,7 @@
 # Changelog
 
+- - -
+
 ## [1.2.0](https://github.com/ShawnDen-coder/shotgrid-js-sdk/compare/v1.1.2...v1.2.0) (2026-12-25)
 
 

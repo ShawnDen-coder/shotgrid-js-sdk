@@ -2,7 +2,22 @@
 
 # shotgrid-cli
 
-This private workspace member supports offline discovery and validation only. It does not read credentials or contact a site. From the repository root:
+Phase A supports offline discovery and validation only. It does not read credentials or contact a site.
+
+## Install and run
+
+Requires Node.js 22+. After the first npm release:
+
+```sh
+npm install -g shotgrid-cli
+shotgrid --help
+shotgrid commands --json
+shotgrid entity find Task --validate --json
+```
+
+## Run from source
+
+From the repository root:
 
 ```sh
 pnpm --filter shotgrid-cli build
@@ -12,4 +27,4 @@ pnpm --silent cli entity find Task --validate --json
 pnpm test:cli
 ```
 
-[Examples](../../README.md) · [Design and phases](../../docs/cli/brief.md)
+[Examples](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/README.md) · [Design and phases](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/brief.md)
