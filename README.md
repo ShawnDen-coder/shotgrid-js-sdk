@@ -99,6 +99,47 @@ Error causes are retained for debugging but are non-enumerable to avoid accident
 
 `sg.files` supports single-part file and thumbnail transfers. Full Python parity, multipart uploads, text-search compatibility, filter presets, schema writes, and Schema-to-TypeScript generation remain outside the current high-level API. Dates remain API strings. Tests use protocol fixtures rather than a real ShotGrid site.
 
+## Offline CLI (phase A)
+
+For repository use only. The CLI is not distributed with the SDK. Use Node.js 22+ and the pinned pnpm version. From the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --dir packages/cli build
+pnpm --silent cli --help
+pnpm --silent cli commands --json
+pnpm --silent cli commands entity --json
+pnpm --silent cli describe entity find --json
+pnpm --silent cli entity find Task --fields content,due_date --limit 5 --validate --json
+```
+
+`commands` lists resources. Search with `--search find` or page with `--effect read --limit 1 --offset 0`. Follow `meta.nextOffset` until null. `describe` supplies input and output JSON Schemas, examples and extra constraints. **Pass --validate** to `entity find`. It returns normalized input and unchecked items only. It loads no credentials, makes no network calls and returns no records. The default limit is 25 (1–500); pages start at 1. Field existence, status values and site permissions remain unchecked.
+
+For complex filters, save this example as UTF-8 in `query.json`:
+
+```json
+{
+  "entity": "Task",
+  "fields": ["content", "task_assignees"],
+  "filters": {
+    "filter_operator": "all",
+    "filters": [
+      ["project", "is", {"type": "Project", "id": 91}],
+      ["sg_status_list", "in", ["ip", "wtg"]]
+    ]
+  },
+  "limit": 25
+}
+```
+
+```sh
+node packages/cli/dist/main.js entity find --input query.json --validate --json
+```
+
+Use `--input -` for piped JSON. Do not mix JSON with an entity positional, fields or pagination flags. Duplicate keys, unknown properties and repeated scalar flags fail validation. JSON limits are 1 MiB, 32 levels and 10000 values including containers. The CLI never prompts. Input waits default to 30 seconds; adjust with `--timeout-ms`.
+
+Scripts should invoke the built entry directly. With `--json`, success writes one JSON document to stdout only; failure writes one to stderr only. Exit 0 means success, 2 command or input error, 6 input timeout and 1 internal error. For example, `--limit 0` returns `INVALID_INPUT`. Correct `error.path` before retrying. Root `pnpm test` includes CLI process tests. See the [design proposal](docs/brief.md) for later phases, which are not implemented.
+
 ## Development
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers Biome, pre-commit checks, type assertions, browser builds and package checks. [Module architecture](docs/architecture.md) describes the internal boundaries.
