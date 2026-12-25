@@ -1,0 +1,7 @@
+[
+  ["SingleFlight", "IF workers = {} THEN {i} ELSE workers", "workers \\cup {i}"],
+  ["Wakeup", "IF ok THEN \"ready\" ELSE \"failed\"", "IF ok THEN \"ready\" ELSE \"waiting\""],
+  ["ReplayBound", "IF retry /\\ sends[i]", "IF TRUE /\\ sends[i]"],
+  ["Stable", "IF pc[i] = \"waiting\"", "IF pc[i] \\in {\"waiting\",\"cancelled\"}"],
+  ["Fresh", "invalid \\cup {used[i]}", "invalid \\cup {generation}"]
+]

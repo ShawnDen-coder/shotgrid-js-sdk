@@ -1,0 +1,6 @@
+[
+  ["page_bounds", "min limit 500", "min limit 501"],
+  ["position_exact", "offset / size + 1", "offset / size + 2"],
+  ["preserve_groups", "if all then", "if !all then"],
+  ["preserve_update", "(mode, ids)\n\ntheorem", "(mode, ids.reverse)\n\ntheorem"]
+]
