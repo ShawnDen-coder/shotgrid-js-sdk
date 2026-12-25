@@ -1,0 +1,89 @@
+[
+  {
+    "name": "by-project-and-status",
+    "input": {
+      "entity": "Task",
+      "fields": ["entity", "sg_status_list", "task_assignees"],
+      "limit": 10,
+      "filters": {
+        "filter_operator": "all",
+        "filters": [
+          [
+            "project",
+            "is",
+            {
+              "type": "Project",
+              "id": 1
+            }
+          ],
+          ["sg_status_list", "is", "option_1"]
+        ]
+      }
+    },
+    "matches": 78
+  },
+  {
+    "name": "missing-link",
+    "input": {
+      "entity": "Version",
+      "fields": ["sg_task"],
+      "filters": [["sg_task", "is", null]]
+    },
+    "matches": 2
+  },
+  {
+    "name": "custom-link",
+    "input": {
+      "entity": "Task",
+      "fields": ["entity", "sg_status_list", "task_assignees"],
+      "limit": 10,
+      "filters": [
+        [
+          "entity",
+          "is",
+          {
+            "type": "CustomEntity04",
+            "id": 17
+          }
+        ]
+      ]
+    },
+    "matches": 9
+  },
+  {
+    "name": "empty",
+    "input": {
+      "entity": "Asset",
+      "fields": ["sg_asset_type"]
+    },
+    "matches": 0
+  },
+  {
+    "name": "invalid-limit",
+    "input": {
+      "entity": "Task",
+      "fields": ["entity", "sg_status_list", "task_assignees"],
+      "limit": 0
+    },
+    "error": "INVALID_INPUT"
+  },
+  {
+    "name": "invalid-link",
+    "input": {
+      "entity": "Task",
+      "fields": ["entity", "sg_status_list", "task_assignees"],
+      "limit": 10,
+      "filters": [
+        [
+          "entity",
+          "is",
+          {
+            "type": "CustomEntity04",
+            "id": 0
+          }
+        ]
+      ]
+    },
+    "error": "INVALID_INPUT"
+  }
+]

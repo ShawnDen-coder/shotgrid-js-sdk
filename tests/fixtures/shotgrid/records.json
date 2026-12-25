@@ -1,0 +1,3890 @@
+{
+  "Project": [
+    {
+      "type": "Project",
+      "id": 1,
+      "name": "Demo",
+      "archived": false
+    }
+  ],
+  "Asset": [],
+  "Task": [
+    {
+      "type": "Task",
+      "id": 100,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-10-29",
+      "due_date": "2023-11-28",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 99,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 6
+        }
+      ],
+      "start_date": "2023-11-29",
+      "due_date": "2023-12-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 98,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-26",
+      "due_date": "2023-10-28",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 97,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-08-26",
+      "due_date": "2023-09-25",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 96,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 95,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 94,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 93,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 92,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 17
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 91,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 90,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 6
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 89,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 88,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 87,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 86,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 85,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 84,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 83,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 16
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 82,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 81,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 6
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 80,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 79,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 78,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 77,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 76,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 75,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 74,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 15
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 73,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 72,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 6
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 71,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 70,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 69,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 68,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 67,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 66,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 65,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 14
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 64,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 63,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 6
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 62,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 61,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 60,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 59,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 58,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 57,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 56,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 13
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 55,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 54,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 6
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 53,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 52,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 51,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 50,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 49,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 48,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 47,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 12
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 46,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 11
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 45,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 11
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 6
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 44,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 11
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 43,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 11
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 42,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 11
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 41,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 11
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 40,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 10
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 11
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 39,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 9
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 10
+        },
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-21",
+      "due_date": "2023-09-20",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 38,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 8
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 9
+        }
+      ],
+      "start_date": "2024-01-20",
+      "due_date": "2024-02-19",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 37,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 8
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 9
+        }
+      ],
+      "start_date": "2023-09-30",
+      "due_date": "2023-10-28",
+      "duration": 10080,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 36,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 7
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 13
+        }
+      ],
+      "start_date": "2023-06-20",
+      "due_date": "2023-07-22",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 35,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 9
+        },
+        {
+          "type": "HumanUser",
+          "id": 8
+        }
+      ],
+      "start_date": "2023-12-20",
+      "due_date": "2024-01-21",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 34,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-10-17",
+      "due_date": "2023-11-18",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 33,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-09-04",
+      "due_date": "2023-10-16",
+      "duration": 14880,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 32,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 9
+        },
+        {
+          "type": "HumanUser",
+          "id": 8
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 31,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 9
+        },
+        {
+          "type": "HumanUser",
+          "id": 8
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-25",
+      "duration": 17760,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 30,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 29,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 28,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 9
+        },
+        {
+          "type": "HumanUser",
+          "id": 8
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 27,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 5
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 12
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 26,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 5
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 12
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 25,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 5
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 12
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 24,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 5
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 12
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 23,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 5
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 12
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 22,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 5
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 12
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 21,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 5
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 12
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 20,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        },
+        {
+          "type": "HumanUser",
+          "id": 1
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 19,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        },
+        {
+          "type": "HumanUser",
+          "id": 1
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 18,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        },
+        {
+          "type": "HumanUser",
+          "id": 1
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 17,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        },
+        {
+          "type": "HumanUser",
+          "id": 1
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 16,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_12",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        },
+        {
+          "type": "HumanUser",
+          "id": 1
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 15,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 10
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 14,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 10
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 13,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 10
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 12,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 2
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 11,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 2
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 10,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 2
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 9,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 8
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 8,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 9
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 6
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 7,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 7
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 6,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 6
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 7
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 5,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 4
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 3
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 4,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 5
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 2
+        }
+      ],
+      "start_date": "2023-10-04",
+      "due_date": "2023-11-05",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 3,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 2
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-08-01",
+      "due_date": "2023-09-02",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 2,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 3
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 5
+        }
+      ],
+      "start_date": "2023-09-03",
+      "due_date": "2023-10-03",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    },
+    {
+      "type": "Task",
+      "id": 1,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "step": {
+        "type": "Step",
+        "id": 1
+      },
+      "task_assignees": [
+        {
+          "type": "HumanUser",
+          "id": 4
+        }
+      ],
+      "start_date": "2023-06-30",
+      "due_date": "2023-07-31",
+      "duration": 11040,
+      "milestone": false,
+      "sg_priority_1": null
+    }
+  ],
+  "Shot": [],
+  "Version": [
+    {
+      "type": "Version",
+      "id": 30,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "Task",
+        "id": 17
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 17
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 29,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_15",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 16
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 28,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_15",
+      "entity": null,
+      "sg_task": null,
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 27,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_14",
+      "entity": null,
+      "sg_task": null,
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 26,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 16
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 25,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 16
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 24,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 19
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 23,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 20
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 22,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 4
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 16
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 21,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 35
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 20,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 35
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 19,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 10
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 40
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 18,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 13
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 17,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 31
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 16,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 10
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 40
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 15,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 7
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 36
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 14,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 13
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 13,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 14
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 12,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 14
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 11,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 14
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 10,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 15
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 9,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 15
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 8,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 3
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 13
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 7,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 8
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 38
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 6,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 8
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 37
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 5,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 6
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 35
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 4,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 9
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 39
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 3,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 9
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 2,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 8
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    },
+    {
+      "type": "Version",
+      "id": 1,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_11",
+      "entity": {
+        "type": "CustomEntity04",
+        "id": 1
+      },
+      "sg_task": {
+        "type": "Task",
+        "id": 9
+      },
+      "sg_version_type": null,
+      "frame_count": null,
+      "flagged": false
+    }
+  ],
+  "CustomEntity01": [
+    {
+      "type": "CustomEntity01",
+      "id": 17,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1"
+    },
+    {
+      "type": "CustomEntity01",
+      "id": 16,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1"
+    },
+    {
+      "type": "CustomEntity01",
+      "id": 15,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1"
+    },
+    {
+      "type": "CustomEntity01",
+      "id": 14,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1"
+    },
+    {
+      "type": "CustomEntity01",
+      "id": 13,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1"
+    },
+    {
+      "type": "CustomEntity01",
+      "id": 12,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1"
+    },
+    {
+      "type": "CustomEntity01",
+      "id": 11,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1"
+    },
+    {
+      "type": "CustomEntity01",
+      "id": 10,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1"
+    }
+  ],
+  "CustomEntity32": [],
+  "CustomEntity02": [],
+  "CustomEntity03": [
+    {
+      "type": "CustomEntity03",
+      "id": 6,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_type_id": 6
+    },
+    {
+      "type": "CustomEntity03",
+      "id": 5,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_type_id": 5
+    },
+    {
+      "type": "CustomEntity03",
+      "id": 4,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_type_id": 4
+    },
+    {
+      "type": "CustomEntity03",
+      "id": 3,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_type_id": 3
+    },
+    {
+      "type": "CustomEntity03",
+      "id": 2,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_type_id": 2
+    },
+    {
+      "type": "CustomEntity03",
+      "id": 1,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_type_id": 1
+    }
+  ],
+  "CustomEntity04": [
+    {
+      "type": "CustomEntity04",
+      "id": 1,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 1
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 1
+      },
+      "sg_asset_type": "option_4"
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 2,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 1
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 2
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 3,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 2
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 4
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 4,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 3
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 4
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 5,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 4
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 4
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 6,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 5
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 4
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 7,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 6
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 4
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 8,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 7
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 4
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 9,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 8
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 3
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 10,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 10
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 4
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 11,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 13
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 9
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 12,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_3",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 13
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 5
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 13,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 14
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 9
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 14,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 15
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 7
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 15,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 16
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 8
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 16,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_2",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 17
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 6
+      },
+      "sg_asset_type": null
+    },
+    {
+      "type": "CustomEntity04",
+      "id": 17,
+      "project": {
+        "type": "Project",
+        "id": 1
+      },
+      "sg_status_list": "option_1",
+      "sg_hero": {
+        "type": "CustomEntity01",
+        "id": 9
+      },
+      "sg_phase": {
+        "type": "Phase",
+        "id": 10
+      },
+      "sg_asset_type": null
+    }
+  ]
+}
