@@ -1,0 +1,86 @@
+{
+  "name": "shotgrid-js-sdk",
+  "version": "1.2.0",
+  "type": "module",
+  "description": "TypeScript SDK for Autodesk Flow Production Tracking (ShotGrid/Shotgun): typed fluent queries, REST API and OAuth authentication.",
+  "main": "dist/index.cjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./types": {
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "examples",
+    "scripts/install-hooks.mjs",
+    "CONTRIBUTING.md",
+    "README.zh-CN.md",
+    "CONTRIBUTING.zh-CN.md"
+  ],
+  "scripts": {
+    "build": "vite build && node ../../scripts/sdk-docs.mjs",
+    "prepack": "node ../../scripts/sdk-docs.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:package": "node --test tests/package.test.mjs && tsc --noEmit -p tests/package/tsconfig.json && node ../../scripts/test-packed.mjs"
+  },
+  "devDependencies": {
+    "@orpc/client": "1.15.7",
+    "@orpc/server": "1.15.7",
+    "@orpc/tanstack-query": "1.15.7",
+    "@tanstack/react-query": "5.104.4",
+    "@tanstack/vue-query": "5.104.4",
+    "@types/node": "^22.20.5",
+    "@types/react": "19.3.0",
+    "react": "19.3.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.1",
+    "vite-plugin-dts": "^4.5.4",
+    "vue": "3.5.44",
+    "zod": "4.6.7"
+  },
+  "keywords": [
+    "shotgrid",
+    "shotgun",
+    "autodesk",
+    "flow-production-tracking",
+    "typescript",
+    "sdk",
+    "rest-api",
+    "oauth2",
+    "vfx",
+    "animation",
+    "production-tracking",
+    "full-stack",
+    "orpc"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShawnDen-coder/shotgrid-js-sdk.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://github.com/ShawnDen-coder/shotgrid-js-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/ShawnDen-coder/shotgrid-js-sdk/issues"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "author": {
+    "name": "ShawnDen-coder",
+    "url": "https://github.com/ShawnDen-coder"
+  },
+  "dependencies": {
+    "axios": "^1.13.6"
+  }
+}

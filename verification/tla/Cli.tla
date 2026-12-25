@@ -1,7 +1,7 @@
 ----------------------------- MODULE Cli -----------------------------
 EXTENDS Naturals
 \* Source read at b0e815c. packages/cli/src/input.ts:54-83 readInput and
-\* main.ts:88-146 single output. docs/brief.zh-CN.md:194-221,323 DESIGN only
+\* main.ts:88-146 single output. docs/cli/brief.zh-CN.md:194-221,323 DESIGN only
 \* for execution, prompts, cancellation and remote writes. No SDK access here.
 \* One command; interaction eligibility precomputed. Diff only for readable
 \* updates. Cancellation competes with commit, not rollback of a prior send.

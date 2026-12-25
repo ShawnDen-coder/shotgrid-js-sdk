@@ -1,5 +1,5 @@
 /-
-Source read at b0e815c. src/entities/query.ts:9-25 prepareQuery and service.ts:60-83
+Source read at b0e815c. Now relative to packages/sdk/: src/entities/query.ts:9-25 prepareQuery and service.ts:60-83
 iterate; filters.ts:10-51 condition/toRestFilters; mutations.ts:3-17 mutationData.
 Approximations: natural numbers after validation, mathematical division (not IEEE-754).
 Binary projection of nested all/any groups, leaves already validated. Values opaque;

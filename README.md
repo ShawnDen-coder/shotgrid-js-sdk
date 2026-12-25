@@ -35,11 +35,11 @@ export async function listAssets(projectId: number) {
 }
 ```
 
-The provider constructs one client lazily per provider instance. That client shares its in-flight authentication and rotating token pair. Export the provider once; do not create it inside every handler or component. Reuse it only for the same site, identity and permission scope. [Lifecycle and multi-user guidance](docs/client-lifecycle.md).
+The provider constructs one client lazily per provider instance. That client shares its in-flight authentication and rotating token pair. Export the provider once; do not create it inside every handler or component. Reuse it only for the same site, identity and permission scope. [Lifecycle and multi-user guidance](docs/sdk/client-lifecycle.md).
 
 ## Frontend: call your application API
 
-Keep script credentials on the server. Your authenticated route checks project access and returns a bounded list; a [plain HTTP example](examples/fullstack/server/http.ts) is included.
+Keep script credentials on the server. Your authenticated route checks project access and returns a bounded list; a [plain HTTP example](packages/sdk/examples/fullstack/server/http.ts) is included.
 
 ```ts
 // Browser code — import only the DTO type, not the credential-bearing server module
@@ -54,7 +54,7 @@ export async function loadAssets(projectId: number, signal?: AbortSignal): Promi
 }
 ```
 
-Want end-to-end inferred inputs/results? The [oRPC example](docs/fullstack.md) includes a validated router, Fetch handler, typed browser client, and React hooks / Vue composables built on TanStack Query. These are application recipes, not required SDK dependencies. SSR can call the same router directly without an HTTP loopback.
+Want end-to-end inferred inputs/results? The [oRPC example](docs/sdk/fullstack.md) includes a validated router, Fetch handler, typed browser client, and React hooks / Vue composables built on TanStack Query. These are application recipes, not required SDK dependencies. SSR can call the same router directly without an HTTP loopback.
 
 ## Install
 
@@ -84,12 +84,12 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 Typed CRUD, batch operations, summaries and schema reads are also available. `sg.rest` preserves the original REST wire format. Extend the entity registry for your studio's fields.
 
-- [Usage, authentication and fluent API](docs/usage.md)
-- [Client lifecycle, performance and tenant isolation](docs/client-lifecycle.md)
-- [HTTP, oRPC, React, Vue and SSR integration](docs/fullstack.md)
-- [Python compatibility and migration](docs/python-compatibility.md)
-- [Dependencies and runtime validation](docs/dependencies.md)
-- [Typed workflow example](examples/python-compatible.ts)
+- [Usage, authentication and fluent API](docs/sdk/usage.md)
+- [Client lifecycle, performance and tenant isolation](docs/sdk/client-lifecycle.md)
+- [HTTP, oRPC, React, Vue and SSR integration](docs/sdk/fullstack.md)
+- [Python compatibility and migration](docs/sdk/python-compatibility.md)
+- [Dependencies and runtime validation](docs/sdk/dependencies.md)
+- [Typed workflow example](packages/sdk/examples/python-compatible.ts)
 
 ## Scope and logging
 
@@ -138,10 +138,10 @@ node packages/cli/dist/main.js entity find --input query.json --validate --json
 
 Use `--input -` for piped JSON. Do not mix JSON with an entity positional, fields or pagination flags. Duplicate keys, unknown properties and repeated scalar flags fail validation. JSON limits are 1 MiB, 32 levels and 10000 values including containers. The CLI never prompts. Input waits default to 30 seconds; adjust with `--timeout-ms`.
 
-Scripts should invoke the built entry directly. With `--json`, success writes one JSON document to stdout only; failure writes one to stderr only. Exit 0 means success, 2 command or input error, 6 input timeout and 1 internal error. For example, `--limit 0` returns `INVALID_INPUT`. Correct `error.path` before retrying. Root `pnpm test` includes CLI process tests. See the [design proposal](docs/brief.md) for later phases, which are not implemented.
+Scripts should invoke the built entry directly. With `--json`, success writes one JSON document to stdout only; failure writes one to stderr only. Exit 0 means success, 2 command or input error, 6 input timeout and 1 internal error. For example, `--limit 0` returns `INVALID_INPUT`. Correct `error.path` before retrying. Root `pnpm test` includes CLI process tests. See the [design proposal](docs/cli/brief.md) for later phases, which are not implemented.
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers Biome, pre-commit checks, type assertions, browser builds and package checks. [Module architecture](docs/architecture.md) describes the internal boundaries.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers Biome, pre-commit checks, type assertions, browser builds and package checks. [Module architecture](docs/architecture/architecture.md) describes the internal boundaries.
 
 References: [Python SDK](https://developers.shotgridsoftware.com/python-api/reference.html), [REST API](https://developers.shotgridsoftware.com/rest-api/).

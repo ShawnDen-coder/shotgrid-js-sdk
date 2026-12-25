@@ -5,7 +5,8 @@ import { basename, dirname, resolve } from 'node:path'
 const files = [
   'README.md',
   'CONTRIBUTING.md',
-  ...readdirSync('docs')
+  'packages/cli/README.md',
+  ...readdirSync('docs', { recursive: true })
     .filter((name) => name.endsWith('.md') && !name.endsWith('.zh-CN.md'))
     .map((name) => `docs/${name}`),
 ]

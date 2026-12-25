@@ -2,7 +2,7 @@
 
 # ShotGrid CLI 设计：让 Agent 从发现命令走到确认结果
 
-**设计基线 `34da19a` · 阶段 A 已实现，B–D 仍为提案。** 当前只支持离线发现和 `entity find --validate`，见[运行说明](../README.zh-CN.md)。 本文面向 CLI 实现者、SDK 维护者和接入 Agent 的开发者。下文的 `shotgrid` 是拟用命令名，所有站点、ID、字段值和终端结果均为示例。本文不代表 npm 上已有对应版本。
+**设计基线 `34da19a` · 阶段 A 已实现，B–D 仍为提案。** 当前只支持离线发现和 `entity find --validate`，见[运行说明](../../packages/cli/README.zh-CN.md)。 本文面向 CLI 实现者、SDK 维护者和接入 Agent 的开发者。下文的 `shotgrid` 是拟用命令名，所有站点、ID、字段值和终端结果均为示例。本文不代表 npm 上已有对应版本。
 
 **验收问题：** 用户只说“查项目里正在做的动画任务”。一个只知道可执行文件名、没有读过手册的 Agent，能否找到查询入口、确认项目和字段含义、执行有界查询，并如实告诉用户结果是否完整？如果用户随后说“加一位负责人”，它还必须保留原负责人，且不能在响应丢失后重复写入。
 
@@ -291,7 +291,7 @@ shotgrid entity get Task 123 --fields task_assignees --json
 
 ## 9. 工程组织与版本管理
 
-建议保留根目录 SDK，在现有 pnpm workspace 增加独立的 `packages/cli`。不移动 SDK，不改变其导出、打包范围或运行时依赖。CLI 单独声明 Commander、Zod 和 SDK；开发期间使用 workspace 依赖，打包时确认转换为已发布且包含 dynamic 等入口的兼容范围。不能仅凭仓库里的 1.1.2 推断 registry 已包含这些能力。
+私有根项目管理 pnpm workspace。`packages/sdk` 和 `packages/cli` 独立构建。阶段 A 的 CLI 不依赖 SDK。阶段 B 通过 `workspace:^` 接入 SDK 公共入口；发布前核实目标版本已发布且包含动态实体能力。
 
 ```text
 packages/cli/src/
@@ -345,4 +345,4 @@ A 阶段只声明可用的校验模式，不把范本列为可联网执行的正
 - [Google Workspace CLI](https://github.com/googleworkspace/cli)：借鉴方法自省和预演。本站点数据模型动态，命令路径保持静态。
 - [OpenCLI](https://github.com/jackwener/opencli)：借鉴精简分页目录和机器可读帮助。已查看本机 list 帮助；不依赖浏览器适配器。
 - [Commander](https://github.com/tj/commander.js)、[Zod JSON Schema](https://zod.dev/json-schema)：依据公开接口选型。已用本地 Zod 验证整数上下限和默认值的导出；未验证完整命令解析器。
-- 仓库依据：[SDK 用法](usage.zh-CN.md)、[架构](architecture.zh-CN.md)、[动态操作](../src/types/dynamic.ts)、[元数据](../src/types/metadata.ts)、[请求恢复](../src/http/transport.ts)。SDK 已有能力与 CLI 提案须分开验收。
+- 仓库依据：[SDK 用法](../sdk/usage.zh-CN.md)、[架构](../architecture/architecture.zh-CN.md)、[动态操作](../../packages/sdk/src/types/dynamic.ts)、[元数据](../../packages/sdk/src/types/metadata.ts)、[请求恢复](../../packages/sdk/src/http/transport.ts)。SDK 已有能力与 CLI 提案须分开验收。
