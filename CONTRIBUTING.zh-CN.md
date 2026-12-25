@@ -29,6 +29,12 @@ pnpm test:package
 
 新增代码前请阅读[模块架构](packages/sdk/docs/architecture.zh-CN.md)。环境示例使用服务端 `SHOTGRID_*` 变量，不要把脚本密钥写入浏览器打包示例。
 
+## 文档站
+
+在仓库根目录运行 `pnpm docs:dev`，按终端输出的本地地址访问 `/shotgrid-js-sdk/` 下的中英文文档。用 `pnpm docs:build` 构建并检查发布产物，用 `pnpm docs:preview` 预览产物。请编辑原有 Markdown，不要修改 `docs/site/.generated` 或 `docs/site/dist` 内的生成文件。要发布新页面，请在 `docs/site/pages.mjs` 中登记两个语言版本。
+
+启用部署时，在仓库的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。Documentation 工作流会在 PR 中构建，但只从 `master` 部署。手动重新部署时，在 **Actions → Documentation → Run workflow** 中选择 `master`。
+
 ## 提交前检查
 
 `pnpm install` 的 prepare 脚本会在仓库检出目录安装 Lefthook，CI 和仅生产依赖安装会跳过。依赖自身的 postinstall 被禁用，由本项目脚本明确控制安装。可运行 `pnpm hooks:install` 手动重装。

@@ -22,14 +22,20 @@
     "prepare": "node scripts/install-hooks.mjs",
     "hooks:install": "lefthook install",
     "docs:check": "node scripts/check-docs.mjs",
+    "docs:dev": "cd docs/site && node generate.mjs && rspress dev --host 127.0.0.1",
+    "docs:build": "cd docs/site && node generate.mjs && rspress build && node check-build.mjs",
+    "docs:preview": "cd docs/site && rspress preview --host 127.0.0.1",
     "test:cli": "pnpm --filter shotgrid-cli test",
     "test:release": "node --test scripts/release-target.test.mjs",
     "lint:boundaries": "node scripts/check-boundaries.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
+    "@rspress/core": "2.2.1",
+    "dependency-cruiser": "17.3.8",
     "lefthook": "2.2.2",
-    "typescript": "~5.9.3",
-    "dependency-cruiser": "17.3.8"
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "typescript": "~5.9.3"
   }
 }
