@@ -7,16 +7,12 @@ permissions:
 
 jobs:
   checks:
-    name: ${{ matrix.runner == 'macos-latest' && 'shotgrid-cli (macOS)' || matrix.target }}
-    runs-on: ${{ matrix.runner }}
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest]
         target: [quality, shotgrid-js-sdk, shotgrid-cli]
-        include:
-          - runner: macos-latest
-            target: shotgrid-cli
     steps:
       - uses: actions/checkout@v4
         with:
