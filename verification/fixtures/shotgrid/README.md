@@ -11,7 +11,7 @@
 
 ```sh
 pnpm --dir packages/cli build
-node -p "JSON.stringify(require('./tests/fixtures/shotgrid/cases.json')[0].input)" | node packages/cli/dist/main.js entity find --input - --validate --json
+node -p "JSON.stringify(require('./verification/fixtures/shotgrid/cases.json')[0].input)" | node packages/cli/dist/main.js entity find --input - --validate --json
 ```
 
 预期退出码为 0，`data.valid` 为 `true`。将索引改为 4 可验证非法 `limit`，预期退出码为 2，stderr 返回 `INVALID_INPUT`。

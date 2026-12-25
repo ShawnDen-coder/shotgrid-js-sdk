@@ -1,0 +1,12 @@
+[
+  ["Authorized", "IF ro THEN \"denied\"", "IF ro THEN \"send\""],
+  ["Offline", "\"validate\" -> \"local\"", "\"validate\" -> \"fetch\""],
+  ["PromptSafe", "IF tty THEN", "IF TRUE THEN"],
+  ["OneResult", "outputs' = outputs + 1", "outputs' = outputs + 2"],
+  [
+    "NoLateDispatch",
+    "pc \\in {\"fetch\",\"send\"} /\\ ~cancelled\n  /\\ writes\u0027",
+    "pc \\in {\"fetch\",\"send\"}\n  /\\ writes\u0027"
+  ],
+  ["Settled", "pc' = pc /\\ UNCHANGED", "pc' = \"success\" /\\ UNCHANGED"]
+]

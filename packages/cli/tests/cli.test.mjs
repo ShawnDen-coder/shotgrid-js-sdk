@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -32,6 +32,54 @@ function json(args, input = '', status = 0) {
   return data
 }
 const find = ['entity', 'find']
+
+test('offline cases keep the success and recovery contracts across process boundaries', () => {
+  const cases = JSON.parse(
+    readFileSync(
+      new URL('../../../verification/fixtures/shotgrid/cases.json', import.meta.url),
+      'utf8',
+    ),
+  )
+  for (const { input, error } of cases) {
+    const result = json(
+      [...find, '--validate', '--input', '-'],
+      JSON.stringify(input),
+      error ? 2 : 0,
+    )
+    assert.equal(result.meta.command, 'entity find')
+    if (error) {
+      assert.equal(result.error.code, error)
+      assert.equal(result.meta.status, 'failed')
+      assert.deepEqual(result.error.recovery.command, ['describe', 'entity', 'find', '--json'])
+    } else {
+      assert.equal(result.meta.status, 'succeeded')
+      assert.deepEqual(result.data.input, { filters: [], limit: 25, page: 1, ...input })
+    }
+  }
+})
+
+test('inline and JSON pagination agree at normalization and overflow boundaries', () => {
+  for (const [limit, page] of [
+    [1, Number.MAX_SAFE_INTEGER],
+    [500, 1],
+    [500, Math.floor(Number.MAX_SAFE_INTEGER / 500) + 2],
+    [501, 1],
+  ]) {
+    const status =
+      limit <= 500 && BigInt(page - 1) * BigInt(limit) <= BigInt(Number.MAX_SAFE_INTEGER) ? 0 : 2
+    const inline = json(
+      [...find, 'Task', '--validate', '--limit', String(limit), '--page', String(page)],
+      '',
+      status,
+    )
+    const piped = json(
+      [...find, '--validate', '--input', '-'],
+      JSON.stringify({ entity: 'Task', limit, page }),
+      status,
+    )
+    assert.deepEqual(inline, piped)
+  }
+})
 const check = [...find, '--validate']
 const stdin = [...check, '--input', '-']
 

@@ -14,6 +14,8 @@ pnpm build
 pnpm test:package
 ```
 
+在源码仓库中，`pnpm formal` 单独运行 SDK 和 CLI 的形式化验证。工具准备及共享样本说明见 `verification/README.md`。
+
 - `docs:check` 检查中英文标题和代码块结构、表格行数、语言切换及本地链接。文档变更请同步维护两种语言。
 - `typecheck` 检查源码、示例、运行时测试类型，以及 `tests/types.test-d.ts` 中预期失败的类型断言。
 - `test` 使用 Axios adapter 协议范本，不需要真实站点或凭据。

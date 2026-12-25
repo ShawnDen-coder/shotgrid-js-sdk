@@ -14,6 +14,8 @@ pnpm build
 pnpm test:package
 ```
 
+In a source checkout, run `pnpm formal` separately to check the SDK and CLI models. See `verification/README.md` for prerequisites and shared fixtures.
+
 - `docs:check` checks English/Chinese section and code-block parity, table sizes, language switches and local links. Update both languages together.
 - `typecheck` checks source/examples, runtime test types, and expected TypeScript failures in `tests/types.test-d.ts`.
 - `test` uses Axios adapter fixtures; it never requires a real ShotGrid site or live credentials.

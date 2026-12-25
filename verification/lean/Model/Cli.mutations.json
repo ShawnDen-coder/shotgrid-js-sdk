@@ -1,0 +1,7 @@
+[
+  ["safe_offset", "≤ 9007199254740991", "≤ 9007199254740992"],
+  ["authorization", "else if ro then .reject", "else if ro then .send"],
+  ["prompt_only", "else if interactive then .prompt", "else if !interactive then .prompt"],
+  ["preview", "| .validate => .localOnly", "| .validate => .fetch"],
+  ["single_op", "| [op] => some op", "| op :: _ => some op"]
+]
