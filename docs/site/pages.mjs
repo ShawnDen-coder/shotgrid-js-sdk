@@ -21,6 +21,7 @@ const pages = [
   ['/sdk/dependencies/', 'packages/sdk/docs/dependencies.md', '运行时依赖', 'Runtime dependencies'],
   ['/sdk/architecture/', 'packages/sdk/docs/architecture.md', 'SDK 架构', 'SDK architecture'],
   ['/cli/', 'packages/cli/README.md', 'CLI 安装与使用', 'CLI installation and usage'],
+  ['/cli/skill/', 'docs/cli/install-skill.md', '安装 CLI skill', 'Install the CLI skill'],
   ['/cli/design/', 'docs/cli/brief.md', 'CLI 设计与实施阶段', 'CLI design and phases'],
   ['/contributing/', 'CONTRIBUTING.md', '参与贡献', 'Contributing'],
 ]

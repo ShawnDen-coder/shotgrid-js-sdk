@@ -29,4 +29,6 @@ pnpm --silent cli entity find Task --validate --json
 pnpm test:cli
 ```
 
+如果使用编程 Agent，可以[从 GitHub 安装 `shotgrid-cli` skill](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/install-skill.zh-CN.md)。Skill 和 CLI 需要分别安装。
+
 [完整示例](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/README.zh-CN.md) · [设计与实施阶段](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/brief.zh-CN.md)

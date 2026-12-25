@@ -110,6 +110,8 @@ Error causes are retained for debugging but are non-enumerable to avoid accident
 
 ## Offline CLI (phase A)
 
+Using a coding agent? [Install the `shotgrid-cli` skill from GitHub](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/install-skill.md).
+
 The CLI is a separate package. After signing in to GitHub Packages as above, run `npm install -g @shawnden-coder/shotgrid-cli`, then `shotgrid --help`. To run from source with Node.js 22+ and the pinned pnpm version, run these commands from the repository root:
 
 ```sh
