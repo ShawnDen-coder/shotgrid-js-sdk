@@ -1,7 +1,7 @@
 {
   "name": "shotgrid-cli",
   "version": "0.1.0",
-  "description": "Discover ShotGrid commands and validate query inputs offline.",
+  "description": "Manage ShotGrid authentication, discover commands and validate query inputs.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ShawnDen-coder/shotgrid-js-sdk.git",
@@ -18,14 +18,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit",
+    "build": "pnpm --filter shotgrid-js-sdk build && tsc -p tsconfig.json",
+    "typecheck": "pnpm --filter shotgrid-js-sdk build && tsc --noEmit",
     "test": "pnpm build && node --test tests/*.test.mjs",
     "test:package": "node ../../scripts/test-packed.mjs"
   },
   "dependencies": {
     "commander": "14.0.3",
     "jsonc-parser": "3.3.1",
+    "shotgrid-js-sdk": "workspace:^",
     "zod": "4.6.7"
   },
   "devDependencies": {
