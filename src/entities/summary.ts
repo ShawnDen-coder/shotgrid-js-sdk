@@ -31,7 +31,7 @@ export class SummaryService {
       `${entityPath(restEntityName(entity))}/_summarize`,
       {
         contentType: 'application/vnd+shotgun.api3_hash+json',
-        signal: options.signal,
+        ...options,
         data: {
           filters: toRestFilters(filters, options.filter_operator),
           summary_fields: summaryFields,

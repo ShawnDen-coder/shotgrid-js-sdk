@@ -1,14 +1,23 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios'
+import { requestLimits } from '../http/options'
 import { emitLog } from '../logging'
-import type { AccessTokenResponse, AuthCredentials, AuthTokens, SdkLogger } from '../types'
+import type {
+  AccessTokenResponse,
+  AuthCredentials,
+  AuthTokens,
+  RequestLimits,
+  SdkLogger,
+} from '../types'
 import { AuthServiceError, toAuthServiceError } from './errors'
 import { encodeGrant } from './grants'
 import { isAccessTokenResponse, toAuthTokens } from './tokens'
 
-export interface AuthServiceOptions {
+export interface TokenRequestOptions extends RequestLimits {
+  signal?: AbortSignal
+}
+export interface AuthServiceOptions extends RequestLimits {
   baseUrl: string
   apiVersion?: 'v1' | 'v1.1'
-  timeoutMs?: number
   maxRetries?: number
   retryBaseDelayMs?: number
   httpClient?: AxiosInstance
@@ -16,6 +25,7 @@ export interface AuthServiceOptions {
 }
 
 export class AuthService {
+  private readonly limits: ReturnType<typeof requestLimits>
   private readonly logger?: SdkLogger
   private readonly tokenUrl: string
   private readonly httpClient: AxiosInstance
@@ -23,6 +33,7 @@ export class AuthService {
   private readonly retryBaseDelayMs: number
 
   constructor(options: AuthServiceOptions) {
+    this.limits = requestLimits(options)
     this.logger = options.logger
     const apiVersion = options.apiVersion ?? 'v1.1'
     const normalizedBaseUrl = AuthService.normalizeBaseUrl(options.baseUrl)
@@ -37,19 +48,25 @@ export class AuthService {
       })
   }
 
-  async authenticate(credentials: AuthCredentials): Promise<AuthTokens> {
-    return this.requestAccessToken(credentials)
+  async authenticate(
+    credentials: AuthCredentials,
+    options?: TokenRequestOptions,
+  ): Promise<AuthTokens> {
+    return this.requestAccessToken(credentials, options)
   }
 
-  async refresh(refreshToken: string): Promise<AuthTokens> {
+  async refresh(refreshToken: string, options?: TokenRequestOptions): Promise<AuthTokens> {
     const grant: Extract<AuthCredentials, { grantType: 'refresh_token' }> = {
       grantType: 'refresh_token',
       refreshToken,
     }
-    return this.requestAccessToken(grant)
+    return this.requestAccessToken(grant, options)
   }
 
-  private async requestAccessToken(credentials: AuthCredentials): Promise<AuthTokens> {
+  private async requestAccessToken(
+    credentials: AuthCredentials,
+    options: TokenRequestOptions = {},
+  ): Promise<AuthTokens> {
     const payload = encodeGrant(credentials)
     // Refresh tokens are single-use; a lost response cannot safely be retried.
     const maxRetries = credentials.grantType === 'refresh_token' ? 0 : this.maxRetries
@@ -57,7 +74,8 @@ export class AuthService {
 
     for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
       try {
-        const tokens = await this.requestAccessTokenOnce(payload)
+        options.signal?.throwIfAborted()
+        const tokens = await this.requestAccessTokenOnce(payload, options)
         if (attempt > 0) {
           emitLog(this.logger, 'info', 'ShotGrid auth succeeded after retry', {
             grantType: credentials.grantType,
@@ -67,6 +85,7 @@ export class AuthService {
         }
         return tokens
       } catch (error) {
+        options.signal?.throwIfAborted()
         const hasNextAttempt = attempt < maxRetries
         const retryable = AuthService.shouldRetry(error)
         if (!hasNextAttempt || !retryable) {
@@ -90,15 +109,21 @@ export class AuthService {
           status: AuthService.getHttpStatus(error),
         })
 
-        await AuthService.sleep(delayMs)
+        await AuthService.sleep(delayMs, options.signal)
       }
     }
 
     throw new AuthServiceError('ShotGrid authentication failed after retries.')
   }
 
-  private async requestAccessTokenOnce(payload: URLSearchParams): Promise<AuthTokens> {
+  private async requestAccessTokenOnce(
+    payload: URLSearchParams,
+    options: TokenRequestOptions,
+  ): Promise<AuthTokens> {
     const response = await this.httpClient.post<AccessTokenResponse>(this.tokenUrl, payload, {
+      ...this.limits,
+      ...requestLimits(options),
+      signal: options.signal,
       maxRedirects: 0,
       headers: {
         Accept: 'application/json',
@@ -143,7 +168,18 @@ export class AuthService {
     return undefined
   }
 
-  private static async sleep(ms: number): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve, ms))
+  private static async sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted()
+    await new Promise<void>((resolve, reject) => {
+      const abort = () => {
+        clearTimeout(timer)
+        reject(signal?.reason)
+      }
+      const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', abort)
+        resolve()
+      }, ms)
+      signal?.addEventListener('abort', abort, { once: true })
+    })
   }
 }

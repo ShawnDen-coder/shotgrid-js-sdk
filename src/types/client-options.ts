@@ -31,10 +31,20 @@ export type AuthConfig =
   | { type: 'refresh'; refreshToken: string }
   | AccessTokenProvider
 
-interface ClientOptions {
+export type AuthReplay = 'always' | 'read-only' | 'never'
+export interface RequestLimits {
+  timeoutMs?: number
+  maxResponseBytes?: number
+  maxRequestBytes?: number
+}
+export interface OperationOptions extends RequestLimits {
+  signal?: AbortSignal
+  authReplay?: AuthReplay
+}
+
+interface ClientOptions extends Omit<OperationOptions, 'signal'> {
   baseUrl: string
   apiVersion?: 'v1' | 'v1.1'
-  timeoutMs?: number
   /** Retry count for non-refresh token exchanges only. */
   maxRetries?: number
   retryBaseDelayMs?: number

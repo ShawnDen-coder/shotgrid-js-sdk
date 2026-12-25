@@ -1,14 +1,16 @@
 import axios, { type AxiosInstance } from 'axios'
 import type { TokenManager } from '../auth/token-manager'
+import type { OperationOptions } from '../types'
 import { ShotGridClientError } from '../types/client-error'
 import { toClientError } from './errors'
+import { requestLimits, waitForAuth } from './options'
 import { validateApiPath } from './paths'
 
-export interface RequestOptions {
+export interface RequestOptions extends OperationOptions {
   data?: unknown
   params?: Record<string, unknown>
   contentType?: string
-  signal?: AbortSignal
+  responseType?: 'arraybuffer' | 'json'
 }
 
 /** Authorized transport. Never retries ambiguous write/network failures. */
@@ -16,18 +18,45 @@ export class Transport {
   private readonly httpClient: AxiosInstance
   private readonly tokens: TokenManager
 
-  constructor(httpClient: AxiosInstance, tokens: TokenManager) {
+  private readonly defaults: OperationOptions
+
+  constructor(httpClient: AxiosInstance, tokens: TokenManager, defaults: OperationOptions = {}) {
+    this.defaults = defaults
     this.httpClient = httpClient
     this.tokens = tokens
   }
 
   async request<T>(method: string, path: string, options?: RequestOptions): Promise<T> {
     validateApiPath(path)
-    options?.signal?.throwIfAborted()
-    let tokens = await this.tokens.getTokens()
+    const limits = requestLimits(this.defaults, options)
+    const replay = options?.authReplay ?? this.defaults.authReplay ?? 'always'
+    const read =
+      ['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) ||
+      (method.toUpperCase() === 'POST' && /^\/entity\/[^/]+\/_(search|summarize)$/.test(path))
+    const canReplay = replay === 'always' || (replay === 'read-only' && read)
+    const signal = options?.signal
+    let tokens: Awaited<ReturnType<TokenManager['getTokens']>>
+    try {
+      tokens = await waitForAuth(() => this.tokens.getTokens(), signal)
+    } catch (error) {
+      if (error instanceof ShotGridClientError)
+        throw new ShotGridClientError(error.message, {
+          kind: error.kind,
+          status: error.status,
+          code: error.code,
+          title: error.title,
+          detail: error.detail,
+          outcome: 'not_sent',
+          cause: error.cause,
+        })
+      throw error
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
+        signal?.throwIfAborted()
         const response = await this.httpClient.request<T>({
+          ...limits,
+          ...(options?.responseType ? { responseType: options.responseType } : {}),
           method,
           signal: options?.signal,
           url: path,
@@ -41,9 +70,13 @@ export class Transport {
         })
         return response.data
       } catch (error) {
-        if (attempt === 0 && axios.isAxiosError(error) && error.response?.status === 401) {
-          tokens = await this.tokens.getTokens(tokens.accessToken)
-          continue
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          const rejected: string = tokens.accessToken
+          this.tokens.rejectToken(rejected)
+          if (attempt === 0 && canReplay) {
+            tokens = await waitForAuth(() => this.tokens.getTokens(rejected), signal)
+            continue
+          }
         }
         throw toClientError(error)
       }

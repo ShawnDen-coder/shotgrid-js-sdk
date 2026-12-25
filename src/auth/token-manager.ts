@@ -32,6 +32,10 @@ export class TokenManager {
     await this.getTokens()
   }
 
+  rejectToken(accessToken: string): void {
+    if (this.tokens?.accessToken === accessToken) this.tokens.expiresAt = 0
+  }
+
   async getTokens(rejectedToken?: string): Promise<TokenState> {
     if (this.tokenRequest) return this.tokenRequest
     if (this.refreshOnlyFailure !== undefined) throw this.refreshOnlyFailure

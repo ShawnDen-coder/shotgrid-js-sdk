@@ -1,3 +1,4 @@
+import type { OperationOptions } from './client-options'
 import type { EntityField, EntityLink, EntitySchema, EntityType } from './schema'
 
 export type FilterOperator =
@@ -43,7 +44,7 @@ export type Filters<E extends EntityType = EntityType> =
   | readonly (FilterCondition<E> | FilterGroup<E>)[]
   | FilterGroup<E>
 
-export interface FindOptions<E extends EntityType = EntityType> {
+export interface FindOptions<E extends EntityType = EntityType> extends OperationOptions {
   order?: readonly { field_name: EntityField<E>; direction: 'asc' | 'desc' }[]
   filter_operator?: 'all' | 'any'
   /** 0 means all matching records; a positive page returns just that logical page. */
@@ -51,7 +52,6 @@ export interface FindOptions<E extends EntityType = EntityType> {
   page?: number
   retired_only?: boolean
   include_archived_projects?: boolean
-  signal?: AbortSignal
 }
 
 export type FindOneOptions<E extends EntityType = EntityType> = Omit<

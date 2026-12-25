@@ -1,6 +1,8 @@
 export type ShotGridClientErrorKind = 'auth_failed' | 'http_error' | 'unexpected'
 
 export class ShotGridClientError extends Error {
+  /** Absence of a confirmed response never implies that replay is safe. */
+  readonly outcome: 'not_sent' | 'unknown'
   readonly kind: ShotGridClientErrorKind
   readonly status?: number
   readonly code?: number
@@ -11,6 +13,7 @@ export class ShotGridClientError extends Error {
   constructor(
     message: string,
     options: {
+      outcome?: 'not_sent' | 'unknown'
       kind: ShotGridClientErrorKind
       status?: number
       code?: number
@@ -22,6 +25,7 @@ export class ShotGridClientError extends Error {
     super(message)
     this.name = 'ShotGridClientError'
     this.kind = options.kind
+    this.outcome = options.outcome ?? 'unknown'
     this.status = options.status
     this.code = options.code
     this.title = options.title

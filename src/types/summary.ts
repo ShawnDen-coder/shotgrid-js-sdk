@@ -1,3 +1,4 @@
+import type { OperationOptions } from './client-options'
 import type { EntityField, EntityType } from './schema'
 
 export type SummaryType =
@@ -19,7 +20,7 @@ export interface SummaryField<E extends EntityType> {
   field: EntityField<E>
   type: SummaryType
 }
-export interface SummaryOptions<E extends EntityType> {
+export interface SummaryOptions<E extends EntityType> extends OperationOptions {
   filter_operator?: 'all' | 'any'
   include_archived_projects?: boolean
   grouping?: readonly {
@@ -43,7 +44,6 @@ export interface SummaryOptions<E extends EntityType> {
       | 'entitytype'
     direction: 'asc' | 'desc'
   }[]
-  signal?: AbortSignal
 }
 export interface SummaryGroup {
   group_name: string
