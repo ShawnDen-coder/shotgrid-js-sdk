@@ -2,13 +2,13 @@
 
 # ShotGrid CLI 设计：让 Agent 从发现命令走到确认结果
 
-**设计基线 `34da19a` · 阶段 A 已实现，B–D 仍为提案。** 当前只支持离线发现和 `entity find --validate`，见[运行说明](../../packages/cli/README.zh-CN.md)。本文面向 CLI 实现者、SDK 维护者和接入 Agent 的开发者。`shotgrid-cli` 包提供 `shotgrid` 命令。所有站点、ID、字段值和终端结果均为示例。本文不代表 npm 上已有对应版本。
+**设计基线 `34da19a` · 阶段 A 和 B 的认证切片已实现。** 当前支持离线发现、`entity find --validate` 和认证 profile；业务读取及后续阶段仍为提案。见[运行说明](../../packages/cli/README.zh-CN.md)。本文面向 CLI 实现者、SDK 维护者和接入 Agent 的开发者。`shotgrid-cli` 包提供 `shotgrid` 命令。所有站点、ID、字段值和终端结果均为示例。本文不代表 npm 上已有对应版本。
 
 **验收问题：** 用户只说“查项目里正在做的动画任务”。一个只知道可执行文件名、没有读过手册的 Agent，能否找到查询入口、确认项目和字段含义、执行有界查询，并如实告诉用户结果是否完整？如果用户随后说“加一位负责人”，它还必须保留原负责人，且不能在响应丢失后重复写入。
 
 ## 1. 取舍与职责
 
-采用资源优先的 `shotgrid <resource> <action>`，保留 `commands`、`describe`、`doctor` 三个顶层入口。资源提供稳定的命令空间；站点新增的 CustomEntity32 是数据，不能变成动态命令。CLI 不解释自然语言，不替用户决定项目、状态、人员或业务流程。
+采用资源优先的 `shotgrid <resource> <action>`，保留 `commands`、`describe` 两个顶层发现入口，认证操作放在 `auth` 资源下。资源提供稳定的命令空间；站点新增的 CustomEntity32 是数据，不能变成动态命令。CLI 不解释自然语言，不替用户决定项目、状态、人员或业务流程。
 
 | 层 | 负责 | 边界 |
 | --- | --- | --- |
@@ -284,8 +284,8 @@ shotgrid entity get Task 123 --fields task_assignees --json
 
 ## 8. 身份、配置与本地文件
 
-- MVP 由宿主注入 `SHOTGRID_BASE_URL` 以及一组脚本凭据（`SHOTGRID_SCRIPT_NAME` + `SHOTGRID_SCRIPT_KEY`）或 `SHOTGRID_SESSION_TOKEN`。缺少、混用、空值均失败。只允许受信 HTTPS 站点根地址，拒绝 URL 中的凭据、查询串和片段。站点与身份绑定；不允许命令输入把现有密钥转发到其他站点。
-- `doctor` 离线检查运行时及配置是否齐全，不回显值；`auth status` 显式调用 SDK connect，报告站点、认证方式与可用性，不能推断记录权限。首版不自动读当前目录的 .env，不接受密钥参数，不持久化令牌。后续 profile 只保存非敏感信息和系统密钥库引用；多身份选择不明确就拒绝执行。
+- 宿主可注入 `SHOTGRID_BASE_URL` 和一组脚本、密码或会话令牌凭据。显式环境配置不与 profile 混用；缺少、混用、空值均失败。认证仅接受受信 HTTPS 站点根地址；凭据与站点绑定。
+- Windows 交互式 `auth login` 将站点和身份保存为 profile，用当前用户的 DPAPI 保护令牌，不保存原始密码、验证码或密钥。会话在登录七天后失效。`auth status` 区分本地缓存和实际换取令牌成功，不能推断记录权限。`auth list` 和 `auth use` 离线运行，`auth logout` 删除本地会话。CLI 不自动读 `.env`，不接受密钥参数。
 - 普通选项优先级为显式参数、宿主环境、默认值。安全限制只能收紧，`SHOTGRID_READ_ONLY=1` 不能用命令参数解除。Agent 可控制子进程环境时，必须由宿主隔离密钥并使用最小权限账户。
 - 后续下载必须显式指定目标路径，限制在宿主允许的目录，拒绝符号链接逃逸，默认不覆盖，先写临时文件再原子落盘，失败清理。JSON 只返回路径和可验证的字节数，不输出二进制、签名链接或上传票据。上传只支持 SDK 的单文件非分片协议。
 
@@ -331,7 +331,7 @@ CLI 只能通过 SDK 的公共包入口导入，不能直接引用 `packages/sdk
 | 阶段 | 范围 | 独立验收条件 |
 | --- | --- | --- |
 | A 离线切片 | 包入口、注册表、commands、describe、帮助、一个 entity find 输入范本和 --validate | 空环境中从帮助找到命令，导出 Schema，合法输入通过，limit=0 退出 2；无网络、无等待、无假业务成功 |
-| B 只读 MVP | doctor、auth status、schema entities / fields / field、entity find / get / summarize | 新 Agent 不读 README 完成第 2 节，能纠正错误字段和报告截断。get 按 id 调 findOne；summarize 限制分组和响应体积 |
+| B 只读 MVP | auth profile 命令、schema entities / fields / field、entity find / get / summarize | 新 Agent 不读 README 完成第 2 节，能纠正错误字段和报告截断。get 按 id 调 findOne；summarize 限制分组和响应体积 |
 | C 安全写入 | entity update 优先，再 create / delete / revive，加入确认、diff、未知结果 | 第 5、7 节场景与第 10 节写入门槛通过；真实写入只在获准的隔离项目中测试 |
 | D 后续扩展 | batch execute、file / thumbnail upload / download、配置档案 | batch 逐项授权并取最严格副作用，保持 SDK 原子语义；文件限制与失败清理单独验收 |
 

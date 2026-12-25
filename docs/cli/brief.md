@@ -2,13 +2,13 @@
 
 # ShotGrid CLI design: from command discovery to verified outcomes
 
-**Design baseline `34da19a` · phase A implemented, B–D proposed.** Only offline discovery and `entity find --validate` are available. See the [run instructions](../../packages/cli/README.md). This design is for CLI implementers, SDK maintainers and agent integrators. The `shotgrid-cli` package provides the `shotgrid` executable. Sites, IDs, field values and terminal results are examples, not evidence of a published package.
+**Design baseline `34da19a` · phase A and phase B authentication implemented.** Offline discovery, `entity find --validate` and authentication profiles are available. Business reads and later phases are still proposals. See the [run instructions](../../packages/cli/README.md). This design is for CLI implementers, SDK maintainers and agent integrators. The `shotgrid-cli` package provides the `shotgrid` executable. Sites, IDs, field values and terminal results are examples, not evidence of a published package.
 
 **Acceptance question:** A user asks for animation tasks in progress. Can an agent that knows only the executable name discover the query, resolve the project and field values, run a bounded read and report whether results are complete? If asked to add an assignee, it must preserve existing assignees and avoid a second write after a lost response.
 
 ## 1. Decisions and responsibilities
 
-Use resource-first `shotgrid <resource> <action>` with three root utilities: `commands`, `describe` and `doctor`. Resources provide stable namespaces. A new CustomEntity32 on a site is data, never a generated command. The CLI does not interpret natural language or choose a project, status, person or workflow for the user.
+Use resource-first `shotgrid <resource> <action>` with two root discovery utilities: `commands` and `describe`. Authentication actions are under `auth`. Resources provide stable namespaces. A new CustomEntity32 on a site is data, never a generated command. The CLI does not interpret natural language or choose a project, status, person or workflow for the user.
 
 | Layer | Owns | Boundary |
 | --- | --- | --- |
@@ -284,8 +284,8 @@ Precedence: controlled SIGINT exits 130 with outcome preserved. Otherwise uncert
 
 ## 8. Identity, configuration and local files
 
-- The MVP host supplies `SHOTGRID_BASE_URL` plus either `SHOTGRID_SCRIPT_NAME` and `SHOTGRID_SCRIPT_KEY`, or `SHOTGRID_SESSION_TOKEN`. Fail on missing, mixed or empty values. Accept trusted HTTPS site roots only, without URL credentials, queries or fragments. Bind site to identity; command input cannot redirect credentials.
-- `doctor` checks the runtime and configuration offline without echoing values. `auth status` explicitly calls SDK connect and reports site, method and availability, not record permissions. No implicit loading of working-directory .env files, secret flags or persistent tokens. Future profiles store nonsecret metadata and keychain references only. Reject ambiguous identity selection.
+- The host can supply `SHOTGRID_BASE_URL` and one script, password or session-token credential group. Do not mix explicit environment configuration with a profile. Reject missing, mixed or empty values. Accept trusted HTTPS site roots only and bind credentials to their site.
+- Interactive `auth login` on Windows saves the site and identity as a profile and protects tokens with current-user DPAPI. It does not save the original password, two-factor code or key. The local session expires seven days after sign-in. `auth status` distinguishes a local cached token from a successful exchange; it does not verify record permissions. `auth list` and `auth use` are offline; `auth logout` removes the local session. Do not load `.env` files implicitly or accept secret flags.
 - Ordinary options resolve from explicit flags, host environment, then defaults. Restrictions can only tighten. Flags cannot disable `SHOTGRID_READ_ONLY=1`. When agents control process environments, the host must isolate secrets and provide least-privileged accounts.
 - Future downloads require explicit destinations within host-approved directories. Reject symlink escapes, refuse overwrite by default, write temporary files and finalize atomically. Clean up on failure. Return paths and verified byte counts in JSON, never bytes, signed URLs or tickets. Limit uploads to the SDK's single-part protocol.
 
@@ -331,7 +331,7 @@ If cancellation, authentication, timeout and receipt callbacks compete in the wr
 | Phase | Scope | Independent acceptance |
 | --- | --- | --- |
 | A Offline slice | Package entry, registry, commands, describe, help, one entity find input fixture and --validate | Discover from help in an empty environment, export schema, accept valid input and reject limit=0 with exit 2. No network, waiting or fabricated business success |
-| B Read-only MVP | doctor, auth status, schema entities / fields / field, entity find / get / summarize | A fresh agent completes section 2 without README, corrects a bad field and reports truncation. Get uses findOne by id. Bound grouping and response size for summarize |
+| B Read-only MVP | auth profile commands, schema entities / fields / field, entity find / get / summarize | A fresh agent completes section 2 without README, corrects a bad field and reports truncation. Get uses findOne by id. Bound grouping and response size for summarize |
 | C Safe writes | entity update first, then create / delete / revive, approval, diff and unknown outcomes | Pass sections 5 and 7 and the mutation gates in section 10. Live writes require an approved isolated project |
 | D Extensions | batch execute, file / thumbnail upload / download and profiles | Authorize every batch item, use the strictest effect and preserve SDK atomic semantics. Verify file limits and failure cleanup separately |
 
