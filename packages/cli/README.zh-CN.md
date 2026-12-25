@@ -6,10 +6,11 @@
 
 ## 安装与使用
 
-需要 Node.js 22+。首次发布到 npm 后：
+需要 Node.js 22+。在本机使用 GitHub 用户名和具备 `read:packages` 权限的个人访问令牌（classic）登录 GitHub Packages。仅将 `@shawnden-coder` 作用域指向该服务，令牌在密码提示处输入，不要提交到仓库。
 
 ```sh
-npm install -g shotgrid-cli
+npm login --scope=@shawnden-coder --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install -g @shawnden-coder/shotgrid-cli
 shotgrid --help
 shotgrid commands --json
 shotgrid entity find Task --validate --json

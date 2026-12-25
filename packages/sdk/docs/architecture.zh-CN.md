@@ -4,7 +4,7 @@
 
 公共客户端组合各服务。服务负责行为，适配器处理 REST 差异，HTTP 层负责授权与恢复。通用 Axios 配置不渗入类型化实体 API。
 
-下表使用源码仓库根目录下的路径。SDK 源码在 `packages/sdk/src/`，CLI 源码在 `packages/cli/src/`。安装 npm 包后，请从 `shotgrid-js-sdk` 导入 SDK，不要直接引用源码文件。
+下表使用源码仓库根目录下的路径。SDK 源码在 `packages/sdk/src/`，CLI 源码在 `packages/cli/src/`。安装 npm 包后，请从 `@shawnden-coder/shotgrid-js-sdk` 导入 SDK，不要直接引用源码文件。
 
 | 模块 | 职责 |
 | --- | --- |
@@ -55,6 +55,6 @@ Vite 将 SDK 构建为库，不生成浏览器入口页。应用可提供日志�
 
 ## 全栈边界
 
-应用特定的 HTTP/oRPC 路由和 React/Vue 范本放在 `packages/sdk/examples/fullstack/`，不进入核心入口。可选集成包作为开发依赖用于验证示例。浏览器运行时导入不能触及服务端 SDK，由集成构建测试约束这一依赖边界。`shotgrid-js-sdk/types` 导出仅映射 TypeScript 声明，没有运行时条件。
+应用特定的 HTTP/oRPC 路由和 React/Vue 范本放在 `packages/sdk/examples/fullstack/`，不进入核心入口。可选集成包作为开发依赖用于验证示例。浏览器运行时导入不能触及服务端 SDK，由集成构建测试约束这一依赖边界。`@shawnden-coder/shotgrid-js-sdk/types` 导出仅映射 TypeScript 声明，没有运行时条件。
 
 链式查询的执行方法委托 EntityService，状态不可变，不缓存结果。ClientProvider 只持有延迟创建的 SDK 实例，不自动选择全局或用户缓存键。

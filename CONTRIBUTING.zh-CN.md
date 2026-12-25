@@ -57,4 +57,4 @@ pnpm build
 pnpm test:package
 ```
 
-维护者直接推送 `sdk-1.2.1` 或 `cli-0.1.0` 这类稳定标签也会触发 Publish。需要 npm 包名权限、仓库的 `NPM_TOKEN` 和 GitHub Packages 写权限。两个 registry 都成功后，工作流用该包的变更日志创建 GitHub Release。部分失败时先核对已发布的版本，再用原标签手动选择缺失的 `npm` 或 `github`，最后单独选择 `release` 补建 Release。不要重打标签。
+Publish 只使用仓库内置的 `GITHUB_TOKEN`，需要 `packages: write` 和 `contents: write`。工作流给包名添加 `@shawnden-coder/` 前缀，上传到 GitHub Packages，成功后创建 GitHub Release。维护者直接推送 `sdk-1.2.1` 或 `cli-0.1.0` 这类稳定标签也会触发 Publish。若包已上传但缺少 Release，在 **Actions → Publish → Run workflow** 选择 `master`，填写原标签，将 `target` 设为 `release`。仅在确认该版本未上传时使用 `both`，不要重打标签。

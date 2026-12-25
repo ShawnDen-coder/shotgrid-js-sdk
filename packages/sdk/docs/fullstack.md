@@ -22,7 +22,7 @@ For a new full-stack TS application, oRPC is a useful optional layer: input vali
 | [browser/react.ts](../examples/fullstack/browser/react.ts) | React `useAssets` hook factory |
 | [browser/vue.ts](../examples/fullstack/browser/vue.ts) | Reactive Vue `useAssets` composable factory |
 
-Copy these recipes into your application and adapt the business operations. They are not exports such as `shotgrid-js-sdk/orpc` or framework adapters bundled in the SDK.
+Copy these recipes into your application and adapt the business operations. They are not exports such as `@shawnden-coder/shotgrid-js-sdk/orpc` or framework adapters bundled in the SDK. For GitHub Packages, change `shotgrid-js-sdk` imports in the workspace examples to `@shawnden-coder/shotgrid-js-sdk`, preserving subpaths such as `/types`.
 
 Install optional packages in the application using the example:
 
@@ -67,7 +67,7 @@ const assets = await api.assets.list({ projectId: 123, limit: 20 })
 // assets[number].code is inferred from the server's selected result.
 ```
 
-The router import in the browser client is `import type`. It is erased; the server SDK, router implementation and its credentials are not part of the browser bundle. Browser build tests verify that boundary. Non-RPC applications can import only DTO types via `shotgrid-js-sdk/types`; that subpath intentionally provides no runtime export.
+The router import in the browser client is `import type`. It is erased; the server SDK, router implementation and its credentials are not part of the browser bundle. Browser build tests verify that boundary. Non-RPC applications can import only DTO types via `@shawnden-coder/shotgrid-js-sdk/types`; that subpath intentionally provides no runtime export.
 
 Create the client/query utilities once in your browser application's session setup. Recreate/clear the query cache and utilities on logout, tenant/site change or permission changes. Site/tenant/user cache labels never replace server authorization, and must not contain tokens.
 
@@ -114,7 +114,7 @@ const query = useAssets(computed(() => ({ projectId: projectId.value })))
 
 In Vue, register VueQueryPlugin before calling the composable. In React, mount hooks under QueryClientProvider. These examples disable automatic retries and use a 30-second stale time. Mutations should add explicit invalidation and application error handling; do not automatically retry upstream writes.
 
-There are no first-class `shotgrid-js-sdk/react` or `/vue` peer dependencies yet. Shipping separate framework APIs is only worthwhile once there is shared SDK-specific behavior beyond these small application wrappers. Current recipes are typechecked with React 19 / Vue 3 and TanStack Query 5; the HTTP/RPC/query-cache flow is integration tested without mounting a UI.
+There are no first-class `@shawnden-coder/shotgrid-js-sdk/react` or `/vue` peer dependencies yet. Shipping separate framework APIs is only worthwhile once there is shared SDK-specific behavior beyond these small application wrappers. Current recipes are typechecked with React 19 / Vue 3 and TanStack Query 5; the HTTP/RPC/query-cache flow is integration tested without mounting a UI.
 
 ## SSR without a loopback request
 

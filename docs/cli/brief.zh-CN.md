@@ -308,7 +308,7 @@ packages/cli/src/
 
 CLI 只能通过 SDK 的公共包入口导入，不能直接引用 `packages/sdk/src/`。SDK 不得依赖 CLI。只有 `main` 写入进程输出流，处理器返回类型化结果。CI 分别验证两个包的构建和安装。
 
-CLI 使用独立 npm 包名 `shotgrid-cli` 和命令 `shotgrid`，实际发布前核验包名权限。独立维护语义版本；机器契约以 contractVersion 标注主版本。新增可选属性可兼容扩展；删除或改名、改变默认副作用、流路由、退出码或已有字段含义必须进行破坏性变更评审。发布前从空目录安装实际 tarball，检查 Node 最低版本、Windows 命令入口、帮助、失败退出和 SDK 解析；本设计不授权发布。
+工作区成员 `shotgrid-cli` 在 GitHub Packages 上的包名为 `@shawnden-coder/shotgrid-cli`，命令为 `shotgrid`。独立维护语义版本；机器契约以 contractVersion 标注主版本。新增可选属性可兼容扩展；删除或改名、改变默认副作用、流路由、退出码或已有字段含义必须进行破坏性变更评审。发布前从空目录安装实际 tarball，检查 Node 最低版本、Windows 命令入口、帮助、失败退出和 SDK 解析；本设计不授权发布。
 
 ## 10. 验证策略与上线门槛
 

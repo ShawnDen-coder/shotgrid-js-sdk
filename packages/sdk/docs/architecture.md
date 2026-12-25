@@ -4,7 +4,7 @@
 
 The public client composes services. Services own behavior, adapters own REST differences, and the HTTP layer owns authorization/recovery. Generic Axios configuration does not leak into the typed entity API.
 
-Paths below start at the repository root. SDK sources live in `packages/sdk/src/` and CLI sources in `packages/cli/src/`. Import the installed SDK from `shotgrid-js-sdk`, not from source files.
+Paths below start at the repository root. SDK sources live in `packages/sdk/src/` and CLI sources in `packages/cli/src/`. Import the installed SDK from `@shawnden-coder/shotgrid-js-sdk`, not from source files.
 
 | Module | Responsibility |
 | --------------------------------------- | ---------------------------------------------------------------------------- |
@@ -55,6 +55,6 @@ Vite builds the SDK as a library without a browser entry page. Applications can 
 
 ## Full-stack boundary
 
-Application-specific HTTP/oRPC routers and React/Vue recipes live in `packages/sdk/examples/fullstack/`, outside the core entry point. Optional integration packages are dev dependencies used to verify examples. Browser runtime imports do not reach the server SDK; integration build tests enforce that graph boundary. The `shotgrid-js-sdk/types` export maps only TypeScript declarations and has no runtime condition.
+Application-specific HTTP/oRPC routers and React/Vue recipes live in `packages/sdk/examples/fullstack/`, outside the core entry point. Optional integration packages are dev dependencies used to verify examples. Browser runtime imports do not reach the server SDK; integration build tests enforce that graph boundary. The `@shawnden-coder/shotgrid-js-sdk/types` export maps only TypeScript declarations and has no runtime condition.
 
 Fluent queries delegate terminal operations to EntityService. Their state is structurally immutable and not a result cache. ClientProvider owns one lazily-created SDK instance and never chooses a global/user cache key.

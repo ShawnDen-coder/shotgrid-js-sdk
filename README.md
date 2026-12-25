@@ -4,13 +4,13 @@
 
 TypeScript SDK for Autodesk Flow Production Tracking (ShotGrid / Shotgun), with typed fluent queries, OAuth token management, and Python-style entity methods. Built for server tools and full-stack TypeScript applications.
 
-This repository contains two independently released npm packages: `shotgrid-js-sdk` (`packages/sdk/src/`) and `shotgrid-cli` (`packages/cli/src/`). The private `shotgrid-workspace` root manages the workspace and is not published.
+The workspace members `shotgrid-js-sdk` and `shotgrid-cli` have sources in `packages/sdk/src/` and `packages/cli/src/`. Both publish independently to GitHub Packages under `@shawnden-coder`. The private `shotgrid-workspace` root is not published.
 
 ## Server: initialize once, reuse across routes
 
 ```ts
 // server/shotgrid.ts — import this provider from your server routes/services
-import { ShotGridClient, createClientProvider } from 'shotgrid-js-sdk'
+import { ShotGridClient, createClientProvider } from '@shawnden-coder/shotgrid-js-sdk'
 
 export const getShotGrid = createClientProvider(() => new ShotGridClient({
   baseUrl: process.env.SHOTGRID_BASE_URL!,
@@ -45,7 +45,7 @@ Keep script credentials on the server. Your authenticated route checks project a
 
 ```ts
 // Browser code — import only the DTO type, not the credential-bearing server module
-import type { SelectedEntity } from 'shotgrid-js-sdk/types'
+import type { SelectedEntity } from '@shawnden-coder/shotgrid-js-sdk/types'
 
 type AssetDto = SelectedEntity<'Asset', readonly ['code', 'sg_status_list']>
 
@@ -60,15 +60,18 @@ Want end-to-end inferred inputs/results? The [oRPC example](packages/sdk/docs/fu
 
 ## Install
 
-The following command requires a published SDK version on npm. If none is available, run `pnpm install --frozen-lockfile`, `pnpm --filter shotgrid-js-sdk build` and `pnpm --filter shotgrid-js-sdk pack` at the repository root, then install the resulting `.tgz` from your consumer project.
+Sign in to GitHub Packages with your GitHub username and a personal access token (classic) with `read:packages`. Enter the token at the password prompt. Scope the registry to `@shawnden-coder` and keep credentials out of Git.
+
+The install commands require a published SDK version on GitHub Packages. If none is available, run `pnpm install --frozen-lockfile`, `pnpm --filter shotgrid-js-sdk build` and `pnpm --filter shotgrid-js-sdk pack` at the repository root. Install the local `.tgz` in your app and import it as `shotgrid-js-sdk` without the scope.
 
 ```sh
-npm install shotgrid-js-sdk
+npm login --scope=@shawnden-coder --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install @shawnden-coder/shotgrid-js-sdk
 # or
-pnpm add shotgrid-js-sdk
+pnpm add @shawnden-coder/shotgrid-js-sdk
 ```
 
-This branch introduces a new API and has not been published as a compatibility release. Both ESM and CommonJS builds include TypeScript declarations. Node.js 22+ is the supported server baseline.
+The SDK supports Node.js 22+ and provides TypeScript declarations for ESM and CommonJS.
 
 ## Query your way
 
@@ -105,7 +108,7 @@ Error causes are retained for debugging but are non-enumerable to avoid accident
 
 ## Offline CLI (phase A)
 
-The CLI is a separate package. After its first npm release, run `npm install -g shotgrid-cli` and `shotgrid --help`. Until then, use the source checkout. With Node.js 22+ and the pinned pnpm version, run from the repository root:
+The CLI is a separate package. After signing in to GitHub Packages as above, run `npm install -g @shawnden-coder/shotgrid-cli`, then `shotgrid --help`. To run from source with Node.js 22+ and the pinned pnpm version, run these commands from the repository root:
 
 ```sh
 pnpm install --frozen-lockfile

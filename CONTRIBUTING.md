@@ -57,4 +57,4 @@ pnpm build
 pnpm test:package
 ```
 
-Publish also runs when a maintainer pushes stable tags such as `sdk-1.2.1` and `cli-0.1.0`. Verify npm package ownership, the repository's `NPM_TOKEN` and GitHub Packages write permission. After both registries succeed, the workflow creates a GitHub Release from the member changelog. For partial failures, verify published versions, retry only the missing `npm` or `github` registry with the original tag, then select `release` separately. Do not retag.
+Publish uses only the built-in `GITHUB_TOKEN` with `packages: write` and `contents: write`. It adds the `@shawnden-coder/` scope, publishes to GitHub Packages, then creates a GitHub Release. A maintainer pushing a stable tag such as `sdk-1.2.1` or `cli-0.1.0` also triggers Publish. If the package exists but its release is missing, select `master` in **Actions → Publish → Run workflow**, enter the original tag and choose `target: release`. Use `both` only if the package version has not been uploaded. Do not retag.

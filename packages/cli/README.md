@@ -6,10 +6,11 @@ Phase A supports offline discovery and validation only. It does not read credent
 
 ## Install and run
 
-Requires Node.js 22+. After the first npm release:
+Requires Node.js 22+. Sign in to GitHub Packages with your GitHub username and a personal access token (classic) with `read:packages`. Enter the token at the password prompt. Scope the registry to `@shawnden-coder` and keep credentials out of Git.
 
 ```sh
-npm install -g shotgrid-cli
+npm login --scope=@shawnden-coder --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install -g @shawnden-coder/shotgrid-cli
 shotgrid --help
 shotgrid commands --json
 shotgrid entity find Task --validate --json
