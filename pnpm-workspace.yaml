@@ -1,3 +1,6 @@
+packages:
+  - packages/cli
+
 allowBuilds:
   # esbuild installs the platform binary used by Vite and tsx.
   esbuild: true
