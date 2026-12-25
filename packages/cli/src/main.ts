@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command, CommanderError, Option } from 'commander'
-import { InputError } from './input.js'
+import { InputError, readInput } from './input.js'
 import { commands, globalOptions, resourceDescriptions } from './registry.js'
 
 const argv = process.argv.slice(2)
@@ -25,6 +25,8 @@ function success(data: unknown, extra: Record<string, unknown> = {}) {
     console.log(
       data.map((row) => `${row.name}  ${row.description}`).join('\n') || 'No matching commands.',
     )
+  else if (meta.mode === 'validate')
+    console.log('Valid local input. Site schema, permissions and records were not checked.')
   else console.log(JSON.stringify(data, null, 2))
 }
 
@@ -42,7 +44,7 @@ function addOption(cmd: Command, flag: string, description: string) {
 
 async function main() {
   const root = new Command('shotgrid')
-    .description('Discover ShotGrid commands offline. No network access.')
+    .description('Discover commands and validate ShotGrid requests offline. No network access.')
     .exitOverride()
     .showSuggestionAfterError(false)
     .helpCommand(false)
@@ -55,7 +57,7 @@ async function main() {
     })
     .addHelpText(
       'after',
-      '\nStart: shotgrid commands --json\nThen:  shotgrid describe commands --json',
+      '\nStart: shotgrid commands --json\nThen:  shotgrid describe entity find --json',
     )
   for (const [flag, description] of globalOptions) addOption(root, flag, description)
   root.configureHelp({ showGlobalOptions: true })
@@ -92,7 +94,16 @@ async function main() {
         if (encoding === 'integer') values[name] = integer(value, name)
         if (encoding === 'csv') values[name] = value.split(',').map((field) => field.trim())
       }
-      const result = definition.run(values)
+      let request: unknown = values
+      if (definition.mode === 'validate') {
+        const { input, validate, ...inline } = values
+        if (!validate)
+          throw new InputError('Offline only. Pass --validate to check the request.', 'validate')
+        if (input !== undefined && Object.keys(inline).length)
+          throw new InputError('Do not mix --input with query arguments.', 'input')
+        request = typeof input === 'string' ? await readInput(input, timeout) : inline
+      }
+      const result = definition.run(request)
       success(definition.output.parse(result.data), result.meta)
     })
   }
