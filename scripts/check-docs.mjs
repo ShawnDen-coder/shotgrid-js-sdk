@@ -6,9 +6,16 @@ const files = [
   'README.md',
   'CONTRIBUTING.md',
   'packages/cli/README.md',
-  ...readdirSync('docs', { recursive: true })
-    .filter((name) => name.endsWith('.md') && !name.endsWith('.zh-CN.md'))
-    .map((name) => `docs/${name}`),
+  ...['docs/cli', 'packages/sdk/docs'].flatMap((dir) =>
+    readdirSync(dir)
+      .filter(
+        (name) =>
+          name.endsWith('.md') &&
+          !name.endsWith('.zh-CN.md') &&
+          !(dir === 'packages/sdk/docs' && name.startsWith('brief.')),
+      )
+      .map((name) => `${dir}/${name}`),
+  ),
 ]
 
 for (const file of files) {

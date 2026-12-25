@@ -26,7 +26,7 @@
     "CONTRIBUTING.zh-CN.md"
   ],
   "scripts": {
-    "build": "vite build && node ../../scripts/sdk-docs.mjs",
+    "build": "vite build",
     "prepack": "node ../../scripts/sdk-docs.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
     "test": "node --import tsx --test tests/*.test.ts",

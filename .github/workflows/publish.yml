@@ -2,99 +2,123 @@ name: Publish
 
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['sdk-[0-9]*', 'cli-[0-9]*']
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Version tag to publish (e.g. 1.1.1)'
+      tag:
+        description: 'Existing tag, e.g. sdk-1.2.1 or cli-0.1.0'
         required: true
+        type: string
+      registry:
+        description: Retry just one registry or create the missing GitHub Release
+        type: choice
+        options: [both, npm, github, release]
+        default: both
 
 permissions:
   contents: read
 
+concurrency:
+  group: publish-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      member: ${{ steps.target.outputs.member }}
+      name: ${{ steps.target.outputs.name }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.version && format('v{0}', inputs.version) || github.ref }}
-
-      - uses: pnpm/action-setup@v4
-
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build and pack only the tagged SDK
+      - name: Validate the tag and extract package release notes
+        id: target
         env:
-          EXPECTED_TAG: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          mkdir artifacts
-          # Manual retries may target a tag from before the workspace migration.
-          member=packages/sdk
-          if [[ ! -f "$member/package.json" ]]; then member=.; fi
-          cd "$member"
-          node -e "const p=require('./package.json'); if(p.private || p.name!=='shotgrid-js-sdk' || 'v'+p.version!==process.env.EXPECTED_TAG) process.exit(1)"
+          mkdir -p "$RUNNER_TEMP/release"
+          node scripts/release-target.mjs "$TAG" "$RUNNER_TEMP/release/notes.md" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Build and verify the exact archive for publication
+        env:
+          MEMBER: ${{ steps.target.outputs.member }}
+          RELEASE_ARTIFACT_DIR: ${{ runner.temp }}/release
+        run: |
+          cd "packages/$MEMBER"
+          pnpm typecheck
+          pnpm test
           pnpm build
           pnpm test:package
-          pnpm pack --pack-destination "$GITHUB_WORKSPACE/artifacts"
-
       - uses: actions/upload-artifact@v4
         with:
-          name: sdk
-          path: artifacts/shotgrid-js-sdk-*.tgz
+          name: release-${{ steps.target.outputs.member }}
+          path: ${{ runner.temp }}/release/
           if-no-files-found: error
 
   publish-npm:
     needs: build
+    if: inputs.registry != 'github' && inputs.registry != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: sdk
-          path: .
-
+          name: release-${{ needs.build.outputs.member }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
-
-      - name: Publish to npm
-        run: npm publish ./shotgrid-js-sdk-*.tgz --access public --ignore-scripts
+      - run: npm publish ./*.tgz --access public --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-gpr:
+    needs: build
+    if: inputs.registry != 'npm' && inputs.registry != 'release'
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    needs: build
-    runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: sdk
-          path: .
-
+          name: release-${{ needs.build.outputs.member }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           registry-url: 'https://npm.pkg.github.com'
-
-      - name: Scope package name for GitHub Packages
+      - name: Apply the GitHub Packages scope
+        env:
+          NAME: ${{ needs.build.outputs.name }}
         run: |
-          tar -xzf ./shotgrid-js-sdk-*.tgz
+          tar -xzf ./*.tgz
           cd package
-          npm pkg set name='@shawnden-coder/shotgrid-js-sdk'
-
-      - name: Publish to GitHub Packages
-        working-directory: package
-        run: npm publish --ignore-scripts --access public --registry https://npm.pkg.github.com
+          npm pkg set "name=@shawnden-coder/$NAME"
+      - working-directory: package
+        run: npm publish --ignore-scripts --registry https://npm.pkg.github.com
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  github-release:
+    needs: [build, publish-npm, publish-gpr]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (inputs.registry == 'release' ||
+      (needs.publish-npm.result == 'success' && needs.publish-gpr.result == 'success'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build.outputs.member }}
+      - name: Create release for the existing package tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file notes.md --title "$TAG"

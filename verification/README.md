@@ -10,7 +10,7 @@
 
 ## 目录归属
 
-- `packages/sdk/` 和 `packages/cli/` 各自包含源码和测试。共享文档在 `docs/`，SDK 示例在 `packages/sdk/examples/`。
+- `packages/sdk/` 和 `packages/cli/` 各自包含源码和测试。CLI 设计稿在 `docs/cli/`，SDK 指南和示例在 `packages/sdk/docs/`、`packages/sdk/examples/`。
 - 本目录只存放跨包验证资料，不随 npm 包发布。下表中的模型路径相对于本目录。`fixtures/shotgrid/` 是两套测试共用的脱敏样本，不能放入原始导出或凭证。
 - `check.mjs` 运行两套模型和反例检查。每个模型的变异用例紧邻模型文件；`lean/` 共用一个 Lake 项目，`tla/` 按模型分别配置 TLC。
 

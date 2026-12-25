@@ -35,7 +35,7 @@ export async function listAssets(projectId: number) {
 }
 ```
 
-The provider constructs one client lazily per provider instance. That client shares its in-flight authentication and rotating token pair. Export the provider once; do not create it inside every handler or component. Reuse it only for the same site, identity and permission scope. [Lifecycle and multi-user guidance](docs/sdk/client-lifecycle.md).
+The provider constructs one client lazily per provider instance. That client shares its in-flight authentication and rotating token pair. Export the provider once; do not create it inside every handler or component. Reuse it only for the same site, identity and permission scope. [Lifecycle and multi-user guidance](packages/sdk/docs/client-lifecycle.md).
 
 ## Frontend: call your application API
 
@@ -54,9 +54,11 @@ export async function loadAssets(projectId: number, signal?: AbortSignal): Promi
 }
 ```
 
-Want end-to-end inferred inputs/results? The [oRPC example](docs/sdk/fullstack.md) includes a validated router, Fetch handler, typed browser client, and React hooks / Vue composables built on TanStack Query. These are application recipes, not required SDK dependencies. SSR can call the same router directly without an HTTP loopback.
+Want end-to-end inferred inputs/results? The [oRPC example](packages/sdk/docs/fullstack.md) includes a validated router, Fetch handler, typed browser client, and React hooks / Vue composables built on TanStack Query. These are application recipes, not required SDK dependencies. SSR can call the same router directly without an HTTP loopback.
 
 ## Install
+
+The following command requires a published SDK version on npm. If none is available, run `pnpm install --frozen-lockfile`, `pnpm --filter shotgrid-js-sdk build` and `pnpm --filter shotgrid-js-sdk pack` at the repository root, then install the resulting `.tgz` from your consumer project.
 
 ```sh
 npm install shotgrid-js-sdk
@@ -84,11 +86,11 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 Typed CRUD, batch operations, summaries and schema reads are also available. `sg.rest` preserves the original REST wire format. Extend the entity registry for your studio's fields.
 
-- [Usage, authentication and fluent API](docs/sdk/usage.md)
-- [Client lifecycle, performance and tenant isolation](docs/sdk/client-lifecycle.md)
-- [HTTP, oRPC, React, Vue and SSR integration](docs/sdk/fullstack.md)
-- [Python compatibility and migration](docs/sdk/python-compatibility.md)
-- [Dependencies and runtime validation](docs/sdk/dependencies.md)
+- [Usage, authentication and fluent API](packages/sdk/docs/usage.md)
+- [Client lifecycle, performance and tenant isolation](packages/sdk/docs/client-lifecycle.md)
+- [HTTP, oRPC, React, Vue and SSR integration](packages/sdk/docs/fullstack.md)
+- [Python compatibility and migration](packages/sdk/docs/python-compatibility.md)
+- [Dependencies and runtime validation](packages/sdk/docs/dependencies.md)
 - [Typed workflow example](packages/sdk/examples/python-compatible.ts)
 
 ## Scope and logging
@@ -101,7 +103,7 @@ Error causes are retained for debugging but are non-enumerable to avoid accident
 
 ## Offline CLI (phase A)
 
-For repository use only. The CLI is not distributed with the SDK. Use Node.js 22+ and the pinned pnpm version. From the repository root:
+The CLI is a separate package. After its first npm release, run `npm install -g shotgrid-cli` and `shotgrid --help`. Until then, use the source checkout. With Node.js 22+ and the pinned pnpm version, run from the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -142,6 +144,6 @@ Scripts should invoke the built entry directly. With `--json`, success writes on
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers Biome, pre-commit checks, type assertions, browser builds and package checks. [Module architecture](docs/architecture/architecture.md) describes the internal boundaries.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers Biome, pre-commit checks, type assertions, browser builds and package checks. [Module architecture](packages/sdk/docs/architecture.md) describes the internal boundaries.
 
 References: [Python SDK](https://developers.shotgridsoftware.com/python-api/reference.html), [REST API](https://developers.shotgridsoftware.com/rest-api/).

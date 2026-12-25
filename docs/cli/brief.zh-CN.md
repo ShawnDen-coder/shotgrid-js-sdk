@@ -306,7 +306,7 @@ packages/cli/src/
 
 这些是职责划分，不要求首期创建空目录。只从公开包入口导入 SDK；禁止 CLI 深入 src 或 SDK 反向依赖 CLI。main 独占进程输出，处理器只返回类型化结果。首个 PR 应复用现有 TypeScript、Biome、Node test 和 pnpm 脚本，分别验证根 SDK 与 CLI 的构建及包消费。
 
-CLI 作为独立 npm 包发布，包名和 bin 名待核实。独立维护语义版本；机器契约以 contractVersion 标注主版本。新增可选属性可兼容扩展；删除或改名、改变默认副作用、流路由、退出码或已有字段含义必须进行破坏性变更评审。发布前从空目录安装实际 tarball，检查 Node 最低版本、Windows 命令入口、帮助、失败退出和 SDK 解析；本设计不授权发布。
+CLI 使用独立 npm 包名 `shotgrid-cli` 和命令 `shotgrid`，实际发布前核验包名权限。独立维护语义版本；机器契约以 contractVersion 标注主版本。新增可选属性可兼容扩展；删除或改名、改变默认副作用、流路由、退出码或已有字段含义必须进行破坏性变更评审。发布前从空目录安装实际 tarball，检查 Node 最低版本、Windows 命令入口、帮助、失败退出和 SDK 解析；本设计不授权发布。
 
 ## 10. 验证策略与上线门槛
 
@@ -345,4 +345,4 @@ A 阶段只声明可用的校验模式，不把范本列为可联网执行的正
 - [Google Workspace CLI](https://github.com/googleworkspace/cli)：借鉴方法自省和预演。本站点数据模型动态，命令路径保持静态。
 - [OpenCLI](https://github.com/jackwener/opencli)：借鉴精简分页目录和机器可读帮助。已查看本机 list 帮助；不依赖浏览器适配器。
 - [Commander](https://github.com/tj/commander.js)、[Zod JSON Schema](https://zod.dev/json-schema)：依据公开接口选型。已用本地 Zod 验证整数上下限和默认值的导出；未验证完整命令解析器。
-- 仓库依据：[SDK 用法](../sdk/usage.zh-CN.md)、[架构](../architecture/architecture.zh-CN.md)、[动态操作](../../packages/sdk/src/types/dynamic.ts)、[元数据](../../packages/sdk/src/types/metadata.ts)、[请求恢复](../../packages/sdk/src/http/transport.ts)。SDK 已有能力与 CLI 提案须分开验收。
+- 仓库依据：[SDK 用法](../../packages/sdk/docs/usage.zh-CN.md)、[架构](../../packages/sdk/docs/architecture.zh-CN.md)、[动态操作](../../packages/sdk/src/types/dynamic.ts)、[元数据](../../packages/sdk/src/types/metadata.ts)、[请求恢复](../../packages/sdk/src/http/transport.ts)。SDK 已有能力与 CLI 提案须分开验收。

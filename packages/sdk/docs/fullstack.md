@@ -6,7 +6,7 @@ Recommended flow: browser → application HTTP/oRPC endpoint → shared server S
 
 ## Do we need RPC?
 
-No. A conventional authenticated endpoint works with any frontend and is often the smallest addition to an existing application. [server/http.ts](../../packages/sdk/examples/fullstack/server/http.ts) and [browser/http.ts](../../packages/sdk/examples/fullstack/browser/http.ts) are a plain Fetch example. The endpoint validates a project ID, checks the caller's project access, limits results to 50, returns selected fields and hides upstream errors.
+No. A conventional authenticated endpoint works with any frontend and is often the smallest addition to an existing application. [server/http.ts](../examples/fullstack/server/http.ts) and [browser/http.ts](../examples/fullstack/browser/http.ts) are a plain Fetch example. The endpoint validates a project ID, checks the caller's project access, limits results to 50, returns selected fields and hides upstream errors.
 
 For a new full-stack TS application, oRPC is a useful optional layer: input validation and inferred inputs/results flow from the application router to its client. This repo contains checked integration recipes for **oRPC 1.15.7**, using its [v1 docs](https://v1.orpc.dev/docs/integrations/tanstack-query). RPC improves the application type boundary; it does not by itself reduce ShotGrid latency or combine upstream requests. Instance reuse and result caching address those separate costs. The main oRPC site may describe a newer beta API. Use the versions/API appropriate to your application; the SDK itself has no oRPC runtime dependency.
 
@@ -14,13 +14,13 @@ For a new full-stack TS application, oRPC is a useful optional layer: input vali
 
 | File | Purpose |
 | --- | --- |
-| [server/client.ts](../../packages/sdk/examples/fullstack/server/client.ts) | Lazy shared SDK for one fixed script identity |
-| [server/router.ts](../../packages/sdk/examples/fullstack/server/router.ts) | Authenticated, project-authorized, validated `assets.list` procedure |
-| [server/handler.ts](../../packages/sdk/examples/fullstack/server/handler.ts) | Fetch-compatible `/rpc` handler with application context injection |
-| [server/ssr.ts](../../packages/sdk/examples/fullstack/server/ssr.ts) | Request-scoped direct server-side router client |
-| [browser/client.ts](../../packages/sdk/examples/fullstack/browser/client.ts) | Typed RPC client and site/tenant/user-scoped query utilities |
-| [browser/react.ts](../../packages/sdk/examples/fullstack/browser/react.ts) | React `useAssets` hook factory |
-| [browser/vue.ts](../../packages/sdk/examples/fullstack/browser/vue.ts) | Reactive Vue `useAssets` composable factory |
+| [server/client.ts](../examples/fullstack/server/client.ts) | Lazy shared SDK for one fixed script identity |
+| [server/router.ts](../examples/fullstack/server/router.ts) | Authenticated, project-authorized, validated `assets.list` procedure |
+| [server/handler.ts](../examples/fullstack/server/handler.ts) | Fetch-compatible `/rpc` handler with application context injection |
+| [server/ssr.ts](../examples/fullstack/server/ssr.ts) | Request-scoped direct server-side router client |
+| [browser/client.ts](../examples/fullstack/browser/client.ts) | Typed RPC client and site/tenant/user-scoped query utilities |
+| [browser/react.ts](../examples/fullstack/browser/react.ts) | React `useAssets` hook factory |
+| [browser/vue.ts](../examples/fullstack/browser/vue.ts) | Reactive Vue `useAssets` composable factory |
 
 Copy these recipes into your application and adapt the business operations. They are not exports such as `shotgrid-js-sdk/orpc` or framework adapters bundled in the SDK.
 

@@ -35,7 +35,7 @@ export async function listAssets(projectId: number) {
 }
 ```
 
-每个 provider 在第一次调用时创建一个客户端，复用进行中的认证请求以及轮换的令牌对。请在一个公共模块中导出 provider，不要在每个处理函数或组件中重复创建。仅当站点、身份及权限范围相同时复用。[实例生命周期与多用户指引](docs/sdk/client-lifecycle.zh-CN.md)。
+每个 provider 在第一次调用时创建一个客户端，复用进行中的认证请求以及轮换的令牌对。请在一个公共模块中导出 provider，不要在每个处理函数或组件中重复创建。仅当站点、身份及权限范围相同时复用。[实例生命周期与多用户指引](packages/sdk/docs/client-lifecycle.zh-CN.md)。
 
 ## 前端：调用应用自己的 API
 
@@ -54,9 +54,11 @@ export async function loadAssets(projectId: number, signal?: AbortSignal): Promi
 }
 ```
 
-需要端到端推导参数和返回类型时，可以参考 [oRPC 示例](docs/sdk/fullstack.zh-CN.md)：包含输入校验、Fetch 处理器、类型化浏览器客户端，以及基于 TanStack Query 的 React hooks 和 Vue composables。这些是供应用采用的范本，不是 SDK 的必选依赖。SSR 可以直接调用同一个路由，无需向自身发送 HTTP 请求。
+需要端到端推导参数和返回类型时，可以参考 [oRPC 示例](packages/sdk/docs/fullstack.zh-CN.md)：包含输入校验、Fetch 处理器、类型化浏览器客户端，以及基于 TanStack Query 的 React hooks 和 Vue composables。这些是供应用采用的范本，不是 SDK 的必选依赖。SSR 可以直接调用同一个路由，无需向自身发送 HTTP 请求。
 
 ## 安装
+
+以下命令需要公共 npm 上已有可安装的 SDK 版本。若没有，请在仓库根目录运行 `pnpm install --frozen-lockfile`、`pnpm --filter shotgrid-js-sdk build` 和 `pnpm --filter shotgrid-js-sdk pack`，再从消费项目安装生成的 `.tgz` 文件。
 
 ```sh
 npm install shotgrid-js-sdk
@@ -84,11 +86,11 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 此外还提供带类型的 CRUD、批处理、汇总和 schema 读取。`sg.rest` 保留原始 REST 数据结构。工作室自定义字段可以通过扩展实体注册表声明。
 
-- [使用、认证与链式 API](docs/sdk/usage.zh-CN.md)
-- [实例生命周期、性能与租户隔离](docs/sdk/client-lifecycle.zh-CN.md)
-- [HTTP、oRPC、React、Vue 与 SSR 集成](docs/sdk/fullstack.zh-CN.md)
-- [Python 兼容性与迁移](docs/sdk/python-compatibility.zh-CN.md)
-- [依赖与运行时校验](docs/sdk/dependencies.zh-CN.md)
+- [使用、认证与链式 API](packages/sdk/docs/usage.zh-CN.md)
+- [实例生命周期、性能与租户隔离](packages/sdk/docs/client-lifecycle.zh-CN.md)
+- [HTTP、oRPC、React、Vue 与 SSR 集成](packages/sdk/docs/fullstack.zh-CN.md)
+- [Python 兼容性与迁移](packages/sdk/docs/python-compatibility.zh-CN.md)
+- [依赖与运行时校验](packages/sdk/docs/dependencies.zh-CN.md)
 - [类型化工作流示例](packages/sdk/examples/python-compatible.ts)
 
 ## 功能范围与日志
@@ -101,7 +103,7 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 ## 离线 CLI（阶段 A）
 
-仅在仓库内使用，未随 SDK 发布。需要 Node.js 22+ 和仓库指定的 pnpm。在根目录运行：
+CLI 是独立包，不随 SDK 安装。首次发布到 npm 后可运行 `npm install -g shotgrid-cli`，然后使用 `shotgrid --help`。发布前请使用源码。需要 Node.js 22+ 和仓库指定的 pnpm，在根目录运行：
 
 ```sh
 pnpm install --frozen-lockfile
@@ -142,6 +144,6 @@ node packages/cli/dist/main.js entity find --input query.json --validate --json
 
 ## 开发
 
-[贡献指南](CONTRIBUTING.zh-CN.md)介绍 Biome、提交前检查、类型断言、浏览器构建和发布包检查。[模块架构](docs/architecture/architecture.zh-CN.md)说明内部职责划分。
+[贡献指南](CONTRIBUTING.zh-CN.md)介绍 Biome、提交前检查、类型断言、浏览器构建和发布包检查。[模块架构](packages/sdk/docs/architecture.zh-CN.md)说明内部职责划分。
 
 参考：[Python SDK](https://developers.shotgridsoftware.com/python-api/reference.html)、[REST API](https://developers.shotgridsoftware.com/rest-api/)。
