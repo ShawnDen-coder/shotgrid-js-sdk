@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [quality, shotgrid-js-sdk, shotgrid-cli]
+        target: [quality, shotgrid-js-sdk, shotgrid-cli, pi-shotgrid-guard]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,6 +44,9 @@ jobs:
         env:
           MEMBER: ${{ matrix.target }}
         run: |
+          if [ "$MEMBER" = "pi-shotgrid-guard" ]; then
+            pnpm --filter shotgrid-cli --fail-if-no-match build
+          fi
           pnpm --filter "$MEMBER" --fail-if-no-match typecheck
           pnpm --filter "$MEMBER" --fail-if-no-match test
           pnpm --filter "$MEMBER" --fail-if-no-match build

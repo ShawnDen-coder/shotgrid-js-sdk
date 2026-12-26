@@ -8,8 +8,8 @@ on:
       package:
         description: Preview package
         type: choice
-        options: [both, sdk, cli]
-        default: both
+        options: [all, sdk, cli, pi-shotgrid]
+        default: all
       version:
         description: Preview increment
         type: choice
@@ -39,16 +39,16 @@ jobs:
       - name: Compute independent package versions and preview release notes
         id: plan
         env:
-          SELECTED: ${{ inputs.package || 'both' }}
+          SELECTED: ${{ inputs.package || 'all' }}
           INCREMENT: ${{ inputs.version || 'auto' }}
         shell: bash
         run: |
-          [[ "$SELECTED" =~ ^(both|sdk|cli)$ && "$INCREMENT" =~ ^(auto|patch|minor|major)$ ]]
+          [[ "$SELECTED" =~ ^(all|sdk|cli|pi-shotgrid)$ && "$INCREMENT" =~ ^(auto|patch|minor|major)$ ]]
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           tags=()
-          for member in sdk cli; do
-            [[ "$SELECTED" == both || "$SELECTED" == "$member" ]] || continue
+          for member in sdk cli pi-shotgrid; do
+            [[ "$SELECTED" == all || "$SELECTED" == "$member" ]] || continue
             # Bridge the legacy SDK version locally, never push the alias.
             if [[ "$member" == sdk && -z "$(git tag -l 'sdk-[0-9]*')" ]]; then
               git tag sdk-1.2.0 'refs/tags/v1.2.0^{commit}'

@@ -1,6 +1,6 @@
 {
   "name": "pi-shotgrid-guard",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Pi coding agent extension that enforces read-only defaults and diff-backed approval for shotgrid-cli.",
   "type": "module",
   "main": "./dist/index.js",
@@ -22,7 +22,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.tests.json",
-    "test": "vitest run --config ../../vitest.config.ts --project pi-shotgrid"
+    "test": "vitest run --config ../../vitest.config.ts --project pi-shotgrid",
+    "test:package": "node ../../scripts/test-packed.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

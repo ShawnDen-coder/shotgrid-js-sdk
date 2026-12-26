@@ -30,6 +30,7 @@ test('only stable package tags without v are accepted', () => {
 for (const [member, name, version] of [
   ['sdk', 'shotgrid-js-sdk', '1.2.1'],
   ['cli', 'shotgrid-cli', '0.1.0'],
+  ['pi-shotgrid', 'pi-shotgrid-guard', '0.1.0'],
 ] as const) {
   test(`${member}: check package identity and isolate the current release notes`, () => {
     const dir = `packages/${member}`

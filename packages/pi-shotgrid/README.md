@@ -1,6 +1,6 @@
 # pi-shotgrid-guard
 
-[中文](README.zh-CN.md) | **English**
+[中文](README.zh-CN.md) | [English](README.md)
 
 A standalone [Pi coding agent](https://github.com/badlogic/pi-mono) extension package that wraps `shotgrid-cli` with **read-only default enforcement** and **diff-backed write approval**.
 

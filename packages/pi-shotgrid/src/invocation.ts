@@ -4,25 +4,36 @@ import type { CliContract, ShotGridFlags, ShotGridInvocation } from './types.ts'
 
 export const ENV_ASSIGNMENT_RE = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/
 
-const LEGACY_SCHEMA_VERBS: Readonly<Record<string, string>> = {
-  entities: 'entities',
-  fields: 'explain',
-  field: 'explain',
-}
+const LEGACY_SCHEMA_VERBS = new Map<string, string>([
+  ['entities', 'entities'],
+  ['fields', 'explain'],
+  ['field', 'explain'],
+])
 
-const BOOLEAN_FLAGS: Readonly<Record<string, keyof ShotGridFlags>> = {
-  '--validate': 'validate',
-  '-n': 'dryRun',
-  '--dry-run': 'dryRun',
-  '--diff': 'diff',
-  '-y': 'yes',
-  '--yes': 'yes',
-  '--read-only': 'readOnly',
-  '--json': 'json',
-}
+const BOOLEAN_FLAGS = new Map<string, keyof ShotGridFlags>([
+  ['--validate', 'validate'],
+  ['-n', 'dryRun'],
+  ['--dry-run', 'dryRun'],
+  ['--diff', 'diff'],
+  ['-y', 'yes'],
+  ['--yes', 'yes'],
+  ['--read-only', 'readOnly'],
+  ['--json', 'json'],
+])
+
+const SHORT_VALUE_FLAGS = new Set(['-o', '-f', '-p', '-w'])
+const KNOWN_BOOL_CLUSTER_CHARS = new Set(['n', 'y', 'q', 'h', 'V'])
 
 const SHOTGRID_BINS = new Set(['shotgrid', 'shotgrid.exe', 'shotgrid.cmd'])
 const NODE_BINS = new Set(['node', 'node.exe'])
+
+export function isKnownBoolCluster(arg: string): boolean {
+  if (!arg.startsWith('-') || arg.startsWith('--') || arg.length <= 2) return false
+  for (const ch of arg.slice(1)) {
+    if (!KNOWN_BOOL_CLUSTER_CHARS.has(ch)) return false
+  }
+  return true
+}
 
 function normalizeBasename(token: string): string {
   const normalized = unquote(token).replaceAll('\\', '/')
@@ -84,7 +95,14 @@ function createEmptyFlags(): ShotGridFlags {
 
 function splitInlineOption(arg: string): { name: string; value?: string } {
   const eq = arg.indexOf('=')
-  return eq >= 0 ? { name: arg.slice(0, eq), value: arg.slice(eq + 1) } : { name: arg }
+  if (eq >= 0) return { name: arg.slice(0, eq), value: arg.slice(eq + 1) }
+
+  // Handle attached short value options such as `-ojson`, `-oname`, `-p91`, `-f-`.
+  if (!arg.startsWith('--') && arg.length > 2) {
+    const prefix = arg.slice(0, 2)
+    if (SHORT_VALUE_FLAGS.has(prefix)) return { name: prefix, value: arg.slice(2) }
+  }
+  return { name: arg }
 }
 
 function applyValueOption(name: string, value: string | undefined, flags: ShotGridFlags): boolean {
@@ -109,11 +127,12 @@ function resolveCommandTarget(
 
   if (second) {
     const compound = `${first} ${second}`
-    if (compound in contract.effects) return { verb: compound, target: positionals[2] }
+    if (contract.effects.has(compound)) return { verb: compound, target: positionals[2] }
   }
 
   const isLegacyEntity = first === 'entity' && Boolean(second)
-  const legacySchemaVerb = first === 'schema' && second ? LEGACY_SCHEMA_VERBS[second] : undefined
+  const legacySchemaVerb =
+    first === 'schema' && second ? LEGACY_SCHEMA_VERBS.get(second) : undefined
 
   const verb = isLegacyEntity ? second : (legacySchemaVerb ?? first)
   const targetIndex = isLegacyEntity || legacySchemaVerb ? 2 : 1
@@ -149,7 +168,7 @@ function parseFlagsAndCommand(
       continue
     }
 
-    const boolKey = BOOLEAN_FLAGS[arg]
+    const boolKey = BOOLEAN_FLAGS.get(arg)
     if (boolKey) {
       flags[boolKey] = true
       continue
@@ -167,7 +186,8 @@ function parseFlagsAndCommand(
       continue
     }
 
-    if (!arg.startsWith('--') && arg.length > 2 && !/^-[0-9]+$/.test(arg)) {
+    // Only expand clusters composed solely of known boolean short flags (e.g. -ny, -yq).
+    if (isKnownBoolCluster(arg)) {
       const cluster = arg.slice(1)
       if (cluster.includes('n')) flags.dryRun = true
       if (cluster.includes('y')) flags.yes = true
@@ -209,7 +229,7 @@ export function parseShotGridInvocation(
     rawArgs,
     verb,
     target,
-    effect: contract.effects[verb] ?? 'unknown',
+    effect: contract.effects.get(verb) ?? 'unknown',
     flags,
     envOverrides,
     rawSegment: tokens.join(' '),

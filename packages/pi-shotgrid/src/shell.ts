@@ -24,16 +24,20 @@ function createQuoteState(): QuoteState {
   return { inSingle: false, inDouble: false, escaped: false }
 }
 
+const ESCAPABLE_CHARS = new Set(['"', "'", '`', '$', '\\', ' ', '\t', ';', '&', '|', '(', ')'])
+
 /**
  * Advances quote/escape tracking for a single character.
  * Returns `true` if the character was consumed by quote or escape handling.
+ * Preserves literal Windows path backslashes (e.g. `C:\Users\...\main.js`)
+ * when not followed by a shell metacharacter.
  */
-function advanceQuoteState(state: QuoteState, ch: string): boolean {
+function advanceQuoteState(state: QuoteState, ch: string, next?: string): boolean {
   if (state.escaped) {
     state.escaped = false
     return false
   }
-  if (ch === '\\' && !state.inSingle) {
+  if (ch === '\\' && !state.inSingle && next !== undefined && ESCAPABLE_CHARS.has(next)) {
     state.escaped = true
     return true
   }
@@ -88,7 +92,7 @@ export function tokenizeShellCommand(command: string): string[][] {
       continue
     }
 
-    if (advanceQuoteState(q, ch)) {
+    if (advanceQuoteState(q, ch, next)) {
       hasToken = true
       continue
     }
@@ -145,7 +149,7 @@ function readParenSubstitution(command: string, startIndex: number): string | nu
 
   for (let end = startIndex; end < command.length; end += 1) {
     const ch = command[end]
-    if (advanceQuoteState(q, ch) || q.inSingle || q.inDouble) continue
+    if (advanceQuoteState(q, ch, command[end + 1]) || q.inSingle || q.inDouble) continue
     if (ch === '(') depth += 1
     if (ch !== ')') continue
     depth -= 1
@@ -164,7 +168,7 @@ export function extractCommandSubstitutions(command: string): string[] {
 
   for (let i = 0; i < command.length; i += 1) {
     const ch = command[i]
-    if (advanceQuoteState(q, ch) || q.inSingle) continue
+    if (advanceQuoteState(q, ch, command[i + 1]) || q.inSingle) continue
 
     if (ch === '`') {
       const sub = readBacktickSubstitution(command, i + 1)
