@@ -9,6 +9,16 @@ export default defineConfig({
           name: 'sdk',
           root: resolve(import.meta.dirname, 'packages/sdk'),
           include: ['tests/*.test.ts'],
+          exclude: ['tests/package.test.ts'],
+          environment: 'node',
+          testTimeout: 15_000,
+        },
+      },
+      {
+        test: {
+          name: 'sdk-package',
+          root: resolve(import.meta.dirname, 'packages/sdk'),
+          include: ['tests/package.test.ts'],
           environment: 'node',
           testTimeout: 15_000,
         },
@@ -20,6 +30,15 @@ export default defineConfig({
           include: ['tests/*.test.ts'],
           environment: 'node',
           testTimeout: 30_000,
+        },
+      },
+      {
+        test: {
+          name: 'scripts',
+          root: resolve(import.meta.dirname, 'scripts'),
+          include: ['*.test.ts'],
+          environment: 'node',
+          testTimeout: 15_000,
         },
       },
     ],
