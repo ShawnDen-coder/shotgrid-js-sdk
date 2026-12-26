@@ -22,7 +22,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.tests.json",
-    "test": "vitest run --config ../../vitest.config.ts --project pi-shotgrid",
+    "test": "pnpm --filter shotgrid-cli build && vitest run --config ../../vitest.config.ts --project pi-shotgrid",
     "test:package": "node ../../scripts/test-packed.mjs"
   },
   "devDependencies": {
