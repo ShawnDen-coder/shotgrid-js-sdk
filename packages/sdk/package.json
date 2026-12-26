@@ -30,7 +30,7 @@
     "prepack": "node ../../scripts/sdk-docs.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
     "test": "vitest run --config ../../vitest.config.ts --project sdk",
-    "test:package": "node --test tests/package.test.mjs && tsc --noEmit -p tests/package/tsconfig.json && node ../../scripts/test-packed.mjs"
+    "test:package": "vitest run --config ../../vitest.config.ts --project sdk-package && tsc --noEmit -p tests/package/tsconfig.json && node ../../scripts/test-packed.mjs"
   },
   "devDependencies": {
     "@orpc/client": "1.15.7",

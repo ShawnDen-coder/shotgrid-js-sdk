@@ -11,7 +11,7 @@
     "build": "pnpm -r run build",
     "cli": "node packages/cli/dist/main.js",
     "typecheck": "pnpm -r run typecheck",
-    "test": "vitest run",
+    "test": "vitest run --project sdk --project cli --project scripts",
     "test:watch": "vitest",
     "test:sdk": "vitest run --project sdk",
     "formal:sdk": "node verification/check.mjs Sdk",
@@ -27,7 +27,7 @@
     "docs:build": "cd docs/site && node generate.mjs && rspress build && node check-build.mjs",
     "docs:preview": "cd docs/site && rspress preview --host 127.0.0.1",
     "test:cli": "pnpm --filter shotgrid-cli test",
-    "test:release": "node --test scripts/release-target.test.mjs",
+    "test:release": "vitest run --project scripts",
     "lint:boundaries": "node scripts/check-boundaries.mjs"
   },
   "devDependencies": {

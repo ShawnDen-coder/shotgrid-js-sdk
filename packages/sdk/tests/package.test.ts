@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import test from 'node:test'
+import axios from 'axios'
+import { test } from 'vitest'
 
 const require = createRequire(import.meta.url)
+const esmEntry = '../dist/index.mjs'
+const cjsEntry = '../dist/index.cjs'
 
-for (const format of ['esm', 'cjs']) {
+for (const format of ['esm', 'cjs'] as const) {
   test(`published ${format} entry supports Python-style usage`, async () => {
-    const { ShotGridClient } =
-      format === 'esm' ? await import('../dist/index.mjs') : require('../dist/index.cjs')
-    const axios = (await import('axios')).default
+    const { ShotGridClient } = (
+      format === 'esm' ? await import(esmEntry) : require(cjsEntry)
+    ) as typeof import('../src/index')
     const httpClient = axios.create({
       baseURL: 'https://example.com/api/v1.1',
       adapter: async (config) => ({
