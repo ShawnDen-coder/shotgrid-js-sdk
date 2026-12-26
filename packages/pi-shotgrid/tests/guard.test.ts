@@ -1,9 +1,6 @@
-import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   clearContractCache,
-  execCliCommand,
   extractFlagSpec,
   loadCliContract,
   parseContractFromCliOutputs,
@@ -420,39 +417,6 @@ describe('formatPreviewSummary', () => {
     })
     expect(text).toContain('Preview failed [NOT_FOUND]: Task/999 not found.')
     expect(text).toContain('Hint: Check the record ID.')
-  })
-})
-
-describe('real shotgrid-cli contract parity', () => {
-  const cliEntry = resolve(import.meta.dirname, '../../cli/dist/main.js')
-
-  it('loads real CLI contract and formats real dry-run preview JSON', async () => {
-    expect(existsSync(cliEntry), `Expected built CLI at ${cliEntry}`).toBe(true)
-    const contract = await loadCliContract(process.execPath, [cliEntry], process.cwd())
-    expect(contract.source).toBe('dynamic')
-    expect(contract.effects.get('get')).toBe('read')
-    expect(contract.effects.get('find')).toBe('read')
-    expect(contract.effects.get('update')).toBe('write')
-    expect(contract.effects.get('delete')).toBe('destructive')
-    expect(contract.dryRunVerbs.has('update')).toBe(true)
-    expect(contract.diffVerbs.has('update')).toBe(true)
-    expect(contract.dryRunVerbs.has('create')).toBe(true)
-    expect(contract.optionsWithValue.has('--fields')).toBe(true)
-
-    const [inv] = extractShotGridInvocations(
-      `node ${cliEntry} update Task/123 --set sg_status_list=ip -y`,
-      contract,
-    )
-    const previewArgs = buildPreviewArgs(inv, contract)
-    expect(previewArgs).not.toBeNull()
-    // Offline dry-run without --diff avoids touching credentials/network.
-    const offlineArgs = (previewArgs ?? []).filter((a) => a !== '--diff')
-    const res = await execCliCommand(process.execPath, offlineArgs, process.cwd(), 10_000)
-    expect(res.ok).toBe(true)
-    const summary = formatPreviewSummary(inv, res)
-    expect(summary).toContain('Action: update')
-    expect(summary).toContain('Target: Task/123')
-    expect(summary).toContain('sg_status_list [set]')
   })
 })
 

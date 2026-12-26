@@ -128,12 +128,25 @@ function formatSuccessEnvelope(
 }
 
 function parseEnvelope(raw: string): PreviewEnvelope | null {
-  if (!raw.trim().startsWith('{')) return null
-  try {
-    return JSON.parse(raw) as PreviewEnvelope
-  } catch {
-    return null
+  const trimmed = raw.trim()
+  if (trimmed.startsWith('{')) {
+    try {
+      return JSON.parse(trimmed) as PreviewEnvelope
+    } catch {
+      // Fall through to line-by-line scan below in case warnings precede JSON.
+    }
   }
+  const lines = trimmed.split(/\r?\n/)
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = lines[i].trim()
+    if (!line.startsWith('{')) continue
+    try {
+      return JSON.parse(line) as PreviewEnvelope
+    } catch {
+      // Continue scanning earlier lines.
+    }
+  }
+  return null
 }
 
 /**
