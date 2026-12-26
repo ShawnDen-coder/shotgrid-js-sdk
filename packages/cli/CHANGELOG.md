@@ -1,6 +1,14 @@
 # Changelog
 
 - - -
+## cli-0.3.0 - 2026-12-26
+#### Features
+- (**cli**) implement kubectl-style schema, read and safe CRUD commands - (6e80a24) - ShawnDeng-code
+#### Tests
+- migrate SDK and CLI test suites to Vitest - (c28a6f6) - ShawnDeng-code
+
+- - -
+
 ## cli-0.2.0 - 2026-12-25
 #### Features
 - (**cli**) add persisted authentication profiles - (8908894) - ShawnDen-coder
