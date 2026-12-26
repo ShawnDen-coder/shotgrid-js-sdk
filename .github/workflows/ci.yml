@@ -44,9 +44,6 @@ jobs:
         env:
           MEMBER: ${{ matrix.target }}
         run: |
-          if [ "$MEMBER" = "pi-shotgrid-guard" ]; then
-            pnpm --filter shotgrid-cli --fail-if-no-match build
-          fi
           pnpm --filter "$MEMBER" --fail-if-no-match typecheck
           pnpm --filter "$MEMBER" --fail-if-no-match test
           pnpm --filter "$MEMBER" --fail-if-no-match build
