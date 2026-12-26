@@ -15,7 +15,7 @@ export interface GuardState {
 
 export interface CliContract {
   source: 'dynamic' | 'fallback'
-  effects: Readonly<Record<string, ShotGridEffect>>
+  effects: ReadonlyMap<string, ShotGridEffect>
   dryRunVerbs: ReadonlySet<string>
   diffVerbs: ReadonlySet<string>
   optionsWithValue: ReadonlySet<string>
@@ -57,20 +57,23 @@ export interface PreviewExecutionResult {
   error?: string
 }
 
+/** Matches `diffChangeSchema` in `packages/cli/src/commands/write.ts`. */
 export interface PreviewDiffEntry {
-  field?: string
+  field: string
+  operation: 'set' | 'add' | 'remove' | 'clear'
   observed?: unknown
-  proposed?: unknown
-  mode?: string
+  proposed: unknown
 }
 
+/** Matches `planPreviewOutput` envelope from `shotgrid <cmd> -n [--diff] --json`. */
 export interface PreviewEnvelope {
   ok?: boolean
   data?: {
+    dryRun?: boolean
+    diff?: boolean
+    action?: 'create' | 'update' | 'delete' | 'revive'
     target?: { type?: string; id?: number }
-    diff?: PreviewDiffEntry[]
-    data?: Record<string, unknown>
-    plan?: Record<string, unknown>
+    changes?: PreviewDiffEntry[]
   }
   error?: {
     code?: string

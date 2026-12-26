@@ -6,6 +6,7 @@ import { formatPreviewSummary, runPreview } from './preview.ts'
 import type { GuardState, PiExtensionAPI, PiExtensionContext } from './types.ts'
 
 export type {
+  CliContract,
   GuardDecision,
   GuardErrorCode,
   GuardState,
@@ -15,6 +16,7 @@ export type {
   PiToolCallEvent,
   PiToolCallResult,
   PiUIContext,
+  PreviewDiffEntry,
   PreviewEnvelope,
   PreviewExecutionResult,
   ShotGridEffect,
@@ -57,7 +59,7 @@ function handleReadOnlyCommand(args: string, ctx: PiExtensionContext, state: Gua
     }),
   }
 
-  const action = actions[sub]
+  const action = Object.hasOwn(actions, sub) ? actions[sub] : undefined
   if (!action) {
     ctx.ui.notify('Usage: /sg-ro [on|off|status]', 'warning')
     return
@@ -129,11 +131,16 @@ export default function shotgridGuardExtension(pi: PiExtensionAPI): void {
     const command = event.input.command
     if (typeof command !== 'string' || command.length === 0) return undefined
 
-    const seed = extractShotGridInvocations(command)[0]
-    const contract = seed
-      ? await loadCliContract(seed.executable, seed.prefixArgs, ctx.cwd)
-      : undefined
-    const decision = evaluateToolCall(command, state, contract)
+    const initialCalls = extractShotGridInvocations(command)
+    const contract =
+      initialCalls.length > 0
+        ? await loadCliContract(initialCalls[0].executable, initialCalls[0].prefixArgs, ctx.cwd)
+        : undefined
+    // Re-parse only when a dynamic contract with real option specs was loaded.
+    const parsedCalls =
+      contract?.source === 'dynamic' ? extractShotGridInvocations(command, contract) : initialCalls
+
+    const decision = evaluateToolCall(command, state, contract, parsedCalls)
     if (decision.action === 'allow') return undefined
     if (decision.action === 'block') return { block: true, reason: decision.reason }
 

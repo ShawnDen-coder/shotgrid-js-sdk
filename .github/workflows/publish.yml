@@ -2,7 +2,7 @@ name: Publish
 
 on:
   push:
-    tags: ['sdk-[0-9]*', 'cli-[0-9]*']
+    tags: ['sdk-[0-9]*', 'cli-[0-9]*', 'pi-shotgrid-[0-9]*']
   workflow_call:
     inputs:
       tag:
@@ -55,6 +55,9 @@ jobs:
           MEMBER: ${{ steps.target.outputs.member }}
           RELEASE_ARTIFACT_DIR: ${{ runner.temp }}/release
         run: |
+          if [ "$MEMBER" = "pi-shotgrid" ]; then
+            pnpm --filter shotgrid-cli --fail-if-no-match build
+          fi
           cd "packages/$MEMBER"
           pnpm typecheck
           pnpm test

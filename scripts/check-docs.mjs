@@ -6,6 +6,7 @@ const files = [
   'README.md',
   'CONTRIBUTING.md',
   'packages/cli/README.md',
+  'packages/pi-shotgrid/README.md',
   ...['docs/cli', 'packages/sdk/docs'].flatMap((dir) =>
     readdirSync(dir)
       .filter(

@@ -1,6 +1,5 @@
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-import { FALLBACK_CONTRACT } from './contract.ts'
+import { execCliCommand, FALLBACK_CONTRACT } from './contract.ts'
+import { isKnownBoolCluster } from './invocation.ts'
 import { stripControlChars } from './shell.ts'
 import type {
   CliContract,
@@ -9,7 +8,6 @@ import type {
   ShotGridInvocation,
 } from './types.ts'
 
-const execFileAsync = promisify(execFile)
 const SUBSTITUTION_RE = /\$\(|`/
 const STRIPPED_PREVIEW_FLAGS = new Set([
   '-y',
@@ -25,8 +23,9 @@ const STRIPPED_PREVIEW_FLAGS = new Set([
 
 /**
  * Builds an argv array to preview a mutating ShotGrid command safely using
- * `-n --diff --json` (for update/revive) or `-n --json` (for create/delete).
- * Returns null if the command reads stdin or contains dynamic substitutions.
+ * `-n --diff --json` (for diff-capable verbs) or `-n --json`.
+ * Returns null if the command reads stdin, contains dynamic substitutions,
+ * or the contract does not mark the command as dry-run capable.
  */
 export function buildPreviewArgs(
   inv: ShotGridInvocation,
@@ -60,9 +59,15 @@ export function buildPreviewArgs(
       i += 1
       continue
     }
-    if (arg.startsWith('-o=') || arg.startsWith('--output=')) continue
+    if (
+      arg.startsWith('-o=') ||
+      arg.startsWith('--output=') ||
+      (arg.startsWith('-o') && !arg.startsWith('--') && arg.length > 2)
+    ) {
+      continue
+    }
 
-    if (arg.startsWith('-') && !arg.startsWith('--') && arg.length > 2 && !/^-[0-9]+$/.test(arg)) {
+    if (isKnownBoolCluster(arg)) {
       const stripped = arg.slice(1).replaceAll('y', '').replaceAll('n', '').replaceAll('q', '')
       if (stripped.length > 0) out.push(`-${stripped}`)
       continue
@@ -84,30 +89,7 @@ export async function runPreview(
 ): Promise<PreviewExecutionResult | null> {
   const args = buildPreviewArgs(inv, contract)
   if (!args) return null
-
-  try {
-    const { stdout, stderr } = await execFileAsync(inv.executable, args, {
-      cwd,
-      timeout: 30_000,
-      maxBuffer: 1024 * 1024,
-      env: { ...process.env, SHOTGRID_READ_ONLY: '1', NO_COLOR: '1' },
-    })
-    return { ok: true, exitCode: 0, stdout, stderr }
-  } catch (err) {
-    const error = err as {
-      code?: number | string
-      stdout?: string
-      stderr?: string
-      message?: string
-    }
-    return {
-      ok: false,
-      exitCode: typeof error.code === 'number' ? error.code : 1,
-      stdout: error.stdout ?? '',
-      stderr: error.stderr ?? '',
-      error: error.message,
-    }
-  }
+  return execCliCommand(inv.executable, args, cwd, 30_000)
 }
 
 function formatDiffValue(value: unknown): string {
@@ -122,36 +104,27 @@ function formatSuccessEnvelope(
   header: string,
   data: NonNullable<PreviewEnvelope['data']>,
 ): string | null {
+  if (!data.dryRun) return null
+
   const lines = [header]
-  if (data.target?.type && data.target?.id !== undefined) {
-    lines.push(`Target: ${data.target.type}/${data.target.id}`)
+  if (data.action) lines.push(`Action: ${data.action}`)
+  if (data.target?.type) {
+    const targetRef =
+      data.target.id !== undefined ? `${data.target.type}/${data.target.id}` : data.target.type
+    lines.push(`Target: ${targetRef}`)
   }
 
-  if (Array.isArray(data.diff) && data.diff.length > 0) {
+  if (Array.isArray(data.changes) && data.changes.length > 0) {
     lines.push('Planned changes:')
-    for (const entry of data.diff) {
-      const modeTag = entry.mode ? ` [${entry.mode}]` : ''
+    for (const entry of data.changes) {
       lines.push(
-        `  - ${entry.field ?? 'field'}${modeTag}: ${formatDiffValue(entry.observed)} -> ${formatDiffValue(entry.proposed)}`,
+        `  - ${entry.field} [${entry.operation}]: ${formatDiffValue(entry.observed)} -> ${formatDiffValue(entry.proposed)}`,
       )
     }
     return stripControlChars(lines.join('\n'))
   }
 
-  if (data.data && Object.keys(data.data).length > 0) {
-    lines.push('Planned fields:')
-    for (const [key, value] of Object.entries(data.data)) {
-      lines.push(`  - ${key}: ${formatDiffValue(value)}`)
-    }
-    return stripControlChars(lines.join('\n'))
-  }
-
-  if (data.plan) {
-    lines.push(`Plan: ${formatDiffValue(data.plan)}`)
-    return stripControlChars(lines.join('\n'))
-  }
-
-  return null
+  return stripControlChars(lines.join('\n'))
 }
 
 function parseEnvelope(raw: string): PreviewEnvelope | null {
@@ -172,8 +145,12 @@ export function formatPreviewSummary(
   result: PreviewExecutionResult | null,
 ): string {
   const header = `${inv.effect.toUpperCase()}: ${inv.verb}${inv.target ? ` ${inv.target}` : ''}`
+  const toctouNote = inv.flags.hasInputFile
+    ? '\nNote: -f/--input file is re-read when the command executes; ensure it is not modified.'
+    : ''
+
   if (!result) {
-    return `${header}\n(Preview skipped: command reads from stdin or cannot be safely replayed.)\nCommand: ${stripControlChars(inv.rawSegment)}`
+    return `${header}\n(Preview skipped: command reads from stdin, uses dynamic substitutions, or lacks dry-run support.)\nCommand: ${stripControlChars(inv.rawSegment)}${toctouNote}`
   }
 
   const envelope = parseEnvelope(result.ok ? result.stdout : result.stderr || result.stdout)
@@ -183,14 +160,14 @@ export function formatPreviewSummary(
       `Preview failed [${envelope.error.code ?? 'ERROR'}]: ${stripControlChars(envelope.error.message ?? 'Unknown error')}`,
     ]
     if (envelope.error.hint) lines.push(`Hint: ${stripControlChars(envelope.error.hint)}`)
-    return lines.join('\n')
+    return `${lines.join('\n')}${toctouNote}`
   }
 
   const formattedSuccess =
     envelope?.ok === true && envelope.data ? formatSuccessEnvelope(header, envelope.data) : null
-  if (formattedSuccess) return formattedSuccess
+  if (formattedSuccess) return `${formattedSuccess}${toctouNote}`
 
   const fallback = stripControlChars((result.error ?? result.stderr ?? result.stdout).trim())
   const clipped = fallback.length > 600 ? `${fallback.slice(0, 597)}...` : fallback
-  return `${header}\nPreview exit ${result.exitCode}: ${clipped || '(no output)'}`
+  return `${header}\nPreview exit ${result.exitCode}: ${clipped || '(no output)'}${toctouNote}`
 }

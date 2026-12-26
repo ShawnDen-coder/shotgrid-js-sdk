@@ -1,6 +1,6 @@
 # pi-shotgrid-guard
 
-**中文** | [English](README.md)
+[中文](README.zh-CN.md) | [English](README.md)
 
 独立的 [Pi coding agent](https://github.com/badlogic/pi-mono) 扩展包：为 `shotgrid-cli` 提供**默认只读保护**和**基于 Diff 预演的写操作审批拦截**。
 

@@ -1,5 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
-import { extractFlagSpec, parseContractFromCliOutputs } from '../src/contract.ts'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  clearContractCache,
+  execCliCommand,
+  extractFlagSpec,
+  loadCliContract,
+  parseContractFromCliOutputs,
+} from '../src/contract.ts'
 import { GuardError, GuardErrors } from '../src/errors.ts'
 import shotgridGuardExtension from '../src/index.ts'
 import { extractShotGridInvocations } from '../src/invocation.ts'
@@ -13,6 +21,10 @@ import type {
   PiToolCallEvent,
   PiToolCallResult,
 } from '../src/types.ts'
+
+afterEach(() => {
+  clearContractCache()
+})
 
 describe('tokenizeShellCommand', () => {
   it('splits chained commands while preserving quoted arguments', () => {
@@ -81,6 +93,40 @@ describe('evaluateToolCall', () => {
     expect(override.action === 'block' && override.code).toBe('READ_ONLY_OVERRIDE')
   })
 
+  it('does not treat attached short value flags like -ojson/-oname as -n dry-run', () => {
+    const ro = { readOnly: true }
+    const rw = { readOnly: false }
+
+    const ojson = evaluateToolCall('shotgrid update Task/123 --set sg_status_list=ip -ojson', ro)
+    expect(ojson.action === 'block' && ojson.code).toBe('READ_ONLY_BLOCKED')
+
+    const oname = evaluateToolCall('shotgrid delete Task/99 -oname', rw)
+    expect(oname.action).toBe('confirm')
+
+    const [inv] = extractShotGridInvocations(
+      'shotgrid update Task/123 --set sg_status_list=ip -ojson',
+    )
+    expect(inv.flags.dryRun).toBe(false)
+    expect(inv.flags.json).toBe(true)
+    expect(buildPreviewArgs(inv)).toEqual([
+      'update',
+      'Task/123',
+      '--set',
+      'sg_status_list=ip',
+      '-n',
+      '--diff',
+      '--json',
+    ])
+  })
+
+  it('fails closed on prototype-chain names like constructor/toString/__proto__', () => {
+    const ro = { readOnly: true }
+    for (const verb of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      const res = evaluateToolCall(`shotgrid ${verb}`, ro)
+      expect(res.action === 'block' && res.code).toBe('READ_ONLY_BLOCKED')
+    }
+  })
+
   it('requires confirmation for mutating commands when write-approval mode is enabled', () => {
     const rw = { readOnly: false }
     const decision = evaluateToolCall(
@@ -102,7 +148,7 @@ describe('evaluateToolCall', () => {
     ).toBe('allow')
   })
 
-  it('inspects subshell substitutions and blocks PowerShell/nested shell bypasses', () => {
+  it('inspects subshell substitutions and blocks opaque wrappers without false positives', () => {
     const ro = { readOnly: true }
     const rw = { readOnly: false }
 
@@ -127,10 +173,18 @@ describe('evaluateToolCall', () => {
       'cmd /c "shotgrid delete Task/99 -y"',
       'bash -c "shotgrid delete Task/99 -y"',
       'iex "shotgrid update Task/1 -y"',
+      'node -e "exec(\'shotgrid delete Task/1 -y\')"',
+      'python -c "import os; os.system(\'shotgrid delete Task/1 -y\')"',
+      'echo Task/1 | xargs shotgrid delete -y',
+      'Start-Process shotgrid -ArgumentList "delete Task/1 -y"',
     ]) {
       const res = evaluateToolCall(wrapped, rw)
       expect(res.action === 'block' && res.code).toBe('OPAQUE_SHELL_WRAPPER')
     }
+
+    // Harmless commands merely mentioning shotgrid/eval inside text must not be blocked.
+    expect(evaluateToolCall('echo "eval shotgrid"', rw).action).toBe('allow')
+    expect(evaluateToolCall('git commit -m "fix: shotgrid bash -c guard"', rw).action).toBe('allow')
   })
 })
 
@@ -181,8 +235,8 @@ describe('dynamic CliContract and fail-closed unknown commands', () => {
     )
 
     expect(contract.source).toBe('dynamic')
-    expect(contract.effects.batch).toBe('write')
-    expect(contract.effects.ping).toBe('read')
+    expect(contract.effects.get('batch')).toBe('write')
+    expect(contract.effects.get('ping')).toBe('read')
     expect(contract.dryRunVerbs.has('batch')).toBe(true)
     expect(contract.diffVerbs.has('batch')).toBe(true)
     expect(contract.optionsWithValue.has('--batch-size')).toBe(true)
@@ -211,6 +265,66 @@ describe('dynamic CliContract and fail-closed unknown commands', () => {
     expect(evaluateToolCall('shotgrid ping --json', { readOnly: true }, contract).action).toBe(
       'allow',
     )
+  })
+
+  it('follows pagination and does not permanently cache transient fallback failures', async () => {
+    let calls = 0
+    const flakyRunner = async (_exe: string, args: string[]) => {
+      calls += 1
+      if (calls === 1) {
+        return { ok: false, exitCode: 1, stdout: '', stderr: 'transient error' }
+      }
+      if (args.includes('commands')) {
+        const offset = Number(args[args.indexOf('--offset') + 1] ?? '0')
+        if (offset === 0) {
+          return {
+            ok: true,
+            exitCode: 0,
+            stderr: '',
+            stdout: JSON.stringify({
+              ok: true,
+              data: [{ name: 'ping', effect: 'read' }],
+              meta: { nextOffset: 1 },
+            }),
+          }
+        }
+        return {
+          ok: true,
+          exitCode: 0,
+          stderr: '',
+          stdout: JSON.stringify({
+            ok: true,
+            data: [{ name: 'batch', effect: 'write' }],
+            meta: { nextOffset: null },
+          }),
+        }
+      }
+      const cmd = args[args.indexOf('inspect') + 1]
+      return {
+        ok: true,
+        exitCode: 0,
+        stderr: '',
+        stdout: JSON.stringify({
+          ok: true,
+          data: {
+            path: [cmd],
+            effect: cmd === 'batch' ? 'write' : 'read',
+            capabilities: { dryRun: cmd === 'batch', diff: false },
+            options: [],
+            globalOptions: [],
+          },
+        }),
+      }
+    }
+
+    const first = await loadCliContract('mock-sg', [], process.cwd(), flakyRunner)
+    expect(first.source).toBe('fallback')
+
+    const second = await loadCliContract('mock-sg', [], process.cwd(), flakyRunner)
+    expect(second.source).toBe('dynamic')
+    expect(second.effects.get('ping')).toBe('read')
+    expect(second.effects.get('batch')).toBe('write')
+    expect(second.dryRunVerbs.has('batch')).toBe(true)
   })
 
   it('fails closed on unknown verbs even under the fallback contract', () => {
@@ -255,8 +369,10 @@ describe('buildPreviewArgs', () => {
 })
 
 describe('formatPreviewSummary', () => {
-  it('renders diff entries cleanly and strips ANSI control characters', () => {
-    const [inv] = extractShotGridInvocations('shotgrid update Task/123 --set sg_status_list=ip')
+  it('renders real planPreviewOutput changes cleanly and strips ANSI control characters', () => {
+    const [inv] = extractShotGridInvocations(
+      'shotgrid update Task/123 --set sg_status_list=ip -f change.json',
+    )
     const text = formatPreviewSummary(inv, {
       ok: true,
       exitCode: 0,
@@ -264,21 +380,26 @@ describe('formatPreviewSummary', () => {
       stdout: JSON.stringify({
         ok: true,
         data: {
+          dryRun: true,
+          diff: true,
+          action: 'update',
           target: { type: 'Task', id: 123 },
-          diff: [
+          changes: [
             {
               field: 'sg_status_list',
+              operation: 'set',
               observed: 'rdy',
               proposed: 'ip\u001b[31m',
-              mode: 'set',
             },
           ],
         },
       }),
     })
     expect(text).toContain('WRITE: update Task/123')
+    expect(text).toContain('Action: update')
     expect(text).toContain('Target: Task/123')
     expect(text).toContain('sg_status_list [set]: "rdy" -> "ip[31m"')
+    expect(text).toContain('-f/--input file is re-read')
     expect(text).not.toContain('\u001b')
   })
 
@@ -299,6 +420,39 @@ describe('formatPreviewSummary', () => {
     })
     expect(text).toContain('Preview failed [NOT_FOUND]: Task/999 not found.')
     expect(text).toContain('Hint: Check the record ID.')
+  })
+})
+
+describe('real shotgrid-cli contract parity', () => {
+  const cliEntry = resolve(import.meta.dirname, '../../cli/dist/main.js')
+
+  it('loads real CLI contract and formats real dry-run preview JSON', async () => {
+    expect(existsSync(cliEntry), `Expected built CLI at ${cliEntry}`).toBe(true)
+    const contract = await loadCliContract(process.execPath, [cliEntry], process.cwd())
+    expect(contract.source).toBe('dynamic')
+    expect(contract.effects.get('get')).toBe('read')
+    expect(contract.effects.get('find')).toBe('read')
+    expect(contract.effects.get('update')).toBe('write')
+    expect(contract.effects.get('delete')).toBe('destructive')
+    expect(contract.dryRunVerbs.has('update')).toBe(true)
+    expect(contract.diffVerbs.has('update')).toBe(true)
+    expect(contract.dryRunVerbs.has('create')).toBe(true)
+    expect(contract.optionsWithValue.has('--fields')).toBe(true)
+
+    const [inv] = extractShotGridInvocations(
+      `node ${cliEntry} update Task/123 --set sg_status_list=ip -y`,
+      contract,
+    )
+    const previewArgs = buildPreviewArgs(inv, contract)
+    expect(previewArgs).not.toBeNull()
+    // Offline dry-run without --diff avoids touching credentials/network.
+    const offlineArgs = (previewArgs ?? []).filter((a) => a !== '--diff')
+    const res = await execCliCommand(process.execPath, offlineArgs, process.cwd(), 10_000)
+    expect(res.ok).toBe(true)
+    const summary = formatPreviewSummary(inv, res)
+    expect(summary).toContain('Action: update')
+    expect(summary).toContain('Target: Task/123')
+    expect(summary).toContain('sg_status_list [set]')
   })
 })
 
