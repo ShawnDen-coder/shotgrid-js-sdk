@@ -1,3 +1,9 @@
+import { executeSlashCliCommand } from './commands.ts'
+import {
+  resolveConfig,
+  type ShotGridExtensionConfig,
+  type ShotGridExtensionConfigOverrides,
+} from './config.ts'
 import { loadCliContract } from './contract.ts'
 import { GuardErrors } from './errors.ts'
 import { extractShotGridInvocations } from './invocation.ts'
@@ -5,6 +11,19 @@ import { evaluateToolCall } from './policy.ts'
 import { formatPreviewSummary, runPreview } from './preview.ts'
 import type { GuardState, PiExtensionAPI, PiExtensionContext } from './types.ts'
 
+export {
+  buildSlashCliArgs,
+  executeSlashCliCommand,
+} from './commands.ts'
+export {
+  DEFAULT_CONFIG,
+  type GuardCliConfig,
+  type GuardPolicyConfig,
+  resolveConfig,
+  type ShotGridExtensionConfig,
+  type ShotGridExtensionConfigOverrides,
+  type ShotGridSlashCommandSpec,
+} from './config.ts'
 export type {
   CliContract,
   GuardDecision,
@@ -97,13 +116,31 @@ function handleProjectCommand(args: string, ctx: PiExtensionContext, state: Guar
   updateStatus(ctx, state)
 }
 
-export default function shotgridGuardExtension(pi: PiExtensionAPI): void {
+export default function shotgridGuardExtension(
+  pi: PiExtensionAPI,
+  configOverrides: ShotGridExtensionConfigOverrides = {},
+): void {
+  let config: ShotGridExtensionConfig = resolveConfig(configOverrides)
   const state: GuardState = {
-    readOnly: true,
-    projectId: undefined,
+    readOnly: config.policy.defaultReadOnly,
+    projectId: config.policy.defaultProjectId,
   }
 
-  pi.on('session_start', (_event, ctx) => updateStatus(ctx, state))
+  const refreshConfigFromCwd = (cwd: string) => {
+    const resolved = resolveConfig(configOverrides, { cwd })
+    const initializedProject = state.projectId === config.policy.defaultProjectId
+    config = resolved
+    if (initializedProject && state.projectId === undefined) {
+      state.projectId = config.policy.defaultProjectId
+    }
+  }
+
+  pi.on('session_start', (_event, ctx) => {
+    refreshConfigFromCwd(ctx.cwd)
+    state.readOnly = config.policy.defaultReadOnly
+    state.projectId = config.policy.defaultProjectId
+    updateStatus(ctx, state)
+  })
 
   pi.on('before_agent_start', (event) => {
     const modeRule = state.readOnly
@@ -112,15 +149,19 @@ export default function shotgridGuardExtension(pi: PiExtensionAPI): void {
     const projectRule = state.projectId
       ? `-p ${state.projectId}`
       : 'none (specify -p <id> when scoping queries)'
+    const commandList = config.slashCommands.map((cmd) => `/${cmd.name}`).join(', ')
 
     return {
       systemPrompt: [
         event.systemPrompt,
         '',
-        'ShotGrid Guard Policy:',
+        'ShotGrid CLI & Guard Policy:',
+        `- CLI executable: ${config.cli.executable}`,
         `- Mode: ${modeRule}`,
         `- Default project context: ${projectRule}`,
+        `- Quick commands available to the user: ${commandList}`,
         '- Always pass --json to shotgrid commands.',
+        '- Prefer `entities` and `explain` before constructing filters or writes.',
         '- Never retry exit code 7 (WRITE_OUTCOME_UNKNOWN); run the read-only recovery command instead.',
       ].join('\n'),
     }
@@ -131,16 +172,26 @@ export default function shotgridGuardExtension(pi: PiExtensionAPI): void {
     const command = event.input.command
     if (typeof command !== 'string' || command.length === 0) return undefined
 
-    const initialCalls = extractShotGridInvocations(command)
+    const initialCalls = extractShotGridInvocations(command, undefined, config.policy)
     const contract =
       initialCalls.length > 0
-        ? await loadCliContract(initialCalls[0].executable, initialCalls[0].prefixArgs, ctx.cwd)
+        ? await loadCliContract(
+            initialCalls[0].executable,
+            initialCalls[0].prefixArgs,
+            ctx.cwd,
+            undefined,
+            {
+              discoveryTimeoutMs: config.cli.discoveryTimeoutMs,
+              inspectConcurrency: config.cli.inspectConcurrency,
+            },
+          )
         : undefined
-    // Re-parse only when a dynamic contract with real option specs was loaded.
     const parsedCalls =
-      contract?.source === 'dynamic' ? extractShotGridInvocations(command, contract) : initialCalls
+      contract?.source === 'dynamic'
+        ? extractShotGridInvocations(command, contract, config.policy)
+        : initialCalls
 
-    const decision = evaluateToolCall(command, state, contract, parsedCalls)
+    const decision = evaluateToolCall(command, state, contract, parsedCalls, config.policy)
     if (decision.action === 'allow') return undefined
     if (decision.action === 'block') return { block: true, reason: decision.reason }
 
@@ -148,7 +199,13 @@ export default function shotgridGuardExtension(pi: PiExtensionAPI): void {
 
     const previews: string[] = []
     for (const inv of decision.invocations) {
-      const result = await runPreview(inv, ctx.cwd, contract)
+      const result = await runPreview(
+        inv,
+        ctx.cwd,
+        contract,
+        config.policy,
+        config.cli.commandTimeoutMs,
+      )
       previews.push(formatPreviewSummary(inv, result))
     }
 
@@ -159,23 +216,30 @@ export default function shotgridGuardExtension(pi: PiExtensionAPI): void {
     return confirmed ? undefined : GuardErrors.userRejected().toBlockResult()
   })
 
+  // Register guard state commands.
   pi.registerCommand('sg-ro', {
     description: 'Toggle ShotGrid guard read-only mode: /sg-ro [on|off|status]',
     handler: (args, ctx) => handleReadOnlyCommand(args, ctx, state),
   })
-
   pi.registerCommand('sg-project', {
     description: 'Set or clear default ShotGrid project id: /sg-project <id|clear>',
     handler: (args, ctx) => handleProjectCommand(args, ctx, state),
   })
-
   pi.registerCommand('sg-status', {
-    description: 'Show ShotGrid guard mode and project context',
+    description: 'Show ShotGrid CLI executable, guard mode, and project context',
     handler: (_args, ctx) => {
       ctx.ui.notify(
-        `ShotGrid guard: ${state.readOnly ? 'READ-ONLY' : 'WRITE-APPROVAL'}, project: ${state.projectId ?? 'none'}.`,
+        `ShotGrid CLI: ${config.cli.executable}, mode: ${state.readOnly ? 'READ-ONLY' : 'WRITE-APPROVAL'}, project: ${state.projectId ?? 'none'}.`,
         'info',
       )
     },
   })
+
+  // Register declarative read-only ShotGrid CLI shortcut commands.
+  for (const spec of config.slashCommands) {
+    pi.registerCommand(spec.name, {
+      description: spec.description,
+      handler: (args, ctx) => executeSlashCliCommand(spec, args, ctx, state, config),
+    })
+  }
 }

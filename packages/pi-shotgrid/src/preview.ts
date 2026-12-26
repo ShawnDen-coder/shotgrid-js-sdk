@@ -1,3 +1,4 @@
+import { DEFAULT_CONFIG, type GuardPolicyConfig } from './config.ts'
 import { execCliCommand, FALLBACK_CONTRACT } from './contract.ts'
 import { isKnownBoolCluster } from './invocation.ts'
 import { stripControlChars } from './shell.ts'
@@ -9,17 +10,6 @@ import type {
 } from './types.ts'
 
 const SUBSTITUTION_RE = /\$\(|`/
-const STRIPPED_PREVIEW_FLAGS = new Set([
-  '-y',
-  '--yes',
-  '-q',
-  '--quiet',
-  '-n',
-  '--dry-run',
-  '--diff',
-  '--json',
-  '--validate',
-])
 
 /**
  * Builds an argv array to preview a mutating ShotGrid command safely using
@@ -30,6 +20,7 @@ const STRIPPED_PREVIEW_FLAGS = new Set([
 export function buildPreviewArgs(
   inv: ShotGridInvocation,
   contract: CliContract = FALLBACK_CONTRACT,
+  policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
 ): string[] | null {
   if (
     inv.flags.inputUsesStdin ||
@@ -39,6 +30,7 @@ export function buildPreviewArgs(
     return null
   }
 
+  const strippedFlags = new Set(policy.previewStripFlags)
   const out: string[] = [...inv.prefixArgs]
   let stopFlags = false
 
@@ -54,7 +46,7 @@ export function buildPreviewArgs(
       out.push(arg)
       continue
     }
-    if (STRIPPED_PREVIEW_FLAGS.has(arg)) continue
+    if (strippedFlags.has(arg)) continue
     if (arg === '-o' || arg === '--output') {
       i += 1
       continue
@@ -67,7 +59,7 @@ export function buildPreviewArgs(
       continue
     }
 
-    if (isKnownBoolCluster(arg)) {
+    if (isKnownBoolCluster(arg, policy.knownBoolClusterChars)) {
       const stripped = arg.slice(1).replaceAll('y', '').replaceAll('n', '').replaceAll('q', '')
       if (stripped.length > 0) out.push(`-${stripped}`)
       continue
@@ -86,10 +78,12 @@ export async function runPreview(
   inv: ShotGridInvocation,
   cwd: string,
   contract: CliContract = FALLBACK_CONTRACT,
+  policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
+  timeoutMs = DEFAULT_CONFIG.cli.commandTimeoutMs,
 ): Promise<PreviewExecutionResult | null> {
-  const args = buildPreviewArgs(inv, contract)
+  const args = buildPreviewArgs(inv, contract, policy)
   if (!args) return null
-  return execCliCommand(inv.executable, args, cwd, 30_000)
+  return execCliCommand(inv.executable, args, cwd, timeoutMs)
 }
 
 function formatDiffValue(value: unknown): string {

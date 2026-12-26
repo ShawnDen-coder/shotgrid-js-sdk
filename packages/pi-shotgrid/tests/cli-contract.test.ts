@@ -212,4 +212,30 @@ describe('shotgrid-cli contract gate', () => {
     expect(confirmMock.mock.calls[1][1]).toContain('Action: delete')
     expect(confirmMock.mock.calls[1][1]).toContain('Target: Task/99')
   })
+
+  it('executes configured /sg-find shortcut command directly against real CLI', async () => {
+    const commands = new Map<string, (args: string, ctx: PiExtensionContext) => unknown>()
+    const notifyMock = vi.fn()
+    const api: PiExtensionAPI = {
+      on() {},
+      registerCommand(name, options) {
+        commands.set(name, options.handler)
+      },
+    }
+    const ctx: PiExtensionContext = {
+      hasUI: true,
+      cwd: process.cwd(),
+      ui: {
+        confirm: vi.fn(async () => false),
+        notify: notifyMock,
+        setStatus: vi.fn(),
+      },
+    }
+
+    shotgridGuardExtension(api, {
+      cli: { executable: process.execPath, prefixArgs: [cliEntry] },
+    })
+    await commands.get('sg-find')?.('Task --validate --json', ctx)
+    expect(notifyMock).toHaveBeenCalledWith(expect.stringContaining('"valid":true'), 'info')
+  })
 })

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { buildSlashCliArgs } from '../src/commands.ts'
+import { DEFAULT_CONFIG, resolveConfig } from '../src/config.ts'
 import {
   clearContractCache,
   extractFlagSpec,
@@ -496,5 +498,76 @@ describe('shotgridGuardExtension', () => {
     })
     expect(result?.block).toBe(true)
     expect(result?.reason).toContain('[NON_INTERACTIVE_BLOCKED]')
+  })
+
+  it('registers declarative read-only CLI shortcut commands and injects prompt guidance', () => {
+    const h = createMockHarness(true)
+    for (const spec of DEFAULT_CONFIG.slashCommands) {
+      expect(h.commands.has(spec.name)).toBe(true)
+    }
+    const prompt = h.beforeAgentStart('BASE') as { systemPrompt: string }
+    expect(prompt.systemPrompt).toContain('/sg-find')
+    expect(prompt.systemPrompt).toContain('/sg-explain')
+  })
+})
+
+describe('configuration and declarative slash commands', () => {
+  it('applies env overrides and fails closed on invalid read-only values', () => {
+    const cfg = resolveConfig(
+      {},
+      {
+        env: {
+          SHOTGRID_CLI_BIN: 'custom-sg',
+          SHOTGRID_GUARD_READ_ONLY: 'maybe',
+          SHOTGRID_DEFAULT_PROJECT: '91',
+        },
+      },
+    )
+    expect(cfg.cli.executable).toBe('custom-sg')
+    expect(cfg.policy.defaultReadOnly).toBe(true)
+    expect(cfg.policy.defaultProjectId).toBe(91)
+  })
+
+  it('protects extra configured verbs via policy.extraProtectedVerbs', () => {
+    const cfg = resolveConfig({ policy: { extraProtectedVerbs: ['find'] } })
+    const decision = evaluateToolCall(
+      'shotgrid find Task --json',
+      { readOnly: true },
+      undefined,
+      undefined,
+      cfg.policy,
+    )
+    expect(decision.action === 'block' && decision.code).toBe('READ_ONLY_BLOCKED')
+  })
+
+  it('builds project-scoped and bounded slash command args', () => {
+    const findSpec = DEFAULT_CONFIG.slashCommands.find((c) => c.name === 'sg-find')
+    expect(findSpec).toBeDefined()
+    if (!findSpec) return
+
+    const built = buildSlashCliArgs(
+      findSpec,
+      'Task -w sg_status_list=ip',
+      { readOnly: true, projectId: 91 },
+      DEFAULT_CONFIG,
+    )
+    expect(built).toEqual({
+      ok: true,
+      args: ['find', 'Task', '-w', 'sg_status_list=ip', '-p', '91', '--limit', '10'],
+    })
+
+    const explicit = buildSlashCliArgs(
+      findSpec,
+      'Task -p 42 --limit 5',
+      { readOnly: true, projectId: 91 },
+      DEFAULT_CONFIG,
+    )
+    expect(explicit).toEqual({
+      ok: true,
+      args: ['find', 'Task', '-p', '42', '--limit', '5'],
+    })
+
+    const missing = buildSlashCliArgs(findSpec, '', { readOnly: true }, DEFAULT_CONFIG)
+    expect(missing.ok).toBe(false)
   })
 })

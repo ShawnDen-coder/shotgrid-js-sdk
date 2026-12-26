@@ -1,3 +1,4 @@
+import { DEFAULT_CONFIG, type GuardPolicyConfig } from './config.ts'
 import { FALLBACK_CONTRACT } from './contract.ts'
 import { type GuardError, GuardErrors } from './errors.ts'
 import { ENV_ASSIGNMENT_RE, extractShotGridInvocations } from './invocation.ts'
@@ -8,36 +9,6 @@ const PWSH_ENV_ASSIGNMENT_RE = /^\$env:([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/i
 const SHOTGRID_MENTION_RE =
   /\bshotgrid(?:\.exe|\.cmd)?\b|packages[\\/]+cli[\\/]+dist[\\/]+main\.js/i
 
-const ALWAYS_OPAQUE_COMMANDS = new Set([
-  'eval',
-  'iex',
-  'invoke-expression',
-  'xargs',
-  'start-process',
-  'invoke-command',
-  'icm',
-])
-
-const SHELL_FLAG_WRAPPERS = new Map<string, Set<string>>([
-  ['bash', new Set(['-c'])],
-  ['sh', new Set(['-c'])],
-  ['zsh', new Set(['-c'])],
-  ['dash', new Set(['-c'])],
-  ['cmd', new Set(['/c'])],
-  ['cmd.exe', new Set(['/c'])],
-  ['pwsh', new Set(['-c', '-command', '-encodedcommand', '-enc'])],
-  ['pwsh.exe', new Set(['-c', '-command', '-encodedcommand', '-enc'])],
-  ['powershell', new Set(['-c', '-command', '-encodedcommand', '-enc'])],
-  ['powershell.exe', new Set(['-c', '-command', '-encodedcommand', '-enc'])],
-  ['node', new Set(['-e', '--eval', '-p', '--print'])],
-  ['node.exe', new Set(['-e', '--eval', '-p', '--print'])],
-  ['python', new Set(['-c'])],
-  ['python3', new Set(['-c'])],
-  ['python.exe', new Set(['-c'])],
-  ['perl', new Set(['-e'])],
-  ['ruby', new Set(['-e'])],
-])
-
 function toBlockDecision(err: GuardError): GuardDecision {
   return { action: 'block', code: err.code, reason: err.toBlockResult().reason, hint: err.hint }
 }
@@ -47,9 +18,14 @@ function isReadOnlyTruthy(rawValue: string): boolean {
   return value === '1' || value === 'true'
 }
 
-function isProtectedEffect(effect: ShotGridInvocation['effect']): boolean {
-  // Fail-closed: unknown commands require read-only blocking or live confirmation.
-  return effect === 'write' || effect === 'destructive' || effect === 'unknown'
+function isProtectedCall(inv: ShotGridInvocation, extraProtected: ReadonlySet<string>): boolean {
+  // Fail-closed: unknown or extra configured verbs require read-only blocking or confirmation.
+  return (
+    inv.effect === 'write' ||
+    inv.effect === 'destructive' ||
+    inv.effect === 'unknown' ||
+    extraProtected.has(inv.verb)
+  )
 }
 
 function commandBasename(token: string): string {
@@ -71,7 +47,7 @@ function skipLeadingEnv(tokens: string[]): string[] {
   return tokens.slice(i)
 }
 
-function isOpaqueWrapperSegment(tokens: string[]): boolean {
+function isOpaqueWrapperSegment(tokens: string[], policy: GuardPolicyConfig): boolean {
   const cmdTokens = skipLeadingEnv(tokens)
   if (cmdTokens.length < 2) return false
 
@@ -79,11 +55,14 @@ function isOpaqueWrapperSegment(tokens: string[]): boolean {
   const rest = cmdTokens.slice(1)
   if (!rest.some((token) => SHOTGRID_MENTION_RE.test(token))) return false
 
-  if (ALWAYS_OPAQUE_COMMANDS.has(head)) return true
+  if (policy.alwaysOpaqueCommands.includes(head)) return true
 
-  const flags = SHELL_FLAG_WRAPPERS.get(head)
-  if (!flags) return false
-  return rest.some((token) => flags.has(token.toLowerCase()))
+  const wrapperFlags = Object.hasOwn(policy.shellFlagWrappers, head)
+    ? policy.shellFlagWrappers[head]
+    : undefined
+  if (!wrapperFlags) return false
+  const flagSet = new Set(wrapperFlags.map((flag) => flag.toLowerCase()))
+  return rest.some((token) => flagSet.has(token.toLowerCase()))
 }
 
 /**
@@ -91,8 +70,11 @@ function isOpaqueWrapperSegment(tokens: string[]): boolean {
  * referencing ShotGrid. Inspecting per-segment avoids false positives on
  * harmless messages like `echo "eval shotgrid"` or `git commit -m "..."`.
  */
-export function hasOpaqueShotGridWrapper(command: string): boolean {
-  return tokenizeShellCommand(command).some(isOpaqueWrapperSegment)
+export function hasOpaqueShotGridWrapper(
+  command: string,
+  policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
+): boolean {
+  return tokenizeShellCommand(command).some((tokens) => isOpaqueWrapperSegment(tokens, policy))
 }
 
 export function detectReadOnlyDisableEnv(command: string): boolean {
@@ -117,21 +99,28 @@ function isPreviewOnly(inv: ShotGridInvocation): boolean {
 }
 
 /**
- * Evaluates a bash command string against the current guard state and CLI contract.
+ * Evaluates a bash command string against the current guard state,
+ * dynamic CLI contract, and configurable policy.
  */
 export function evaluateToolCall(
   command: string,
   state: GuardState,
   contract: CliContract = FALLBACK_CONTRACT,
   preParsed?: ShotGridInvocation[],
+  policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
 ): GuardDecision {
-  if (hasOpaqueShotGridWrapper(command)) return toBlockDecision(GuardErrors.opaqueShellWrapper())
+  if (hasOpaqueShotGridWrapper(command, policy)) {
+    return toBlockDecision(GuardErrors.opaqueShellWrapper())
+  }
   if (state.readOnly && detectReadOnlyDisableEnv(command)) {
     return toBlockDecision(GuardErrors.readOnlyOverride())
   }
 
-  const calls = preParsed ?? extractShotGridInvocations(command, contract)
-  const protectedCalls = calls.filter((inv) => isProtectedEffect(inv.effect) && !isPreviewOnly(inv))
+  const extraProtected = new Set(policy.extraProtectedVerbs)
+  const calls = preParsed ?? extractShotGridInvocations(command, contract, policy)
+  const protectedCalls = calls.filter(
+    (inv) => isProtectedCall(inv, extraProtected) && !isPreviewOnly(inv),
+  )
   if (protectedCalls.length === 0) return { action: 'allow' }
 
   if (state.readOnly) {

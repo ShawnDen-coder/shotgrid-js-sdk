@@ -234,13 +234,14 @@ async function fetchAllCatalogRows(
   prefixArgs: string[],
   cwd: string,
   run: typeof execCliCommand,
+  timeoutMs = 5_000,
 ): Promise<CatalogRow[] | null> {
   const rows: CatalogRow[] = []
   let offset = 0
 
   for (let page = 0; page < 20; page += 1) {
     const args = [...prefixArgs, 'commands', '--json', '--limit', '100', '--offset', String(offset)]
-    const result = await run(executable, args, cwd, 5_000)
+    const result = await run(executable, args, cwd, timeoutMs)
     if (!result.ok) return null
 
     let parsed: CatalogEnvelope
@@ -270,13 +271,16 @@ export function loadCliContract(
   prefixArgs: string[],
   cwd: string,
   run: typeof execCliCommand = execCliCommand,
+  options: { discoveryTimeoutMs?: number; inspectConcurrency?: number } = {},
 ): Promise<CliContract> {
+  const discoveryTimeoutMs = options.discoveryTimeoutMs ?? 5_000
+  const inspectConcurrency = options.inspectConcurrency ?? 4
   const cacheKey = `${executable}::${prefixArgs.join(' ')}`
   const existing = contractCache.get(cacheKey)
   if (existing) return existing
 
   const promise = (async (): Promise<CliContract> => {
-    const rows = await fetchAllCatalogRows(executable, prefixArgs, cwd, run)
+    const rows = await fetchAllCatalogRows(executable, prefixArgs, cwd, run, discoveryTimeoutMs)
     if (!rows) {
       contractCache.delete(cacheKey)
       return FALLBACK_CONTRACT
@@ -289,12 +293,16 @@ export function loadCliContract(
 
     // Bound concurrent subprocesses to avoid Windows spawn spikes.
     const validInspects: string[] = []
-    const concurrency = 4
-    for (let i = 0; i < names.length; i += concurrency) {
-      const batch = names.slice(i, i + concurrency)
+    for (let i = 0; i < names.length; i += inspectConcurrency) {
+      const batch = names.slice(i, i + inspectConcurrency)
       const results = await Promise.all(
         batch.map((name) =>
-          run(executable, [...prefixArgs, 'inspect', ...name.split(/\s+/), '--json'], cwd, 5_000),
+          run(
+            executable,
+            [...prefixArgs, 'inspect', ...name.split(/\s+/), '--json'],
+            cwd,
+            discoveryTimeoutMs,
+          ),
         ),
       )
       for (const res of results) {
