@@ -20,7 +20,8 @@ pi -e ./packages/pi-shotgrid/extensions/index.ts
 
 Registers a structured `shotgrid` tool via `pi.registerTool(...)` so the model invokes ShotGrid directly without fragile shell escaping:
 
-- Accepts `{ command, target?, args?, input?, dryRun?, diff? }`
+- Accepts `{ command, target?, args?, input?, dryRun?, diff?, format? }`
+- Renders **Markdown tables** by default (`format: "auto"` / `"table"`), **Mermaid relationship flowcharts** on demand (`format: "graph"`), or raw JSON (`format: "json"`), while preserving parsed JSON in `details.data`
 - Passes structured `input` JSON through a temporary UTF-8 file (`-f`), avoiding PowerShell/Bash quoting issues
 - Automatically injects default `-p <projectId>` and bounded `--limit` on reads
 - Enforces `SG:RO` read-only default and `SG:RW` live diff preview + `ctx.ui.confirm(...)` approval before writes
@@ -31,7 +32,7 @@ Registers a structured `shotgrid` tool via `pi.registerTool(...)` so the model i
 All commands are declaratively configured in `extensions/config.ts`:
 
 - **Discovery & Auth**: `/sg-auth`, `/sg-commands`, `/sg-inspect <command>`
-- **Schema & Read**: `/sg-entities [--search <text>]`, `/sg-explain <Entity>[.<field>]`, `/sg-get <Entity/ID>`, `/sg-find <Entity> [-w ...]`, `/sg-summarize <Entity> --agg <field:type>`
+- **Schema & Read**: `/sg-entities [--search <text>]`, `/sg-explain <Entity>[.<field>]`, `/sg-get <Entity/ID>`, `/sg-graph <Entity/ID>`, `/sg-find <Entity> [-w ...]`, `/sg-summarize <Entity> --agg <field:type>`
 - **Safe Writes (`SG:RW` + preview & confirm)**: `/sg-create`, `/sg-update`, `/sg-delete`, `/sg-revive`
 - **Context & Mode**: `/sg-ro [on|off|status]`, `/sg-project <id|clear>`, `/sg-status`
 

@@ -20,7 +20,8 @@ pi -e ./packages/pi-shotgrid/extensions/index.ts
 
 通过 `pi.registerTool(...)` 注册结构化 `shotgrid` 工具，避免模型在终端里拼接易出错的转义字符串：
 
-- 接受 `{ command, target?, args?, input?, dryRun?, diff? }`
+- 接受 `{ command, target?, args?, input?, dryRun?, diff?, format? }`
+- 默认渲染 **Markdown 表格**（`format: "auto"` / `"table"`），按需生成 **Mermaid 实体关系流程图**（`format: "graph"`），或返回原始 JSON（`format: "json"`），同时在 `details.data` 保留结构化数据
 - 结构化 `input` JSON 通过临时 UTF-8 文件（`-f`）传入，彻底避开 PowerShell/Bash 引号问题
 - 自动注入默认 `-p <projectId>` 与有界 `--limit`
 - 默认 `SG:RO` 只读保护，切到 `SG:RW` 后写入前自动执行 Diff 预演并请求 `ctx.ui.confirm(...)` 审批
@@ -31,7 +32,7 @@ pi -e ./packages/pi-shotgrid/extensions/index.ts
 全部命令在 `extensions/config.ts` 中声明式配置：
 
 - **自省与认证**：`/sg-auth`、`/sg-commands`、`/sg-inspect <command>`
-- **Schema 与读取**：`/sg-entities [--search <text>]`、`/sg-explain <Entity>[.<field>]`、`/sg-get <Entity/ID>`、`/sg-find <Entity> [-w ...]`、`/sg-summarize <Entity> --agg <field:type>`
+- **Schema 与读取**：`/sg-entities [--search <text>]`、`/sg-explain <Entity>[.<field>]`、`/sg-get <Entity/ID>`、`/sg-graph <Entity/ID>`、`/sg-find <Entity> [-w ...]`、`/sg-summarize <Entity> --agg <field:type>`
 - **安全写入（`SG:RW` + 预演审批）**：`/sg-create`、`/sg-update`、`/sg-delete`、`/sg-revive`
 - **上下文与模式**：`/sg-ro [on|off|status]`、`/sg-project <id|clear>`、`/sg-status`
 

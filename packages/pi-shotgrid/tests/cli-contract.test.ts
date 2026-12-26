@@ -237,7 +237,7 @@ describe('shotgrid-cli contract gate', () => {
       cli: { executable: process.execPath, prefixArgs: [cliEntry] },
     })
     await commands.get('sg-find')?.('Task --validate --json', ctx)
-    expect(notifyMock).toHaveBeenCalledWith(expect.stringContaining('"valid":true'), 'info')
+    expect(notifyMock).toHaveBeenCalledWith(expect.stringContaining('| valid | true |'), 'info')
   })
 
   it('executes structured shotgrid tool and mutating /sg-create slash command against real CLI', async () => {
@@ -283,7 +283,8 @@ describe('shotgrid-cli contract gate', () => {
       ctx,
     )
     expect(findRes.details?.ok).toBe(true)
-    expect(findRes.content[0].text).toContain('"valid":true')
+    expect(findRes.details?.data).toMatchObject({ valid: true })
+    expect(findRes.content[0].text).toContain('| valid | true |')
 
     // Structured write is blocked in RO mode.
     const blocked = await tool.execute(

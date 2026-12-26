@@ -11,6 +11,12 @@ import { GuardError, GuardErrors } from '../extensions/errors.ts'
 import shotgridGuardExtension from '../extensions/index.ts'
 import { extractShotGridInvocations } from '../extensions/invocation.ts'
 import { evaluateToolCall } from '../extensions/policy.ts'
+import {
+  presentCliOutput,
+  renderRecordCard,
+  renderRecordsTable,
+  renderRelationGraph,
+} from '../extensions/present.ts'
 import { buildPreviewArgs, formatPreviewSummary } from '../extensions/preview.ts'
 import { tokenizeShellCommand } from '../extensions/shell.ts'
 import type {
@@ -578,7 +584,7 @@ describe('configuration and declarative slash commands', () => {
     )
     expect(built).toEqual({
       ok: true,
-      args: ['find', 'Task', '-w', 'sg_status_list=ip', '-p', '91', '--limit', '10'],
+      args: ['find', 'Task', '-w', 'sg_status_list=ip', '-p', '91', '--limit', '10', '--json'],
     })
 
     const explicit = buildSlashCliArgs(
@@ -589,10 +595,89 @@ describe('configuration and declarative slash commands', () => {
     )
     expect(explicit).toEqual({
       ok: true,
-      args: ['find', 'Task', '-p', '42', '--limit', '5'],
+      args: ['find', 'Task', '-p', '42', '--limit', '5', '--json'],
     })
 
     const missing = buildSlashCliArgs(findSpec, '', { readOnly: true }, DEFAULT_CONFIG)
     expect(missing.ok).toBe(false)
+  })
+})
+
+describe('ShotGrid data presentation (tables and Mermaid flowcharts)', () => {
+  it('renders record arrays as Markdown tables with safe escaping and pagination notice', () => {
+    const table = renderRecordsTable(
+      [
+        {
+          id: 123,
+          type: 'Task',
+          content: 'Walk | blocking\u001b[31m',
+          sg_status_list: 'ip',
+          task_assignees: [{ type: 'HumanUser', id: 101, name: 'Alice' }],
+        },
+      ],
+      { hasMore: null },
+    )
+    expect(table).toContain('| id | type | content | sg_status_list | task_assignees |')
+    expect(table).toContain('Walk \\| blocking[31m')
+    expect(table).toContain('HumanUser/101 (Alice)')
+    expect(table).toContain('additional records may exist')
+    expect(table).not.toContain('\u001b')
+  })
+
+  it('renders single records as key-value Markdown cards', () => {
+    const card = renderRecordCard({
+      type: 'Task',
+      id: 123,
+      entity: { type: 'Shot', id: 402, name: 'SH010' },
+      due_date: null,
+    })
+    expect(card).toContain('| field | value |')
+    expect(card).toContain('| entity | Shot/402 (SH010) |')
+    expect(card).toContain('| due_date | - |')
+  })
+
+  it('renders Mermaid flowchart for entity relationships and returns null without links', () => {
+    const graph = renderRelationGraph([
+      {
+        type: 'Task',
+        id: 123,
+        content: 'Walk',
+        entity: { type: 'Shot', id: 402, name: 'SH010' },
+        task_assignees: [{ type: 'HumanUser', id: 101, name: 'Alice' }],
+      },
+    ])
+    expect(graph).toContain('```mermaid')
+    expect(graph).toContain('flowchart LR')
+    expect(graph).toContain('Task_123["Task/123"]')
+    expect(graph).toContain('Shot_402["Shot/402 (SH010)"]')
+    expect(graph).toContain('Task_123 -->|"entity"| Shot_402')
+    expect(graph).toContain('Task_123 -->|"task_assignees"| HumanUser_101')
+
+    expect(renderRelationGraph({ type: 'Task', id: 1, content: 'No links' })).toBeNull()
+  })
+
+  it('supports auto table, graph and raw json modes in presentCliOutput', () => {
+    const raw = JSON.stringify({
+      ok: true,
+      data: {
+        type: 'Task',
+        id: 123,
+        entity: { type: 'Shot', id: 402, name: 'SH010' },
+      },
+    })
+    const auto = presentCliOutput(raw, { format: 'auto' })
+    expect(auto.text).toContain('| field | value |')
+    expect(auto.data).toEqual({
+      type: 'Task',
+      id: 123,
+      entity: { type: 'Shot', id: 402, name: 'SH010' },
+    })
+
+    const withGraph = presentCliOutput(raw, { format: 'graph' })
+    expect(withGraph.text).toContain('| field | value |')
+    expect(withGraph.text).toContain('```mermaid')
+
+    const jsonOnly = presentCliOutput(raw, { format: 'json' })
+    expect(jsonOnly.text).toBe(raw)
   })
 })
