@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import test from 'node:test'
 import axios, { AxiosError } from 'axios'
+import { onTestFinished, test } from 'vitest'
 import { ShotGridClient, ShotGridClientError } from '../src'
 import { toRestFilters } from '../src/entities/filters'
 import { mutationData } from '../src/entities/mutations'
@@ -49,7 +49,7 @@ test('projected schema and JSON:API relationships round-trip every offline entit
 
 test('a real HTTP write deadline leaves the outcome unknown without sending a second request', {
   timeout: 5000,
-}, async (t) => {
+}, async () => {
   let writes = 0
   const server = createServer((req) => {
     req.resume()
@@ -57,7 +57,7 @@ test('a real HTTP write deadline leaves the outcome unknown without sending a se
     // Leave the response open until the SDK closes the socket.
   })
   server.listen(0, '127.0.0.1')
-  t.after(() => {
+  onTestFinished(() => {
     server.close()
     server.closeAllConnections()
   })

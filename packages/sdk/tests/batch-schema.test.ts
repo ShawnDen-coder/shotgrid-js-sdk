@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'vitest'
 import { fixture, record } from './helpers'
 
 test('Python batch keys map to one atomic REST batch and ordered flat results', async () => {

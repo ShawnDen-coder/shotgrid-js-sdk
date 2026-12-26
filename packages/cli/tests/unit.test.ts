@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
 import type { FieldSchemaInfo } from 'shotgrid-js-sdk'
+import { onTestFinished, test } from 'vitest'
 import { classifyWriteOutcome } from '../dist/client.js'
 import { coerceScalarOrLink } from '../dist/coercion.js'
 import { CliErrors, EXIT_CODES, guardPreWrite } from '../dist/errors.js'
@@ -267,9 +267,9 @@ test('every allowed page size uses exact safe-offset checks and stable defaults'
   }
 })
 
-test('UTF-8 input enforces inclusive byte, depth and value budgets, with per-object key scopes', async (t) => {
+test('UTF-8 input enforces inclusive byte, depth and value budgets, with per-object key scopes', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'sg-input-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   const path = join(dir, 'input')
   const read = (text: string) => {
     writeFileSync(path, text)

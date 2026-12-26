@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
 import axios from 'axios'
+import { test } from 'vitest'
 import { AuthService, ShotGridClient } from '../src'
 import { fixture, httpError, record, response } from './helpers'
 

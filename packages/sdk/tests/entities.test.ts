@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'vitest'
 import { fixture, httpError, record } from './helpers'
 
 test('find sends Python defaults and flattens attributes/relations with numeric IDs', async () => {
