@@ -1,7 +1,7 @@
 {
   "name": "pi-shotgrid-guard",
   "version": "0.0.0",
-  "description": "Pi coding agent extension that enforces read-only defaults and diff-backed approval for shotgrid-cli.",
+  "description": "Pi coding agent package for using and safely guarding shotgrid-cli (declarative slash commands, configurable policy, read-only default and diff-backed approval).",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

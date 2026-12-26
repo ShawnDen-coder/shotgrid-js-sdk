@@ -1,14 +1,9 @@
+import { DEFAULT_CONFIG, type GuardPolicyConfig } from './config.ts'
 import { FALLBACK_CONTRACT } from './contract.ts'
 import { extractCommandSubstitutions, tokenizeShellCommand, unquote } from './shell.ts'
 import type { CliContract, ShotGridFlags, ShotGridInvocation } from './types.ts'
 
 export const ENV_ASSIGNMENT_RE = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/
-
-const LEGACY_SCHEMA_VERBS = new Map<string, string>([
-  ['entities', 'entities'],
-  ['fields', 'explain'],
-  ['field', 'explain'],
-])
 
 const BOOLEAN_FLAGS = new Map<string, keyof ShotGridFlags>([
   ['--validate', 'validate'],
@@ -21,16 +16,17 @@ const BOOLEAN_FLAGS = new Map<string, keyof ShotGridFlags>([
   ['--json', 'json'],
 ])
 
-const SHORT_VALUE_FLAGS = new Set(['-o', '-f', '-p', '-w'])
-const KNOWN_BOOL_CLUSTER_CHARS = new Set(['n', 'y', 'q', 'h', 'V'])
-
 const SHOTGRID_BINS = new Set(['shotgrid', 'shotgrid.exe', 'shotgrid.cmd'])
 const NODE_BINS = new Set(['node', 'node.exe'])
 
-export function isKnownBoolCluster(arg: string): boolean {
+export function isKnownBoolCluster(
+  arg: string,
+  clusterChars: readonly string[] = DEFAULT_CONFIG.policy.knownBoolClusterChars,
+): boolean {
   if (!arg.startsWith('-') || arg.startsWith('--') || arg.length <= 2) return false
+  const allowed = new Set(clusterChars)
   for (const ch of arg.slice(1)) {
-    if (!KNOWN_BOOL_CLUSTER_CHARS.has(ch)) return false
+    if (!allowed.has(ch)) return false
   }
   return true
 }
@@ -93,14 +89,16 @@ function createEmptyFlags(): ShotGridFlags {
   }
 }
 
-function splitInlineOption(arg: string): { name: string; value?: string } {
+function splitInlineOption(
+  arg: string,
+  shortValueFlags: ReadonlySet<string>,
+): { name: string; value?: string } {
   const eq = arg.indexOf('=')
   if (eq >= 0) return { name: arg.slice(0, eq), value: arg.slice(eq + 1) }
 
-  // Handle attached short value options such as `-ojson`, `-oname`, `-p91`, `-f-`.
   if (!arg.startsWith('--') && arg.length > 2) {
     const prefix = arg.slice(0, 2)
-    if (SHORT_VALUE_FLAGS.has(prefix)) return { name: prefix, value: arg.slice(2) }
+    if (shortValueFlags.has(prefix)) return { name: prefix, value: arg.slice(2) }
   }
   return { name: arg }
 }
@@ -121,6 +119,7 @@ function applyValueOption(name: string, value: string | undefined, flags: ShotGr
 function resolveCommandTarget(
   positionals: string[],
   contract: CliContract,
+  policy: GuardPolicyConfig,
 ): { verb: string; target?: string } {
   const first = positionals[0] ?? ''
   const second = positionals[1]
@@ -131,11 +130,14 @@ function resolveCommandTarget(
   }
 
   const isLegacyEntity = first === 'entity' && Boolean(second)
-  const legacySchemaVerb =
-    first === 'schema' && second ? LEGACY_SCHEMA_VERBS.get(second) : undefined
+  const aliasGroup = Object.hasOwn(policy.legacyAliases, first)
+    ? policy.legacyAliases[first]
+    : undefined
+  const legacyMapped =
+    aliasGroup && second && Object.hasOwn(aliasGroup, second) ? aliasGroup[second] : undefined
 
-  const verb = isLegacyEntity ? second : (legacySchemaVerb ?? first)
-  const targetIndex = isLegacyEntity || legacySchemaVerb ? 2 : 1
+  const verb = isLegacyEntity ? second : (legacyMapped ?? first)
+  const targetIndex = isLegacyEntity || legacyMapped ? 2 : 1
   const rawTarget = positionals[targetIndex]
   if (!rawTarget) return { verb }
 
@@ -147,12 +149,14 @@ function resolveCommandTarget(
 function parseFlagsAndCommand(
   rawArgs: string[],
   contract: CliContract,
+  policy: GuardPolicyConfig,
 ): {
   verb: string
   target?: string
   flags: ShotGridFlags
 } {
   const flags = createEmptyFlags()
+  const shortValueFlags = new Set(policy.shortValueFlags)
   const positionals: string[] = []
   let stopFlags = false
 
@@ -174,7 +178,7 @@ function parseFlagsAndCommand(
       continue
     }
 
-    const { name, value } = splitInlineOption(arg)
+    const { name, value } = splitInlineOption(arg, shortValueFlags)
     if (value !== undefined) {
       applyValueOption(name, value, flags)
       continue
@@ -186,20 +190,20 @@ function parseFlagsAndCommand(
       continue
     }
 
-    // Only expand clusters composed solely of known boolean short flags (e.g. -ny, -yq).
-    if (isKnownBoolCluster(arg)) {
+    if (isKnownBoolCluster(arg, policy.knownBoolClusterChars)) {
       const cluster = arg.slice(1)
       if (cluster.includes('n')) flags.dryRun = true
       if (cluster.includes('y')) flags.yes = true
     }
   }
 
-  return { ...resolveCommandTarget(positionals, contract), flags }
+  return { ...resolveCommandTarget(positionals, contract, policy), flags }
 }
 
 export function parseShotGridInvocation(
   tokens: string[],
   contract: CliContract = FALLBACK_CONTRACT,
+  policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
 ): ShotGridInvocation | null {
   const envOverrides: Record<string, string> = {}
   let index = 0
@@ -221,7 +225,7 @@ export function parseShotGridInvocation(
   if (!start) return null
 
   const rawArgs = commandTokens.slice(start.argStartIndex)
-  const { verb, target, flags } = parseFlagsAndCommand(rawArgs, contract)
+  const { verb, target, flags } = parseFlagsAndCommand(rawArgs, contract, policy)
 
   return {
     executable: start.executable,
@@ -239,6 +243,7 @@ export function parseShotGridInvocation(
 export function extractShotGridInvocations(
   command: string,
   contract: CliContract = FALLBACK_CONTRACT,
+  policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
 ): ShotGridInvocation[] {
   const result: ShotGridInvocation[] = []
   const queue = [command]
@@ -250,7 +255,7 @@ export function extractShotGridInvocations(
     seen.add(current)
 
     for (const tokens of tokenizeShellCommand(current)) {
-      const parsed = parseShotGridInvocation(tokens, contract)
+      const parsed = parseShotGridInvocation(tokens, contract, policy)
       if (parsed) result.push(parsed)
     }
     for (const nested of extractCommandSubstitutions(current)) {
