@@ -54,6 +54,8 @@ export interface ShotGridSlashCommandSpec {
   defaultLimit?: boolean
   /** Require at least one argument from the user. */
   requiresArgs?: boolean
+  /** Require read-only guard override (SG:RW) and live diff confirmation before executing. */
+  mutating?: boolean
   /** Usage hint displayed when required args are missing. */
   usage?: string
 }
@@ -165,12 +167,56 @@ export const DEFAULT_CONFIG: ShotGridExtensionConfig = {
       usage: 'Usage: /sg-find <Entity> [-p <projectId>] [-w <expr>...] [--fields <names>]',
     },
     {
+      name: 'sg-commands',
+      cliPath: ['commands'],
+      description: 'List or search available ShotGrid CLI commands',
+    },
+    {
+      name: 'sg-inspect',
+      cliPath: ['inspect'],
+      description: 'Show JSON Schema contract and examples for a ShotGrid CLI command',
+      requiresArgs: true,
+      usage: 'Usage: /sg-inspect <command>',
+    },
+    {
       name: 'sg-summarize',
       cliPath: ['summarize'],
       description: 'Aggregate ShotGrid records: /sg-summarize <Entity> --agg <field:type>',
       projectScoped: true,
       requiresArgs: true,
       usage: 'Usage: /sg-summarize <Entity> --agg <field:type> [--by <field>]',
+    },
+    {
+      name: 'sg-create',
+      cliPath: ['create'],
+      description: 'Create a ShotGrid record (preview + confirm): /sg-create <Entity> --set k=v',
+      requiresArgs: true,
+      mutating: true,
+      usage: 'Usage: /sg-create <Entity> --set field=value [--set ...]',
+    },
+    {
+      name: 'sg-update',
+      cliPath: ['update'],
+      description: 'Update a ShotGrid record (diff + confirm): /sg-update <Entity/ID> --set k=v',
+      requiresArgs: true,
+      mutating: true,
+      usage: 'Usage: /sg-update <Entity/ID> --set/--add/--remove/--clear ...',
+    },
+    {
+      name: 'sg-delete',
+      cliPath: ['delete'],
+      description: 'Retire a ShotGrid record (confirm): /sg-delete <Entity/ID>',
+      requiresArgs: true,
+      mutating: true,
+      usage: 'Usage: /sg-delete <Entity/ID>',
+    },
+    {
+      name: 'sg-revive',
+      cliPath: ['revive'],
+      description: 'Restore a retired ShotGrid record (diff + confirm): /sg-revive <Entity/ID>',
+      requiresArgs: true,
+      mutating: true,
+      usage: 'Usage: /sg-revive <Entity/ID>',
     },
   ],
 }

@@ -109,6 +109,25 @@ export interface PiBeforeAgentStartEvent {
   systemPrompt: string
 }
 
+export interface PiToolResult {
+  content: Array<{ type: 'text'; text: string }>
+  details?: Record<string, unknown>
+}
+
+export interface PiToolDefinition {
+  name: string
+  label: string
+  description: string
+  parameters: Record<string, unknown>
+  execute(
+    toolCallId: string,
+    params: Record<string, unknown>,
+    signal: AbortSignal | undefined,
+    onUpdate: ((partial: PiToolResult) => void) | undefined,
+    ctx: PiExtensionContext,
+  ): Promise<PiToolResult>
+}
+
 export interface PiExtensionAPI {
   on(
     event: 'session_start',
@@ -135,4 +154,5 @@ export interface PiExtensionAPI {
       handler: (args: string, ctx: PiExtensionContext) => void | Promise<void>
     },
   ): void
+  registerTool?(tool: PiToolDefinition): void
 }

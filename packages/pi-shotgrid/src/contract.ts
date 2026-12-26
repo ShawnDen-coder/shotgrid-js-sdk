@@ -123,6 +123,7 @@ export async function execCliCommand(
   args: string[],
   cwd: string,
   timeout = 30_000,
+  options: { readOnly?: boolean } = {},
 ): Promise<PreviewExecutionResult> {
   const useShell = needsWindowsShell(executable)
   if (useShell && args.some((arg) => WINDOWS_UNSAFE_ARG_RE.test(arg))) {
@@ -142,14 +143,16 @@ export async function execCliCommand(
   const targetExecutable = useShell ? (process.env.COMSPEC ?? 'cmd.exe') : executable
   const targetArgs = useShell ? ['/d', '/s', '/c', cmdLine] : args
 
-  const { FORCE_COLOR: _ignored, ...cleanEnv } = process.env
+  const { FORCE_COLOR: _ignored, SHOTGRID_READ_ONLY: _ro, ...cleanEnv } = process.env
+  const readOnlyEnv: NodeJS.ProcessEnv =
+    options.readOnly === false ? {} : { SHOTGRID_READ_ONLY: '1' }
   try {
     const { stdout, stderr } = await execFileAsync(targetExecutable, targetArgs, {
       cwd,
       timeout,
       maxBuffer: 1024 * 1024,
       windowsVerbatimArguments: useShell,
-      env: { ...cleanEnv, SHOTGRID_READ_ONLY: '1', NO_COLOR: '1' },
+      env: { ...cleanEnv, ...readOnlyEnv, NO_COLOR: '1' },
     })
     return { ok: true, exitCode: 0, stdout, stderr }
   } catch (err) {

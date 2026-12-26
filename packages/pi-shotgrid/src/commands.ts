@@ -1,5 +1,8 @@
 import type { ShotGridExtensionConfig, ShotGridSlashCommandSpec } from './config.ts'
-import { execCliCommand } from './contract.ts'
+import { execCliCommand, loadCliContract } from './contract.ts'
+import { GuardErrors } from './errors.ts'
+import { parseShotGridInvocation } from './invocation.ts'
+import { formatPreviewSummary, runPreview } from './preview.ts'
 import { stripControlChars, tokenizeShellCommand } from './shell.ts'
 import type { GuardState, PiExtensionContext } from './types.ts'
 
@@ -50,8 +53,8 @@ function clipOutput(text: string, maxChars: number): string {
 }
 
 /**
- * Runs a configured read-only ShotGrid CLI slash command directly in Pi
- * without burning LLM tokens.
+ * Runs a configured ShotGrid CLI slash command directly in Pi without burning
+ * LLM tokens. Mutating commands enforce SG:RO and preview+confirm approval.
  */
 export async function executeSlashCliCommand(
   spec: ShotGridSlashCommandSpec,
@@ -66,11 +69,68 @@ export async function executeSlashCliCommand(
     return
   }
 
+  const finalArgs = [...built.args]
+  let approvedWrite = false
+
+  if (spec.mutating && !hasFlag(finalArgs, ['-n', '--dry-run', '--validate'])) {
+    if (state.readOnly) {
+      ctx.ui.notify(
+        GuardErrors.readOnlyBlocked(spec.cliPath.join(' '), '-n --json').toBlockResult().reason,
+        'warning',
+      )
+      return
+    }
+    if (!ctx.hasUI) {
+      ctx.ui.notify(
+        GuardErrors.nonInteractiveBlocked(`Approval required for /${spec.name}.`).toBlockResult()
+          .reason,
+        'error',
+      )
+      return
+    }
+
+    const contract = await loadCliContract(
+      config.cli.executable,
+      config.cli.prefixArgs,
+      ctx.cwd,
+      undefined,
+      {
+        discoveryTimeoutMs: config.cli.discoveryTimeoutMs,
+        inspectConcurrency: config.cli.inspectConcurrency,
+      },
+    )
+    const inv = parseShotGridInvocation(
+      [config.cli.executable, ...finalArgs],
+      contract,
+      config.policy,
+    )
+    if (inv) {
+      const preview = await runPreview(
+        inv,
+        ctx.cwd,
+        contract,
+        config.policy,
+        config.cli.commandTimeoutMs,
+      )
+      const confirmed = await ctx.ui.confirm(
+        'ShotGrid Write Approval',
+        `${formatPreviewSummary(inv, preview)}\n\nExecute /${spec.name}?`,
+      )
+      if (!confirmed) {
+        ctx.ui.notify(GuardErrors.userRejected().toBlockResult().reason, 'info')
+        return
+      }
+      approvedWrite = true
+      if (!hasFlag(finalArgs, ['-y', '--yes'])) finalArgs.push('-y')
+    }
+  }
+
   const result = await execCliCommand(
     config.cli.executable,
-    built.args,
+    finalArgs,
     ctx.cwd,
     config.cli.commandTimeoutMs,
+    { readOnly: !approvedWrite },
   )
 
   if (result.ok) {

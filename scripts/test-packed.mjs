@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
 const { name, version } = read('package.json')
-assert(['shotgrid-js-sdk', 'shotgrid-cli', 'pi-shotgrid-guard'].includes(name))
+assert(['shotgrid-js-sdk', 'shotgrid-cli', 'pi-shotgrid'].includes(name))
 const cwd = fs.mkdtempSync(join(tmpdir(), 'shotgrid-consumer-'))
 const { NODE_PATH, NODE_AUTH_TOKEN, NPM_TOKEN, ...env } = process.env
 const options = { cwd, env, encoding: 'utf8', timeout: 120000 }
@@ -37,9 +37,9 @@ try {
   assert(!manifest.private)
   const files = fs.readdirSync(pkg)
   const forbidden = ['verification', 'tests', '.env.local', 'moba.local']
-  if (name !== 'pi-shotgrid-guard') forbidden.push('src')
+  if (name !== 'pi-shotgrid') forbidden.push('src')
   for (const path of forbidden) assert(!files.includes(path), path)
-  if (name === 'pi-shotgrid-guard') {
+  if (name === 'pi-shotgrid') {
     assert.deepEqual(manifest.pi?.extensions, ['./src/index.ts'])
     assert.equal(Object.keys(manifest.dependencies ?? {}).length, 0)
     fs.readFileSync(join(pkg, 'src/index.ts'))

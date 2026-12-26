@@ -467,7 +467,7 @@ describe('shotgridGuardExtension', () => {
   it('defaults to read-only, injects system prompt rules, and updates status via slash commands', async () => {
     const h = createMockHarness(true)
     await h.sessionStart()
-    expect(h.ctx.ui.setStatus).toHaveBeenCalledWith('shotgrid-guard', 'SG:RO')
+    expect(h.ctx.ui.setStatus).toHaveBeenCalledWith('shotgrid', 'SG:RO')
 
     const prompt = h.beforeAgentStart('BASE') as { systemPrompt: string }
     expect(prompt.systemPrompt).toContain('READ-ONLY')
@@ -481,7 +481,7 @@ describe('shotgridGuardExtension', () => {
 
     h.commands.get('sg-project')?.('91', h.ctx)
     h.commands.get('sg-ro')?.('off', h.ctx)
-    expect(h.ctx.ui.setStatus).toHaveBeenLastCalledWith('shotgrid-guard', 'SG:RW p:91')
+    expect(h.ctx.ui.setStatus).toHaveBeenLastCalledWith('shotgrid', 'SG:RW p:91')
 
     const updatedPrompt = h.beforeAgentStart('BASE') as { systemPrompt: string }
     expect(updatedPrompt.systemPrompt).toContain('WRITE-APPROVAL')
@@ -500,14 +500,39 @@ describe('shotgridGuardExtension', () => {
     expect(result?.reason).toContain('[NON_INTERACTIVE_BLOCKED]')
   })
 
-  it('registers declarative read-only CLI shortcut commands and injects prompt guidance', () => {
-    const h = createMockHarness(true)
-    for (const spec of DEFAULT_CONFIG.slashCommands) {
-      expect(h.commands.has(spec.name)).toBe(true)
+  it('registers declarative CLI shortcut commands, structured tool, and prompt guidance', () => {
+    const registeredTools: string[] = []
+    const commands = new Map<string, (args: string, ctx: PiExtensionContext) => unknown>()
+    let onBeforeAgentStart:
+      | ((event: PiBeforeAgentStartEvent, ctx: PiExtensionContext) => unknown)
+      | undefined
+    const api: PiExtensionAPI = {
+      on(event, handler) {
+        if (event === 'before_agent_start')
+          onBeforeAgentStart = handler as typeof onBeforeAgentStart
+      },
+      registerCommand(name, options) {
+        commands.set(name, options.handler)
+      },
+      registerTool(tool) {
+        registeredTools.push(tool.name)
+      },
     }
-    const prompt = h.beforeAgentStart('BASE') as { systemPrompt: string }
+    const ctx: PiExtensionContext = {
+      hasUI: true,
+      cwd: process.cwd(),
+      ui: { confirm: vi.fn(async () => false), notify: vi.fn(), setStatus: vi.fn() },
+    }
+    shotgridGuardExtension(api)
+
+    expect(registeredTools).toEqual(['shotgrid'])
+    for (const spec of DEFAULT_CONFIG.slashCommands) {
+      expect(commands.has(spec.name)).toBe(true)
+    }
+    const prompt = onBeforeAgentStart?.({ systemPrompt: 'BASE' }, ctx) as { systemPrompt: string }
+    expect(prompt.systemPrompt).toContain('structured `shotgrid` tool')
     expect(prompt.systemPrompt).toContain('/sg-find')
-    expect(prompt.systemPrompt).toContain('/sg-explain')
+    expect(prompt.systemPrompt).toContain('/sg-create')
   })
 })
 

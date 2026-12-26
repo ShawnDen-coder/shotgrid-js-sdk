@@ -1,3 +1,3 @@
 # Changelog
 
-All notable changes to `pi-shotgrid-guard` are documented in this file.
+All notable changes to `pi-shotgrid` are documented in this file.

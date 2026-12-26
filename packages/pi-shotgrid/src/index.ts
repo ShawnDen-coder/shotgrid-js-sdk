@@ -9,6 +9,7 @@ import { GuardErrors } from './errors.ts'
 import { extractShotGridInvocations } from './invocation.ts'
 import { evaluateToolCall } from './policy.ts'
 import { formatPreviewSummary, runPreview } from './preview.ts'
+import { createShotGridTool } from './tool.ts'
 import type { GuardState, PiExtensionAPI, PiExtensionContext } from './types.ts'
 
 export {
@@ -24,6 +25,7 @@ export {
   type ShotGridExtensionConfigOverrides,
   type ShotGridSlashCommandSpec,
 } from './config.ts'
+export { createShotGridTool } from './tool.ts'
 export type {
   CliContract,
   GuardDecision,
@@ -34,6 +36,8 @@ export type {
   PiExtensionContext,
   PiToolCallEvent,
   PiToolCallResult,
+  PiToolDefinition,
+  PiToolResult,
   PiUIContext,
   PreviewDiffEntry,
   PreviewEnvelope,
@@ -43,7 +47,7 @@ export type {
   ShotGridInvocation,
 } from './types.ts'
 
-const STATUS_KEY = 'shotgrid-guard'
+const STATUS_KEY = 'shotgrid'
 const CLEAR_TOKENS = new Set(['clear', 'none'])
 const POSITIVE_INT_RE = /^[1-9]\d*$/
 
@@ -62,18 +66,18 @@ function handleReadOnlyCommand(args: string, ctx: PiExtensionContext, state: Gua
     string,
     () => { message: string; level: 'info' | 'warning'; next?: boolean }
   > = {
-    on: () => ({ message: 'ShotGrid guard: READ-ONLY enabled.', level: 'info', next: true }),
+    on: () => ({ message: 'ShotGrid mode: READ-ONLY enabled.', level: 'info', next: true }),
     off: () => ({
-      message: 'ShotGrid guard: WRITE-APPROVAL enabled (writes require diff confirmation).',
+      message: 'ShotGrid mode: WRITE-APPROVAL enabled (writes require diff confirmation).',
       level: 'warning',
       next: false,
     }),
     '': () => ({
-      message: `ShotGrid guard is currently ${state.readOnly ? 'READ-ONLY' : 'WRITE-APPROVAL'}.`,
+      message: `ShotGrid mode is currently ${state.readOnly ? 'READ-ONLY' : 'WRITE-APPROVAL'}.`,
       level: 'info',
     }),
     status: () => ({
-      message: `ShotGrid guard is currently ${state.readOnly ? 'READ-ONLY' : 'WRITE-APPROVAL'}.`,
+      message: `ShotGrid mode is currently ${state.readOnly ? 'READ-ONLY' : 'WRITE-APPROVAL'}.`,
       level: 'info',
     }),
   }
@@ -116,7 +120,7 @@ function handleProjectCommand(args: string, ctx: PiExtensionContext, state: Guar
   updateStatus(ctx, state)
 }
 
-export default function shotgridGuardExtension(
+export default function shotgridExtension(
   pi: PiExtensionAPI,
   configOverrides: ShotGridExtensionConfigOverrides = {},
 ): void {
@@ -133,6 +137,11 @@ export default function shotgridGuardExtension(
     if (initializedProject && state.projectId === undefined) {
       state.projectId = config.policy.defaultProjectId
     }
+  }
+
+  // Register first-class structured `shotgrid` tool when supported by host.
+  if (typeof pi.registerTool === 'function') {
+    pi.registerTool(createShotGridTool(() => config, state))
   }
 
   pi.on('session_start', (_event, ctx) => {
@@ -155,18 +164,19 @@ export default function shotgridGuardExtension(
       systemPrompt: [
         event.systemPrompt,
         '',
-        'ShotGrid CLI & Guard Policy:',
+        'ShotGrid CLI Plugin:',
         `- CLI executable: ${config.cli.executable}`,
         `- Mode: ${modeRule}`,
         `- Default project context: ${projectRule}`,
-        `- Quick commands available to the user: ${commandList}`,
-        '- Always pass --json to shotgrid commands.',
+        `- Slash commands for the user: ${commandList}`,
+        '- Prefer the structured `shotgrid` tool over `bash` for all ShotGrid operations (avoids shell quoting bugs and applies project/approval policy automatically).',
         '- Prefer `entities` and `explain` before constructing filters or writes.',
         '- Never retry exit code 7 (WRITE_OUTCOME_UNKNOWN); run the read-only recovery command instead.',
       ].join('\n'),
     }
   })
 
+  // Keep bash interception active so direct shell invocations follow the same policy.
   pi.on('tool_call', async (event, ctx) => {
     if (event.toolName !== 'bash') return undefined
     const command = event.input.command
@@ -216,9 +226,9 @@ export default function shotgridGuardExtension(
     return confirmed ? undefined : GuardErrors.userRejected().toBlockResult()
   })
 
-  // Register guard state commands.
+  // Register context & mode commands.
   pi.registerCommand('sg-ro', {
-    description: 'Toggle ShotGrid guard read-only mode: /sg-ro [on|off|status]',
+    description: 'Toggle ShotGrid read-only mode: /sg-ro [on|off|status]',
     handler: (args, ctx) => handleReadOnlyCommand(args, ctx, state),
   })
   pi.registerCommand('sg-project', {
@@ -226,7 +236,7 @@ export default function shotgridGuardExtension(
     handler: (args, ctx) => handleProjectCommand(args, ctx, state),
   })
   pi.registerCommand('sg-status', {
-    description: 'Show ShotGrid CLI executable, guard mode, and project context',
+    description: 'Show ShotGrid CLI executable, mode, and project context',
     handler: (_args, ctx) => {
       ctx.ui.notify(
         `ShotGrid CLI: ${config.cli.executable}, mode: ${state.readOnly ? 'READ-ONLY' : 'WRITE-APPROVAL'}, project: ${state.projectId ?? 'none'}.`,
@@ -235,7 +245,7 @@ export default function shotgridGuardExtension(
     },
   })
 
-  // Register declarative read-only ShotGrid CLI shortcut commands.
+  // Register full declarative ShotGrid CLI slash commands (read + approval-gated write).
   for (const spec of config.slashCommands) {
     pi.registerCommand(spec.name, {
       description: spec.description,

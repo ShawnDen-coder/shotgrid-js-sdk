@@ -1,8 +1,8 @@
-# pi-shotgrid-guard
+# pi-shotgrid
 
 [中文](README.zh-CN.md) | [English](README.md)
 
-A standalone [Pi coding agent](https://github.com/badlogic/pi-mono) extension package for **using and safely guarding `shotgrid-cli`**—combining configurable policy, read-only CLI shortcut commands, and diff-backed write approval.
+The full [Pi coding agent](https://github.com/badlogic/pi-mono) plugin for **`shotgrid-cli`**—providing a first-class structured `shotgrid` tool, full read/write slash commands, configurable policy, and diff-backed safety approvals.
 
 ## Install
 
@@ -16,38 +16,34 @@ Or try it for a single session:
 pi -e ./packages/pi-shotgrid/src/index.ts
 ```
 
-## Quick CLI Commands (Direct, Zero LLM Tokens)
+## First-Class `shotgrid` Tool (For the LLM)
 
-All read-only shortcuts are declaratively defined in `src/config.ts` and automatically reuse your `/sg-project` default context:
+Registers a structured `shotgrid` tool via `pi.registerTool(...)` so the model invokes ShotGrid directly without fragile shell escaping:
 
-- `/sg-auth` — check active authentication profile and token expiry
-- `/sg-entities [--search <text>]` — list ShotGrid entity API names
-- `/sg-explain <Entity>[.<field>]` — inspect entity fields, types, and allowed operations
-- `/sg-get <Entity/ID> [--fields ...]` — read one record
-- `/sg-find <Entity> [-w <expr>...] [--limit <n>]` — query records with bounded default limit
-- `/sg-summarize <Entity> --agg <field:type> [--by <field>]` — aggregate records on the server
+- Accepts `{ command, target?, args?, input?, dryRun?, diff? }`
+- Passes structured `input` JSON through a temporary UTF-8 file (`-f`), avoiding PowerShell/Bash quoting issues
+- Automatically injects default `-p <projectId>` and bounded `--limit` on reads
+- Enforces `SG:RO` read-only default and `SG:RW` live diff preview + `ctx.ui.confirm(...)` approval before writes
+- Keeps `bash` `tool_call` interception active so direct shell calls follow the exact same policy
 
-## Guard & Context Commands
+## Slash Commands (Direct CLI Execution)
 
-- `/sg-ro [on|off|status]` — toggle read-only (`SG:RO`) vs write-approval (`SG:RW`) mode
-- `/sg-project <id|clear>` — set or clear default project ID injected into prompts and slash commands
-- `/sg-status` — show active CLI executable, guard mode, and project context
+All commands are declaratively configured in `src/config.ts`:
+
+- **Discovery & Auth**: `/sg-auth`, `/sg-commands`, `/sg-inspect <command>`
+- **Schema & Read**: `/sg-entities [--search <text>]`, `/sg-explain <Entity>[.<field>]`, `/sg-get <Entity/ID>`, `/sg-find <Entity> [-w ...]`, `/sg-summarize <Entity> --agg <field:type>`
+- **Safe Writes (`SG:RW` + preview & confirm)**: `/sg-create`, `/sg-update`, `/sg-delete`, `/sg-revive`
+- **Context & Mode**: `/sg-ro [on|off|status]`, `/sg-project <id|clear>`, `/sg-status`
 
 ## Configuration
 
-Override defaults via environment variables (`SHOTGRID_CLI_BIN`, `SHOTGRID_GUARD_READ_ONLY`, `SHOTGRID_DEFAULT_PROJECT`), an optional `.pi-shotgrid.json` in the workspace root, or programmatic overrides passed to `shotgridGuardExtension(pi, overrides)`.
+Override defaults via environment variables (`SHOTGRID_CLI_BIN`, `SHOTGRID_GUARD_READ_ONLY`, `SHOTGRID_DEFAULT_PROJECT`), an optional `.pi-shotgrid.json` in the workspace root, or programmatic overrides passed to `shotgridExtension(pi, overrides)`.
 
 Invalid `defaultReadOnly` / `SHOTGRID_GUARD_READ_ONLY` values always fail closed (`true`).
-
-## Safety Features
-
-- **Read-only by default (`SG:RO`)**: Blocks remote writes (`create`, `update`, `delete`, `revive`), `unknown` verbs (fail-closed), `SHOTGRID_READ_ONLY=0` overrides, and nested shell wrappers (`eval`, `iex`, `bash -c`, `pwsh -Command`, `cmd /c`, `node -e`, `python -c`, `xargs`, `Start-Process`) while allowing previews (`--validate` or `-n`/`--dry-run` without `-y`).
-- **Dynamic CLI contract**: Discovers `effect`, `dryRun`, `diff`, and value-taking flags directly from `shotgrid commands --json` and `inspect <cmd> --json`.
-- **Live diff approval (`SG:RW`)**: After `/sg-ro off`, intercepts mutating calls (including chained commands and `$(...)` / backtick substitutions), executes a safe preview (`-n --diff --json` or `-n --json`), and requests `ctx.ui.confirm(...)` approval.
 
 ## Tests
 
 ```sh
-pnpm --filter pi-shotgrid-guard test
-pnpm --filter pi-shotgrid-guard typecheck
+pnpm --filter pi-shotgrid test
+pnpm --filter pi-shotgrid typecheck
 ```
