@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { PresentationFormat } from './present.ts'
 
 export interface GuardCliConfig {
   /** Executable invoked by slash commands (e.g. `shotgrid`, or `node`). */
@@ -16,6 +17,8 @@ export interface GuardCliConfig {
   defaultFindLimit: number
   /** Maximum characters shown for plain-text fallback outputs. */
   maxOutputChars: number
+  /** Default presentation format (`auto`, `table`, `graph`, `json`). */
+  defaultFormat: PresentationFormat
   /** Whether to inject `-p <projectId>` automatically on project-scoped slash commands. */
   autoApplyProject: boolean
 }
@@ -56,6 +59,8 @@ export interface ShotGridSlashCommandSpec {
   requiresArgs?: boolean
   /** Require read-only guard override (SG:RW) and live diff confirmation before executing. */
   mutating?: boolean
+  /** Presentation format override for this slash command (`auto`, `table`, `graph`, `json`). */
+  format?: PresentationFormat
   /** Usage hint displayed when required args are missing. */
   usage?: string
 }
@@ -75,6 +80,7 @@ export const DEFAULT_CONFIG: ShotGridExtensionConfig = {
     inspectConcurrency: 4,
     defaultFindLimit: 10,
     maxOutputChars: 1_200,
+    defaultFormat: 'auto',
     autoApplyProject: true,
   },
   policy: {
@@ -156,6 +162,14 @@ export const DEFAULT_CONFIG: ShotGridExtensionConfig = {
       description: 'Read one ShotGrid record: /sg-get <Entity/ID> [--fields ...]',
       requiresArgs: true,
       usage: 'Usage: /sg-get <Entity/ID> [--fields <names>]',
+    },
+    {
+      name: 'sg-graph',
+      cliPath: ['get'],
+      description: 'Visualize a ShotGrid record and its entity links as a Mermaid flowchart',
+      requiresArgs: true,
+      format: 'graph',
+      usage: 'Usage: /sg-graph <Entity/ID> [--fields <names>]',
     },
     {
       name: 'sg-find',

@@ -25,6 +25,14 @@ export {
   type ShotGridExtensionConfigOverrides,
   type ShotGridSlashCommandSpec,
 } from './config.ts'
+export {
+  formatCellValue,
+  type PresentationFormat,
+  presentCliOutput,
+  renderRecordCard,
+  renderRecordsTable,
+  renderRelationGraph,
+} from './present.ts'
 export { createShotGridTool } from './tool.ts'
 export type {
   CliContract,
@@ -170,6 +178,7 @@ export default function shotgridExtension(
         `- Default project context: ${projectRule}`,
         `- Slash commands for the user: ${commandList}`,
         '- Prefer the structured `shotgrid` tool over `bash` for all ShotGrid operations (avoids shell quoting bugs and applies project/approval policy automatically).',
+        '- Records render as Markdown tables by default; pass `format: "graph"` when explaining relationships between ShotGrid entities (emits a Mermaid flowchart).',
         '- Prefer `entities` and `explain` before constructing filters or writes.',
         '- Never retry exit code 7 (WRITE_OUTCOME_UNKNOWN); run the read-only recovery command instead.',
       ].join('\n'),

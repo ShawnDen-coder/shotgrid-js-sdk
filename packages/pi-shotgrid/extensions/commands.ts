@@ -2,6 +2,7 @@ import type { ShotGridExtensionConfig, ShotGridSlashCommandSpec } from './config
 import { execCliCommand, loadCliContract } from './contract.ts'
 import { GuardErrors } from './errors.ts'
 import { parseShotGridInvocation } from './invocation.ts'
+import { presentCliOutput } from './present.ts'
 import { formatPreviewSummary, runPreview } from './preview.ts'
 import { stripControlChars, tokenizeShellCommand } from './shell.ts'
 import type { GuardState, PiExtensionContext } from './types.ts'
@@ -41,6 +42,9 @@ export function buildSlashCliArgs(
 
   if (spec.defaultLimit && !hasFlag(parsedArgs, ['--limit'])) {
     args.push('--limit', String(config.cli.defaultFindLimit))
+  }
+  if (!hasFlag(parsedArgs, ['--json', '-o', '--output'])) {
+    args.push('--json')
   }
 
   return { ok: true, args }
@@ -134,8 +138,11 @@ export async function executeSlashCliCommand(
   )
 
   if (result.ok) {
-    const output = clipOutput(result.stdout || '(no output)', config.cli.maxOutputChars)
-    ctx.ui.notify(output, 'info')
+    const presented = presentCliOutput(result.stdout || '(no output)', {
+      format: spec.format ?? config.cli.defaultFormat,
+      maxChars: config.cli.maxOutputChars,
+    })
+    ctx.ui.notify(presented.text, 'info')
     return
   }
 

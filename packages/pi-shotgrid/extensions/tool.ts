@@ -5,6 +5,7 @@ import type { ShotGridExtensionConfig } from './config.ts'
 import { execCliCommand, loadCliContract } from './contract.ts'
 import { GuardErrors } from './errors.ts'
 import { parseShotGridInvocation } from './invocation.ts'
+import { type PresentationFormat, presentCliOutput } from './present.ts'
 import { formatPreviewSummary, runPreview } from './preview.ts'
 import { stripControlChars } from './shell.ts'
 import type { GuardState, PiExtensionContext, PiToolDefinition, PiToolResult } from './types.ts'
@@ -121,6 +122,12 @@ export function createShotGridTool(
           type: 'boolean',
           description: 'Request online field-level diff during dry-run (--diff).',
         },
+        format: {
+          type: 'string',
+          enum: ['auto', 'table', 'graph', 'json'],
+          description:
+            'Output presentation: "auto"/"table" renders Markdown tables, "graph" adds a Mermaid relationship flowchart, "json" returns raw JSON.',
+        },
       },
     },
     async execute(_toolCallId, params, _signal, _onUpdate, ctx: PiExtensionContext) {
@@ -224,16 +231,32 @@ export function createShotGridTool(
           config.cli.commandTimeoutMs,
           { readOnly: !approvedWrite },
         )
-        const text = (
+        const rawText = (
           result.ok ? result.stdout : result.stderr || result.stdout || result.error || ''
         ).trim()
-        return toTextResult(text || `(exit ${result.exitCode})`, {
+        const rawFormat = params.format
+        const format: PresentationFormat =
+          rawFormat === 'table' ||
+          rawFormat === 'graph' ||
+          rawFormat === 'json' ||
+          rawFormat === 'auto'
+            ? rawFormat
+            : config.cli.defaultFormat
+        const presented = result.ok
+          ? presentCliOutput(rawText, {
+              format,
+              maxChars: Math.max(config.cli.maxOutputChars, 4_000),
+            })
+          : { text: rawText || `(exit ${result.exitCode})`, data: undefined }
+        return toTextResult(presented.text || `(exit ${result.exitCode})`, {
           ok: result.ok,
           exitCode: result.exitCode,
           command: inv.verb,
           target: inv.target,
           contractSource: contract.source,
           approvedWrite,
+          format,
+          data: presented.data,
         })
       } finally {
         if (tempDir) {
