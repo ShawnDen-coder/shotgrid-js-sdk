@@ -108,25 +108,24 @@ const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['co
 
 `sg.files` 支持非分片附件及缩略图传输。当前高层 API 尚未覆盖完整 Python SDK、分片上传、文本搜索兼容层、过滤预设、schema 写入及 schema 转 TypeScript 生成。日期保留 API 字符串。测试使用协议范本，不连接真实 ShotGrid 站点。
 
-## 离线 CLI（阶段 A）
+## ShotGrid CLI
 
 如果使用编程 Agent，可以[从 GitHub 安装 `shotgrid-cli` skill](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/install-skill.zh-CN.md)。
 
-CLI 单独发布。按上面的步骤登录 GitHub Packages 后，运行 `npm install -g @shawnden-coder/shotgrid-cli`，再运行 `shotgrid --help`。如需从源码运行，使用 Node.js 22+ 和仓库指定的 pnpm，在仓库根目录执行：
+CLI 是面向终端用户和 AI Agent 的独立 `kubectl` 风格命令行包。按上面的步骤登录 GitHub Packages 后，运行 `npm install -g @shawnden-coder/shotgrid-cli`，再运行 `shotgrid --help`。如需从源码运行，使用 Node.js 22+ 和仓库指定的 pnpm：
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --dir packages/cli build
 pnpm --silent cli --help
 pnpm --silent cli commands --json
-pnpm --silent cli commands entity --json
-pnpm --silent cli describe entity find --json
-pnpm --silent cli entity find Task --fields content,due_date --limit 5 --validate --json
+pnpm --silent cli inspect update --json
+pnpm --silent cli find Task -p 91 -w sg_status_list=ip --fields content,due_date --validate --json
 ```
 
-`commands` 列出资源；用 `--search find` 搜索命令，或用 `--effect read --limit 1 --offset 0` 分页。读取 `meta.nextOffset` 直到为 null。`describe` 提供输入及输出的 JSON Schema、调用示例和额外约束。当前 `entity find` **必须带 --validate**：只返回规范化输入和未检查项，不加载凭证、不联网、不返回记录。默认 limit 为 25（1–500），page 从 1 开始。字段是否存在、状态候选值和站点权限均未验证。
+顶层语义动词覆盖站点模型自省（`entities`、`explain`）、有界查询与聚合（`get`、`find`、`summarize`）、安全变更（`create`、`update`、`delete`、`revive`）、认证管理（`auth`）以及离线契约自省（`commands`、`inspect`）。使用 `-n / --dry-run`（`update` 与 `revive` 可加 `--diff`）预演变更，非交互写入需显式传 `-y / --yes`，`--read-only`（或 `SHOTGRID_READ_ONLY=1`）可锁定只读模式。
 
-复杂筛选请把下面的示例保存为 UTF-8 的 `query.json`：
+复杂嵌套过滤或 Agent 请求可将 UTF-8 JSON 保存为 `query.json`，通过 `-f query.json`（或管道 `-f -`）传入：
 
 ```json
 {
@@ -144,12 +143,12 @@ pnpm --silent cli entity find Task --fields content,due_date --limit 5 --validat
 ```
 
 ```sh
-node packages/cli/dist/main.js entity find --input query.json --validate --json
+node packages/cli/dist/main.js find -f query.json --validate --json
 ```
 
-管道输入改用 `--input -`。不要混用 JSON 与实体位置参数、字段或分页选项。拒绝重复键、未知属性和重复单值选项。JSON 上限为 1 MiB、32 层、含容器在内 10000 个值。不会主动提示；输入等待默认 30 秒，可用 `--timeout-ms` 调整。
+不要将 `-f / --input` 与行内业务旗标混用。重复键、未知属性与同字段冲突操作会在联网前直接拦截。JSON 上限为 1 MiB、32 层、10000 个值。
 
-脚本请直接调用构建产物。指定 `--json` 时，成功只写 stdout，失败只写 stderr，各为一份 JSON。退出码 0 表示成功，2 表示命令或输入错误，6 表示输入超时，1 表示内部错误。例如 `--limit 0` 返回 `INVALID_INPUT`，按 `error.path` 修正后再调用。根目录 `pnpm test` 包含 CLI 进程测试。更多规划见[设计稿](docs/cli/brief.zh-CN.md)，后续阶段尚未实现。
+指定 `--json`（或 `-o json`）时，成功只写 stdout，失败只写 stderr，各为单份 JSON。退出码区分输入错误（`2`）、认证错误（`3`）、只读或缺少确认（`4`）、记录不存在（`5`）、请求超时（`6`）、写入结果未知（`7`，返回只读 `verify_result` 核验命令，禁止自动重放）与 `SIGINT` 中断（`130`）。详见 [packages/cli/README.zh-CN.md](packages/cli/README.zh-CN.md) 与 [docs/cli/brief.zh-CN.md](docs/cli/brief.zh-CN.md)。
 
 ## 开发
 

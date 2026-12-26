@@ -2,7 +2,7 @@
 
 # 安装 ShotGrid CLI skill
 
-[`shotgrid-cli` skill](../../skills/shotgrid-cli/SKILL.md) 指导 Agent 发现命令、离线校验请求并解读 JSON 输出。请分别安装 skill 和 `shotgrid` 可执行程序：前者装到 Agent，后者装到 Agent 执行命令的环境。不需要克隆本仓库。
+[`shotgrid-cli` skill](../../skills/shotgrid-cli/SKILL.md) 指导 Agent 发现命令、探查站点 Schema、执行有界查询、预演字段级 Diff 并安全执行已授权变更。请分别安装 skill 和 `shotgrid` 可执行程序：前者装到 Agent，后者装到 Agent 执行命令的环境。不需要克隆本仓库。
 
 ## 1. 从 GitHub 安装 skill
 

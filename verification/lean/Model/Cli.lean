@@ -1,9 +1,11 @@
 /-
-Source read at b0e815c. packages/cli/src/find.ts:50-66 findInput offset guard.
-docs/cli/brief.zh-CN.md:170-221,323: planned policy and field conflicts, NOT shipped code.
-Approximations: Nat after safe-integer validation. Diff assumes readable update;
+Shipped implementation mappings:
+- packages/cli/src/find.ts: findInput safe integer offset guard
+- packages/cli/src/policy.ts: planPolicy (Effect × ExecutionMode × 2^4)
+- packages/cli/src/mutation-flags.ts: compileMutationFlags single-op per field
+- packages/cli/src/client.ts: classifyWriteOutcome no-false-confirmation & unknown-no-replay
+Approximations: Nat after safe-integer validation. Diff requires readable update/revive target;
 confirmed includes explicit human consent. Interactive only permits prompting.
-One field key, already typed operands. No site permissions or input decoder.
 -/
 namespace Cli
 
@@ -59,5 +61,23 @@ theorem single_op (ops : List Op) (op : Op) : field ops = some op ↔ ops = [op]
   cases ops with
   | nil => simp [field]
   | cons a tail => cases tail <;> simp [field]
+
+inductive Outcome where | notAttempted | confirmed | rejected | unknown deriving DecidableEq
+
+def classifyOutcome (dispatched hasReceipt explicitRefusal : Bool) : Outcome :=
+  if !dispatched then .notAttempted
+  else if hasReceipt then .confirmed
+  else if explicitRefusal then .rejected
+  else .unknown
+
+theorem confirmed_requires_receipt (dispatched hasReceipt explicitRefusal : Bool) :
+    classifyOutcome dispatched hasReceipt explicitRefusal = .confirmed ↔
+    dispatched = true ∧ hasReceipt = true := by
+  cases dispatched <;> cases hasReceipt <;> cases explicitRefusal <;> decide
+
+theorem unconfirmed_dispatch_is_unknown (dispatched : Bool) :
+    classifyOutcome dispatched false false =
+    (if dispatched then .unknown else .notAttempted) := by
+  cases dispatched <;> decide
 
 end Cli

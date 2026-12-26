@@ -2,7 +2,7 @@
 
 # Install the ShotGrid CLI skill
 
-The [`shotgrid-cli` skill](../../skills/shotgrid-cli/SKILL.md) teaches an agent to discover commands, validate requests offline, and interpret JSON output. Install the skill in your agent and the `shotgrid` executable in the environment where the agent runs commands. You do not need a clone of this repository.
+The [`shotgrid-cli` skill](../../skills/shotgrid-cli/SKILL.md) teaches an agent to discover commands, inspect live ShotGrid schemas, query records, preview field diffs, and safely execute authorized mutations. Install the skill in your agent and the `shotgrid` executable in the environment where the agent runs commands. You do not need a clone of this repository.
 
 ## 1. Install the skill from GitHub
 

@@ -4,9 +4,14 @@
   ["PromptSafe", "IF tty THEN", "IF TRUE THEN"],
   ["OneResult", "outputs' = outputs + 1", "outputs' = outputs + 2"],
   [
+    "OutcomeSound",
+    "ELSE IF writes = 0 THEN \"not_attempted\" ELSE \"unknown\"",
+    "ELSE IF writes = 0 THEN \"not_attempted\" ELSE \"not_attempted\""
+  ],
+  [
     "NoLateDispatch",
     "pc \\in {\"fetch\",\"send\"} /\\ ~cancelled\n  /\\ writes\u0027",
     "pc \\in {\"fetch\",\"send\"}\n  /\\ writes\u0027"
   ],
-  ["Settled", "pc' = pc /\\ UNCHANGED", "pc' = \"success\" /\\ UNCHANGED"]
+  ["Settled", "pc' = pc /\\ UNCHANGED", "pc' = \"stopped\" /\\ UNCHANGED"]
 ]

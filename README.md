@@ -108,25 +108,24 @@ Error causes are retained for debugging but are non-enumerable to avoid accident
 
 `sg.files` supports single-part file and thumbnail transfers. Full Python parity, multipart uploads, text-search compatibility, filter presets, schema writes, and Schema-to-TypeScript generation remain outside the current high-level API. Dates remain API strings. Tests use protocol fixtures rather than a real ShotGrid site.
 
-## Offline CLI (phase A)
+## ShotGrid CLI
 
 Using a coding agent? [Install the `shotgrid-cli` skill from GitHub](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/install-skill.md).
 
-The CLI is a separate package. After signing in to GitHub Packages as above, run `npm install -g @shawnden-coder/shotgrid-cli`, then `shotgrid --help`. To run from source with Node.js 22+ and the pinned pnpm version, run these commands from the repository root:
+The CLI is a separate `kubectl`-style package for terminal users and AI agents. After signing in to GitHub Packages as above, run `npm install -g @shawnden-coder/shotgrid-cli`, then `shotgrid --help`. To run from source with Node.js 22+ and the pinned pnpm version:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --dir packages/cli build
 pnpm --silent cli --help
 pnpm --silent cli commands --json
-pnpm --silent cli commands entity --json
-pnpm --silent cli describe entity find --json
-pnpm --silent cli entity find Task --fields content,due_date --limit 5 --validate --json
+pnpm --silent cli inspect update --json
+pnpm --silent cli find Task -p 91 -w sg_status_list=ip --fields content,due_date --validate --json
 ```
 
-`commands` lists resources. Search with `--search find` or page with `--effect read --limit 1 --offset 0`. Follow `meta.nextOffset` until null. `describe` supplies input and output JSON Schemas, examples and extra constraints. **Pass --validate** to `entity find`. It returns normalized input and unchecked items only. It loads no credentials, makes no network calls and returns no records. The default limit is 25 (1–500); pages start at 1. Field existence, status values and site permissions remain unchecked.
+Top-level verbs cover site schema discovery (`entities`, `explain`), bounded reads and aggregations (`get`, `find`, `summarize`), safe mutations (`create`, `update`, `delete`, `revive`), authentication (`auth`) and offline contract reflection (`commands`, `inspect`). Pass `-n / --dry-run` (and `--diff` on `update` / `revive`) to preview changes, `-y / --yes` to authorize non-interactive writes, and `--read-only` (or `SHOTGRID_READ_ONLY=1`) to forbid remote mutations.
 
-For complex filters, save this example as UTF-8 in `query.json`:
+For complex nested filters or agent payloads, save UTF-8 JSON in `query.json` and pass `-f query.json` (or `-f -` for stdin):
 
 ```json
 {
@@ -144,12 +143,12 @@ For complex filters, save this example as UTF-8 in `query.json`:
 ```
 
 ```sh
-node packages/cli/dist/main.js entity find --input query.json --validate --json
+node packages/cli/dist/main.js find -f query.json --validate --json
 ```
 
-Use `--input -` for piped JSON. Do not mix JSON with an entity positional, fields or pagination flags. Duplicate keys, unknown properties and repeated scalar flags fail validation. JSON limits are 1 MiB, 32 levels and 10000 values including containers. The CLI never prompts. Input waits default to 30 seconds; adjust with `--timeout-ms`.
+Do not mix `-f / --input` with inline entity flags. Duplicate keys, unknown properties and conflicting field operations fail validation before network calls. JSON limits are 1 MiB, 32 levels and 10000 values.
 
-Scripts should invoke the built entry directly. With `--json`, success writes one JSON document to stdout only; failure writes one to stderr only. Exit 0 means success, 2 command or input error, 6 input timeout and 1 internal error. For example, `--limit 0` returns `INVALID_INPUT`. Correct `error.path` before retrying. Root `pnpm test` includes CLI process tests. See the [design proposal](docs/cli/brief.md) for later phases, which are not implemented.
+With `--json` (or `-o json`), success writes one JSON document to stdout only; failure writes one to stderr only. Exit codes distinguish input errors (`2`), auth errors (`3`), read-only or missing confirmation (`4`), missing records (`5`), network timeouts (`6`), unconfirmed writes (`7`, returning a read-only `verify_result` command without automatic replay) and `SIGINT` (`130`). See [packages/cli/README.md](packages/cli/README.md) and [docs/cli/brief.md](docs/cli/brief.md) for details.
 
 ## Development
 
