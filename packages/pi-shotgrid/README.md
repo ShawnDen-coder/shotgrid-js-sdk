@@ -13,7 +13,7 @@ pi install ./packages/pi-shotgrid
 Or try it for a single session:
 
 ```sh
-pi -e ./packages/pi-shotgrid/src/index.ts
+pi -e ./packages/pi-shotgrid/extensions/index.ts
 ```
 
 ## First-Class `shotgrid` Tool (For the LLM)
@@ -28,12 +28,18 @@ Registers a structured `shotgrid` tool via `pi.registerTool(...)` so the model i
 
 ## Slash Commands (Direct CLI Execution)
 
-All commands are declaratively configured in `src/config.ts`:
+All commands are declaratively configured in `extensions/config.ts`:
 
 - **Discovery & Auth**: `/sg-auth`, `/sg-commands`, `/sg-inspect <command>`
 - **Schema & Read**: `/sg-entities [--search <text>]`, `/sg-explain <Entity>[.<field>]`, `/sg-get <Entity/ID>`, `/sg-find <Entity> [-w ...]`, `/sg-summarize <Entity> --agg <field:type>`
 - **Safe Writes (`SG:RW` + preview & confirm)**: `/sg-create`, `/sg-update`, `/sg-delete`, `/sg-revive`
 - **Context & Mode**: `/sg-ro [on|off|status]`, `/sg-project <id|clear>`, `/sg-status`
+
+## Bundled Skills & Prompt Templates
+
+- `skills/shotgrid-cli/SKILL.md` — workflow guidance synced with the repository root skill
+- `prompts/sg-triage.md` (`/sg-triage`) — summarize and triage active project tasks
+- `prompts/sg-review-change.md` (`/sg-review-change`) — inspect field schema and preview a safe diff
 
 ## Configuration
 

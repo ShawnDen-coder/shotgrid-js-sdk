@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
@@ -6,10 +6,10 @@ import {
   execCliCommand,
   FALLBACK_CONTRACT,
   loadCliContract,
-} from '../src/contract.ts'
-import shotgridGuardExtension from '../src/index.ts'
-import { extractShotGridInvocations } from '../src/invocation.ts'
-import { buildPreviewArgs, formatPreviewSummary } from '../src/preview.ts'
+} from '../extensions/contract.ts'
+import shotgridGuardExtension from '../extensions/index.ts'
+import { extractShotGridInvocations } from '../extensions/invocation.ts'
+import { buildPreviewArgs, formatPreviewSummary } from '../extensions/preview.ts'
 import type {
   CliContract,
   PiExtensionAPI,
@@ -17,7 +17,7 @@ import type {
   PiToolCallEvent,
   PiToolCallResult,
   PiToolDefinition,
-} from '../src/types.ts'
+} from '../extensions/types.ts'
 
 const cliEntry = resolve(import.meta.dirname, '../../cli/dist/main.js')
 
@@ -317,5 +317,11 @@ describe('shotgrid-cli contract gate', () => {
 
     await commands.get('sg-create')?.('Shot --set code=020', ctx)
     expect(confirmMock.mock.calls[1][1]).toContain('code [set]: (unset) -> "020"')
+  })
+
+  it('keeps bundled skills/shotgrid-cli/SKILL.md in sync with repo root skill', () => {
+    const rootSkill = resolve(import.meta.dirname, '../../../skills/shotgrid-cli/SKILL.md')
+    const bundledSkill = resolve(import.meta.dirname, '../skills/shotgrid-cli/SKILL.md')
+    expect(readFileSync(bundledSkill, 'utf8')).toBe(readFileSync(rootSkill, 'utf8'))
   })
 })
