@@ -7,7 +7,12 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const model = process.argv[2]
-assert(['Sdk', 'Cli'].includes(model), 'Expected Sdk or Cli')
+const INITIAL_DISTINCT_STATES = {
+  Sdk: 12,
+  Cli: 192,
+  PiShotgrid: 384,
+}
+assert(model in INITIAL_DISTINCT_STATES, 'Expected Sdk, Cli or PiShotgrid')
 const root = fileURLToPath(new URL('./', import.meta.url))
 const read = (path) => readFileSync(join(root, path), 'utf8').replaceAll('\r\n', '\n')
 const cache = join(homedir(), '.cache', 'shotgrid-verify')
@@ -54,7 +59,7 @@ function checkTla(source, property) {
     return
   }
   assert.match(output, /Model checking completed. No error has been found/)
-  assert(output.includes(`${model === 'Cli' ? 192 : 12} distinct states generated`))
+  assert(output.includes(`${INITIAL_DISTINCT_STATES[model]} distinct states generated`))
   console.log(model, 'TLC:', output.match(/\d+ states generated, .*states left on queue\./)[0])
 }
 function checkLean(source, property) {

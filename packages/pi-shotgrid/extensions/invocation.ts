@@ -204,6 +204,7 @@ export function parseShotGridInvocation(
   tokens: string[],
   contract: CliContract = FALLBACK_CONTRACT,
   policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
+  options: { trustedExecutable?: boolean; prefixLength?: number } = {},
 ): ShotGridInvocation | null {
   const envOverrides: Record<string, string> = {}
   let index = 0
@@ -221,7 +222,16 @@ export function parseShotGridInvocation(
   }
 
   const commandTokens = tokens.slice(index)
-  const start = resolveInvocationStart(commandTokens)
+  const prefixLength = options.prefixLength ?? 0
+  const start = options.trustedExecutable
+    ? commandTokens.length > prefixLength
+      ? {
+          executable: commandTokens[0],
+          prefixArgs: commandTokens.slice(1, 1 + prefixLength),
+          argStartIndex: 1 + prefixLength,
+        }
+      : null
+    : resolveInvocationStart(commandTokens)
   if (!start) return null
 
   const rawArgs = commandTokens.slice(start.argStartIndex)

@@ -18,7 +18,10 @@ function isReadOnlyTruthy(rawValue: string): boolean {
   return value === '1' || value === 'true'
 }
 
-function isProtectedCall(inv: ShotGridInvocation, extraProtected: ReadonlySet<string>): boolean {
+export function isProtectedCall(
+  inv: ShotGridInvocation,
+  extraProtected: ReadonlySet<string>,
+): boolean {
   // Fail-closed: unknown or extra configured verbs require read-only blocking or confirmation.
   return (
     inv.effect === 'write' ||
@@ -26,6 +29,47 @@ function isProtectedCall(inv: ShotGridInvocation, extraProtected: ReadonlySet<st
     inv.effect === 'unknown' ||
     extraProtected.has(inv.verb)
   )
+}
+
+export function isPreviewOnly(inv: ShotGridInvocation): boolean {
+  return (inv.flags.validate || inv.flags.dryRun) && !inv.flags.yes
+}
+
+export type DirectCallDecision =
+  | { action: 'executeRead' }
+  | { action: 'askConfirm'; label: string }
+  | { action: 'block'; error: GuardError }
+
+/**
+ * Shared single-call authorization kernel mirrored 1:1 in
+ * `verification/lean/Model/PiShotgrid.lean` and `verification/tla/PiShotgrid.tla`.
+ * Used by both the structured `shotgrid` tool and mutating slash commands.
+ */
+export function authorizeDirectCall(
+  inv: ShotGridInvocation,
+  state: GuardState,
+  hasUI: boolean,
+  contract: CliContract,
+  policy: GuardPolicyConfig,
+): DirectCallDecision {
+  const extraProtected = new Set(policy.extraProtectedVerbs)
+  if (!isProtectedCall(inv, extraProtected) || isPreviewOnly(inv)) {
+    return { action: 'executeRead' }
+  }
+  const label = inv.target ? `${inv.verb} ${inv.target}` : inv.verb
+  if (state.readOnly) {
+    const hint = contract.diffVerbs.has(inv.verb) ? '-n --diff --json' : '-n --json'
+    return { action: 'block', error: GuardErrors.readOnlyBlocked(label, hint) }
+  }
+  if (!hasUI) {
+    return {
+      action: 'block',
+      error: GuardErrors.nonInteractiveBlocked(
+        `Approval required for ShotGrid command "${label}".`,
+      ),
+    }
+  }
+  return { action: 'askConfirm', label }
 }
 
 function commandBasename(token: string): string {
@@ -92,10 +136,6 @@ export function detectReadOnlyDisableEnv(command: string): boolean {
     }
   }
   return false
-}
-
-function isPreviewOnly(inv: ShotGridInvocation): boolean {
-  return (inv.flags.validate || inv.flags.dryRun) && !inv.flags.yes
 }
 
 /**

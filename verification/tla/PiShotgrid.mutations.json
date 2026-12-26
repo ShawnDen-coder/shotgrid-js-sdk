@@ -1,0 +1,33 @@
+[
+  [
+    "NoUnapprovedWrite",
+    "  /\\ pc = \"write\" /\\ approved /\\ hasUI /\\ ~ro /\\ ~opaque /\\ IsProtected /\\ ~preview",
+    "  /\\ pc = \"confirm\" /\\ hasUI /\\ ~ro /\\ ~opaque /\\ IsProtected /\\ ~preview"
+  ],
+  ["PreviewBeforeWrite", "  /\\ previews' = previews + 1", "  /\\ previews' = previews"],
+  [
+    "ReadOnlyBlocksWrites",
+    "  /\\ pc = \"blocked\"\n  /\\ settled' = TRUE /\\ pc' = \"done\"\n  /\\ UNCHANGED <<cfg, reads, previews, writes, approved>>",
+    "  /\\ pc = \"blocked\"\n  /\\ settled' = TRUE /\\ pc' = \"done\"\n  /\\ writes' = IF ro /\\ ~opaque /\\ ~preview /\\ IsProtected THEN writes + 1 ELSE writes\n  /\\ approved' = IF ro /\\ ~opaque /\\ ~preview /\\ IsProtected THEN TRUE ELSE approved\n  /\\ previews' = IF ro /\\ ~opaque /\\ ~preview /\\ IsProtected THEN previews + 1 ELSE previews\n  /\\ UNCHANGED <<cfg, reads>>"
+  ],
+  [
+    "UnknownFailClosed",
+    "     ELSE IF ~IsProtected \\/ preview",
+    "     ELSE IF effect # \"write\" \\/ preview"
+  ],
+  [
+    "NonInteractiveSafe",
+    "  /\\ pc = \"blocked\"\n  /\\ settled' = TRUE /\\ pc' = \"done\"\n  /\\ UNCHANGED <<cfg, reads, previews, writes, approved>>",
+    "  /\\ pc = \"blocked\"\n  /\\ settled' = TRUE /\\ pc' = \"done\"\n  /\\ writes' = IF ~hasUI /\\ ~opaque /\\ ~preview /\\ IsProtected /\\ ~ro THEN writes + 1 ELSE writes\n  /\\ approved' = IF ~hasUI /\\ ~opaque /\\ ~preview /\\ IsProtected /\\ ~ro THEN TRUE ELSE approved\n  /\\ previews' = IF ~hasUI /\\ ~opaque /\\ ~preview /\\ IsProtected /\\ ~ro THEN previews + 1 ELSE previews\n  /\\ UNCHANGED <<cfg, reads>>"
+  ],
+  [
+    "OneWriteMax",
+    "  /\\ settled = TRUE\n  /\\ UNCHANGED vars",
+    "  /\\ settled = TRUE\n  /\\ writes' = IF writes = 1 THEN writes + 1 ELSE writes\n  /\\ UNCHANGED <<cfg, pc, reads, previews, approved, settled>>"
+  ],
+  [
+    "NoLateWrite",
+    "  /\\ settled = TRUE\n  /\\ UNCHANGED vars",
+    "  /\\ settled = TRUE\n  /\\ reads' = IF reads = 0 THEN reads + 1 ELSE reads\n  /\\ UNCHANGED <<cfg, pc, previews, writes, approved, settled>>"
+  ]
+]

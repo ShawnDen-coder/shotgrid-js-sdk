@@ -1,0 +1,33 @@
+[
+  ["no_write_in_readonly", "    ro = false := by", "    ro = true := by"],
+  [
+    "write_requires_ui_and_consent",
+    "    hasUI = true ∧ confirmed = true ∧ wrapper = false ∧ isProtected e = true ∧ preview = false := by",
+    "    hasUI = false ∧ confirmed = true ∧ wrapper = false ∧ isProtected e = true ∧ preview = false := by"
+  ],
+  [
+    "opaque_and_override_blocked",
+    "    decideCall e preview ro hasUI confirmed wrapper envOverride = .block := by",
+    "    decideCall e preview ro hasUI confirmed wrapper envOverride = .executeRead := by"
+  ],
+  [
+    "unknown_fail_closed",
+    "    decideCall .unknown preview ro hasUI confirmed wrapper envOverride ≠ .executeRead := by",
+    "    decideCall .unknown preview ro hasUI confirmed wrapper envOverride = .executeRead := by"
+  ],
+  [
+    "preview_allowed_in_readonly",
+    "    decideCall e true ro hasUI confirmed false false = .executeRead := by",
+    "    decideCall e true ro hasUI confirmed false false = .block := by"
+  ],
+  [
+    "ask_confirm_exact",
+    "      ro = false ∧ hasUI = true ∧ confirmed = false := by",
+    "      ro = true ∧ hasUI = true ∧ confirmed = false := by"
+  ],
+  [
+    "config_read_only_fail_closed",
+    "    resolveReadOnly raw = false ↔ raw = .validFalse := by",
+    "    resolveReadOnly raw = false ↔ raw = .invalid := by"
+  ]
+]
