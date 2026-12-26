@@ -2,6 +2,7 @@ import type { ShotGridExtensionConfig, ShotGridSlashCommandSpec } from './config
 import { execCliCommand, loadCliContract } from './contract.ts'
 import { GuardErrors } from './errors.ts'
 import { parseShotGridInvocation } from './invocation.ts'
+import { authorizeDirectCall } from './policy.ts'
 import { presentCliOutput } from './present.ts'
 import { formatPreviewSummary, runPreview } from './preview.ts'
 import { stripControlChars, tokenizeShellCommand } from './shell.ts'
@@ -76,23 +77,7 @@ export async function executeSlashCliCommand(
   const finalArgs = [...built.args]
   let approvedWrite = false
 
-  if (spec.mutating && !hasFlag(finalArgs, ['-n', '--dry-run', '--validate'])) {
-    if (state.readOnly) {
-      ctx.ui.notify(
-        GuardErrors.readOnlyBlocked(spec.cliPath.join(' '), '-n --json').toBlockResult().reason,
-        'warning',
-      )
-      return
-    }
-    if (!ctx.hasUI) {
-      ctx.ui.notify(
-        GuardErrors.nonInteractiveBlocked(`Approval required for /${spec.name}.`).toBlockResult()
-          .reason,
-        'error',
-      )
-      return
-    }
-
+  if (spec.mutating) {
     const contract = await loadCliContract(
       config.cli.executable,
       config.cli.prefixArgs,
@@ -107,8 +92,22 @@ export async function executeSlashCliCommand(
       [config.cli.executable, ...finalArgs],
       contract,
       config.policy,
+      { trustedExecutable: true, prefixLength: config.cli.prefixArgs.length },
     )
-    if (inv) {
+    if (!inv) {
+      ctx.ui.notify(
+        GuardErrors.readOnlyBlocked(spec.cliPath.join(' '), '-n --json').toBlockResult().reason,
+        'error',
+      )
+      return
+    }
+
+    const auth = authorizeDirectCall(inv, state, ctx.hasUI, contract, config.policy)
+    if (auth.action === 'block') {
+      ctx.ui.notify(auth.error.toBlockResult().reason, 'warning')
+      return
+    }
+    if (auth.action === 'askConfirm') {
       const preview = await runPreview(
         inv,
         ctx.cwd,

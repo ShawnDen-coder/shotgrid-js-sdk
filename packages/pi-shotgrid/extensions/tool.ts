@@ -5,6 +5,7 @@ import type { ShotGridExtensionConfig } from './config.ts'
 import { execCliCommand, loadCliContract } from './contract.ts'
 import { GuardErrors } from './errors.ts'
 import { parseShotGridInvocation } from './invocation.ts'
+import { authorizeDirectCall } from './policy.ts'
 import { type PresentationFormat, presentCliOutput } from './present.ts'
 import { formatPreviewSummary, runPreview } from './preview.ts'
 import { stripControlChars } from './shell.ts'
@@ -154,6 +155,7 @@ export function createShotGridTool(
           [config.cli.executable, ...config.cli.prefixArgs, ...cliArgs],
           contract,
           config.policy,
+          { trustedExecutable: true, prefixLength: config.cli.prefixArgs.length },
         )
         if (!inv) {
           return toTextResult(`Unable to parse shotgrid invocation for command "${verb}".`, {
@@ -162,40 +164,17 @@ export function createShotGridTool(
           })
         }
 
-        const extraProtected = new Set(config.policy.extraProtectedVerbs)
-        const isProtected =
-          inv.effect === 'write' ||
-          inv.effect === 'destructive' ||
-          inv.effect === 'unknown' ||
-          extraProtected.has(inv.verb)
-        const isPreview = (inv.flags.validate || inv.flags.dryRun) && !inv.flags.yes
-
+        const auth = authorizeDirectCall(inv, state, ctx.hasUI, contract, config.policy)
         let approvedWrite = false
-        if (isProtected && !isPreview) {
-          if (state.readOnly) {
-            const label = inv.target ? `${inv.verb} ${inv.target}` : inv.verb
-            const hint = contract.diffVerbs.has(inv.verb) ? '-n --diff --json' : '-n --json'
-            const err = GuardErrors.readOnlyBlocked(label, hint)
-            return toTextResult(err.toBlockResult().reason, {
-              ok: false,
-              blocked: true,
-              code: err.code,
-              exitCode: 4,
-            })
-          }
-
-          if (!ctx.hasUI) {
-            const err = GuardErrors.nonInteractiveBlocked(
-              `Approval required for ShotGrid command "${inv.verb}".`,
-            )
-            return toTextResult(err.toBlockResult().reason, {
-              ok: false,
-              blocked: true,
-              code: err.code,
-              exitCode: 4,
-            })
-          }
-
+        if (auth.action === 'block') {
+          return toTextResult(auth.error.toBlockResult().reason, {
+            ok: false,
+            blocked: true,
+            code: auth.error.code,
+            exitCode: 4,
+          })
+        }
+        if (auth.action === 'askConfirm') {
           const preview = await runPreview(
             inv,
             ctx.cwd,
