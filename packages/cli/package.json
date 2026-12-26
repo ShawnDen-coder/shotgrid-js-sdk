@@ -1,7 +1,7 @@
 {
   "name": "shotgrid-cli",
   "version": "0.2.0",
-  "description": "Manage ShotGrid authentication, discover commands and validate query inputs.",
+  "description": "Query, inspect schema and safely update ShotGrid entities from terminals and AI agents.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ShawnDen-coder/shotgrid-js-sdk.git",
@@ -19,8 +19,8 @@
   },
   "scripts": {
     "build": "pnpm --filter shotgrid-js-sdk build && tsc -p tsconfig.json",
-    "typecheck": "pnpm --filter shotgrid-js-sdk build && tsc --noEmit",
-    "test": "pnpm build && node --test tests/*.test.mjs",
+    "typecheck": "pnpm build && tsc --noEmit -p tsconfig.tests.json",
+    "test": "pnpm build && node --experimental-strip-types --no-warnings=ExperimentalWarning --test tests/*.test.ts",
     "test:package": "node ../../scripts/test-packed.mjs"
   },
   "dependencies": {

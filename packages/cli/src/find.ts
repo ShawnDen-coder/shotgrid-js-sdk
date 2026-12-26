@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
-const name = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/)
-const field = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/)
-const id = z.int().positive()
-const link = z.strictObject({ type: name, id })
-const value = z.union([z.string(), z.number(), z.boolean(), z.null(), link])
+export const entityName = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/)
+export const fieldPath = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/)
+export const positiveId = z.int().positive()
+export const entityLink = z.strictObject({ type: entityName, id: positiveId })
+const value = z.union([z.string(), z.number(), z.boolean(), z.null(), entityLink])
 const single = z.enum([
   'is',
   'is_not',
@@ -33,14 +33,14 @@ const calendar = z.enum([
   'in_calendar_year',
 ])
 const condition = z.union([
-  z.tuple([field, single, value]),
-  z.tuple([field, membership, z.array(value).min(1)]),
-  z.tuple([field, membership, value], value),
-  z.tuple([field, range, value, value]),
-  z.tuple([field, range, z.tuple([value, value])]),
-  z.tuple([field, relative, z.int().nonnegative(), unit]),
-  z.tuple([field, relative, z.tuple([z.int().nonnegative(), unit])]),
-  z.tuple([field, calendar, z.int()]),
+  z.tuple([fieldPath, single, value]),
+  z.tuple([fieldPath, membership, z.array(value).min(1)]),
+  z.tuple([fieldPath, membership, value], value),
+  z.tuple([fieldPath, range, value, value]),
+  z.tuple([fieldPath, range, z.tuple([value, value])]),
+  z.tuple([fieldPath, relative, z.int().nonnegative(), unit]),
+  z.tuple([fieldPath, relative, z.tuple([z.int().nonnegative(), unit])]),
+  z.tuple([fieldPath, calendar, z.int()]),
 ])
 const group = z.strictObject({
   filter_operator: z.enum(['all', 'any']),
@@ -49,16 +49,26 @@ const group = z.strictObject({
   },
 })
 
+export const filtersSchema = z.union([group.shape.filters, group])
+
+export const sortOrderItem = z.strictObject({
+  field_name: fieldPath,
+  direction: z.enum(['asc', 'desc']),
+})
+
+export const uniqueFields = z
+  .array(fieldPath)
+  .refine((fields) => new Set(fields).size === fields.length, 'Duplicate fields.')
+
 export const findInput = z
   .strictObject({
-    entity: name.describe('ShotGrid entity API name, including custom entities.'),
-    fields: z
-      .array(field)
-      .refine((fields) => new Set(fields).size === fields.length, 'Duplicate fields.')
-      .default([]),
-    filters: z.union([group.shape.filters, group]).default([]),
+    entity: entityName.describe('ShotGrid entity API name, including custom entities.'),
+    fields: uniqueFields.default([]),
+    filters: filtersSchema.default([]),
+    order: z.array(sortOrderItem).min(1).max(10).optional(),
+    retiredOnly: z.boolean().optional(),
     limit: z.int().min(1).max(500).default(25),
-    page: id.default(1),
+    page: positiveId.default(1),
   })
   .refine(({ page, limit }) => Number.isSafeInteger((page - 1) * limit), {
     path: ['page'],
@@ -67,6 +77,6 @@ export const findInput = z
 
 export const validationResult = z.strictObject({
   valid: z.literal(true),
-  input: findInput,
+  input: z.record(z.string(), z.unknown()),
   unchecked: z.array(z.string()),
 })

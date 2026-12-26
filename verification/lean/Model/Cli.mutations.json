@@ -3,5 +3,11 @@
   ["authorization", "else if ro then .reject", "else if ro then .send"],
   ["prompt_only", "else if interactive then .prompt", "else if !interactive then .prompt"],
   ["preview", "| .validate => .localOnly", "| .validate => .fetch"],
-  ["single_op", "| [op] => some op", "| op :: _ => some op"]
+  ["single_op", "| [op] => some op", "| op :: _ => some op"],
+  [
+    "confirmed_requires_receipt",
+    "else if hasReceipt then .confirmed",
+    "else if !hasReceipt then .confirmed"
+  ],
+  ["unconfirmed_dispatch_is_unknown", "else .unknown", "else .rejected"]
 ]

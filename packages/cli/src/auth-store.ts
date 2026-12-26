@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { InputError } from './input.js'
+import { CliErrors } from './errors.js'
 
 export const authMethod = z.enum(['script', 'password', 'session'])
 export const profileName = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/)
@@ -37,11 +37,7 @@ export type Session = z.infer<typeof savedSession>
 export type Config = z.infer<typeof configSchema>
 
 function storeError() {
-  return new InputError(
-    'Local authentication storage is unavailable or invalid.',
-    undefined,
-    'AUTH_STORAGE_UNAVAILABLE',
-  )
+  return CliErrors.storageUnavailable()
 }
 
 function missing(error: unknown) {
@@ -182,11 +178,7 @@ export function createAuthStore(
         return session
       } catch (error) {
         if (missing(error))
-          throw new InputError(
-            'Run shotgrid auth login to restore this profile.',
-            undefined,
-            'AUTH_REQUIRED',
-          )
+          throw CliErrors.authRequired('Run shotgrid auth login to restore this profile.')
         throw storeError()
       }
     },

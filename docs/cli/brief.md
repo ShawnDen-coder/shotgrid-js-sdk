@@ -2,7 +2,7 @@
 
 # ShotGrid CLI design: from command discovery to verified outcomes
 
-**Design baseline `34da19a` · phase A and phase B authentication implemented.** Offline discovery, `entity find --validate` and authentication profiles are available. Business reads and later phases are still proposals. See the [run instructions](../../packages/cli/README.md). This design is for CLI implementers, SDK maintainers and agent integrators. The `shotgrid-cli` package provides the `shotgrid` executable. Sites, IDs, field values and terminal results are examples, not evidence of a published package.
+**Design baseline `34da19a` · phases A, B and C implemented with top-level `kubectl`-style verbs.** Offline discovery (`commands`, `inspect`), authentication profiles (`auth`), live schema introspection (`entities`, `explain`), bounded reads (`get`, `find`, `summarize`) and safe single-dispatch writes (`create`, `update`, `delete`, `revive` with `--dry-run`, `--diff` and `WRITE_OUTCOME_UNKNOWN` protection) are available; legacy `entity <verb>` and `describe` aliases remain compatible. Phase D (`batch`, `file`) remains a proposal. See the [run instructions](../../packages/cli/README.md). This design is for CLI implementers, SDK maintainers and agent integrators. The `shotgrid-cli` package provides the `shotgrid` executable. Sites, IDs, field values and terminal results are examples, not evidence of a published package.
 
 **Acceptance question:** A user asks for animation tasks in progress. Can an agent that knows only the executable name discover the query, resolve the project and field values, run a bounded read and report whether results are complete? If asked to add an assignee, it must preserve existing assignees and avoid a second write after a lost response.
 

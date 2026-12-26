@@ -1,13 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import type { AuthCredentials, AuthTokens } from 'shotgrid-js-sdk'
 import { createAuthStore, type Profile, profileName, type Session } from './auth-store.js'
-import { InputError } from './input.js'
+import { CliError, CliErrors } from './errors.js'
+import type { AuthContext } from './types.js'
 
-export interface AuthContext {
-  signal: AbortSignal
-  timeoutMs: number
-  prompt?: (question: string, secret?: boolean) => Promise<string>
-}
+export type { AuthContext }
 
 const weekMs = 7 * 24 * 60 * 60 * 1000
 const sizeLimit = 64 * 1024
@@ -22,10 +19,10 @@ const envNames = [
 ] as const
 
 function invalid(message: string, path?: string): never {
-  throw new InputError(message, path, 'CONFIG_INVALID')
+  throw CliErrors.configInvalid(message, path)
 }
 
-function rootSite(value: string, path: string) {
+export function rootSite(value: string, path: string) {
   try {
     if (!/^https:\/\/[^\s\\/@?#]+\/?$/i.test(value)) throw new Error()
     return new URL(value).origin
@@ -37,7 +34,7 @@ function rootSite(value: string, path: string) {
   }
 }
 
-function environment(env: NodeJS.ProcessEnv) {
+export function environment(env: NodeJS.ProcessEnv) {
   if (!envNames.some((name) => env[name] !== undefined)) return
   const present = (name: (typeof envNames)[number]) => env[name] !== undefined
   const required = (name: (typeof envNames)[number]) => {
@@ -86,10 +83,10 @@ function environment(env: NodeJS.ProcessEnv) {
 function reauthenticate(
   message = 'Run shotgrid auth login or provide fresh ShotGrid credentials.',
 ): never {
-  throw new InputError(message, undefined, 'AUTH_REQUIRED')
+  throw CliErrors.authRequired(message)
 }
 
-async function exchange(site: string, credentials: AuthCredentials, context: AuthContext) {
+export async function exchange(site: string, credentials: AuthCredentials, context: AuthContext) {
   const { AuthService, AuthServiceError } = await import('shotgrid-js-sdk')
   const service = new AuthService({
     baseUrl: site,
@@ -104,11 +101,7 @@ async function exchange(site: string, credentials: AuthCredentials, context: Aut
     context.signal.throwIfAborted()
     if (error instanceof AuthServiceError && [400, 401, 403].includes(error.status ?? 0))
       reauthenticate('ShotGrid rejected the credentials. Provide fresh credentials and try again.')
-    throw new InputError(
-      'No usable token response was received from ShotGrid.',
-      undefined,
-      'REQUEST_FAILED',
-    )
+    throw CliErrors.requestFailed('No usable token response was received from ShotGrid.')
   }
 }
 
@@ -125,28 +118,26 @@ function tokens(profile: Profile, result: AuthTokens): Session {
 
 export async function login(_: unknown, context: AuthContext) {
   if (!context.prompt)
-    throw new InputError(
+    throw new CliError(
       'Run shotgrid auth login in an interactive terminal, or supply credentials via the environment.',
       undefined,
       'INTERACTION_REQUIRED',
     )
   if (process.platform !== 'win32')
-    throw new InputError(
+    throw CliErrors.storageUnavailable(
       'Local sign-in storage is currently supported on Windows. Use environment credentials on this platform.',
-      undefined,
-      'AUTH_STORAGE_UNAVAILABLE',
     )
   const ask = context.prompt
   const store = createAuthStore(context.signal)
   const name = profileName.safeParse((await ask('Profile name [default]: ')).trim() || 'default')
   if (!name.success)
-    throw new InputError(
+    throw CliErrors.invalidInput(
       'Use 1–64 letters, digits, hyphens or underscores for the profile name.',
       'name',
     )
   const previous = (await store.read()).profiles.find((item) => item.name === name.data)
   if (previous && (await ask(`Replace profile ${name.data}? [y/N]: `)).trim().toLowerCase() !== 'y')
-    throw new InputError('The existing profile was not changed.', 'name')
+    throw CliErrors.invalidInput('The existing profile was not changed.', 'name')
   const site = rootSite((await ask('ShotGrid HTTPS site: ')).trim(), 'site')
   const choice = (
     await ask('Method: [1] Username and password, [2] Script, [3] Session token: ')
@@ -184,7 +175,7 @@ export async function login(_: unknown, context: AuthContext) {
       }
       break
     default:
-      throw new InputError('Choose method 1, 2 or 3.', 'method')
+      throw CliErrors.invalidInput('Choose method 1, 2 or 3.', 'method')
   }
   const result = await exchange(site, credentials, context)
   const item: Profile = {
@@ -197,7 +188,10 @@ export async function login(_: unknown, context: AuthContext) {
   return await store.locked(async () => {
     const config = await store.read()
     if (config.profiles.find((entry) => entry.name === item.name)?.id !== previous?.id)
-      throw new InputError('This profile changed in another terminal. Run login again.', 'name')
+      throw CliErrors.invalidInput(
+        'This profile changed in another terminal. Run login again.',
+        'name',
+      )
     await store.save(tokens(item, result))
     try {
       await store.write({
@@ -237,7 +231,10 @@ export async function use({ name }: { name: string }, context: AuthContext) {
     const config = await store.read()
     const item = config.profiles.find((entry) => entry.name === name)
     if (!item)
-      throw new InputError('Unknown authentication profile. Run shotgrid auth list.', 'name')
+      throw CliErrors.invalidInput(
+        'Unknown authentication profile. Run shotgrid auth list.',
+        'name',
+      )
     await store.write({ ...config, current: name })
     return { data: summarize(item), text: `Selected profile ${name}. No connection was made.` }
   })
@@ -282,12 +279,10 @@ export async function getProfileSession(
     try {
       result = await refresh(site, session.refreshToken)
     } catch (error) {
-      if (error instanceof InputError && error.code === 'AUTH_REQUIRED') throw error
-      if (error instanceof InputError && error.code === 'REQUEST_FAILED')
-        throw new InputError(
+      if (error instanceof CliError && error.code === 'AUTH_REQUIRED') throw error
+      if (error instanceof CliError && error.code === 'REQUEST_FAILED')
+        throw CliErrors.requestFailed(
           'Token renewal was not confirmed. Run shotgrid auth login before trying again.',
-          undefined,
-          'REQUEST_FAILED',
         )
       throw error
     }

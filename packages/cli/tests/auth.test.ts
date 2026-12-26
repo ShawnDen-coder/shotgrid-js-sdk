@@ -1,41 +1,48 @@
 import assert from 'node:assert/strict'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createServer } from 'node:https'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import test, { type TestContext } from 'node:test'
 import { promisify } from 'node:util'
 import { getProfileSession } from '../dist/auth-commands.js'
-import { createAuthStore } from '../dist/auth-store.js'
+import { createAuthStore, type Profile, type Session } from '../dist/auth-store.js'
+import { baseEnv, runCliAsync } from './helpers/cli-runner.ts'
+import { generateLoopbackCert } from './helpers/tls.ts'
 
 const run = promisify(execFile)
-const bin = fileURLToPath(new URL('../dist/main.js', import.meta.url))
 const authModule = new URL('../dist/auth-commands.js', import.meta.url).href
 const signal = () => AbortSignal.timeout(15000)
 const sentinel = 'SECRET-sentinel-for-auth-fixture'
-const baseEnv = process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot } : {}
 
-async function directory(t) {
+async function directory(t: TestContext) {
   const path = await mkdtemp(join(tmpdir(), 'shotgrid-auth-'))
   t.after(() => rm(path, { recursive: true, force: true }))
   return path
 }
 
-async function cli(args, home, extra = {}, expected = 0) {
-  const result = await run(process.execPath, [bin, ...args, '--json'], {
-    timeout: 15000,
-    env: { ...baseEnv, HOME: home, USERPROFILE: home, LOCALAPPDATA: home, ...extra },
-  }).catch((error) => error)
-  assert.equal(result.code ?? 0, expected, result.stderr)
-  assert.equal(expected ? result.stdout : result.stderr, '')
-  assert.ok(!`${result.stdout}${result.stderr}`.includes(sentinel))
-  return JSON.parse(expected ? result.stderr : result.stdout)
+async function cli(
+  args: readonly string[],
+  home: string,
+  extra: NodeJS.ProcessEnv = {},
+  expected = 0,
+) {
+  const env: NodeJS.ProcessEnv = {
+    HOME: home,
+    USERPROFILE: home,
+    LOCALAPPDATA: home,
+    ...extra,
+  }
+  const { stdout, stderr } = await runCliAsync([...args, '--json'], env, expected, sentinel)
+  assert.equal(expected ? stdout : stderr, '')
+  return JSON.parse(expected ? stderr : stdout)
 }
 
-function sample(overrides = {}) {
+function sample(overrides: Partial<Session> = {}): Session {
   return {
     name: 'studio',
     id: randomUUID(),
@@ -54,54 +61,31 @@ const profileOf = ({
   refreshToken: _refresh,
   accessExpiresAt: _expires,
   ...profile
-}) => profile
+}: Session): Profile => profile
 
-async function fixture(t, handler) {
+async function fixture(
+  t: TestContext,
+  handler: (req: IncomingMessage, res: ServerResponse, fields: URLSearchParams) => void,
+) {
   const path = await directory(t)
   const cert = join(path, 'test.crt')
-  const key = join(path, 'test.key')
-  const config = join(path, 'openssl.cnf')
-  // Use a config file so this fixture also works with macOS LibreSSL.
-  await writeFile(
-    config,
-    '[req]\nprompt=no\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\nCN=localhost\n[ext]\nsubjectAltName=IP:127.0.0.1\n',
-  )
-  execFileSync(
-    'openssl',
-    [
-      'req',
-      '-x509',
-      '-newkey',
-      'rsa:2048',
-      '-nodes',
-      '-days',
-      '1',
-      '-config',
-      config,
-      '-keyout',
-      key,
-      '-out',
-      cert,
-    ],
-    { stdio: 'ignore' },
-  )
-  const server = createServer(
-    { cert: await readFile(cert), key: await readFile(key) },
-    async (req, res) => {
-      const chunks = []
-      for await (const chunk of req) chunks.push(chunk)
-      handler(req, res, new URLSearchParams(Buffer.concat(chunks).toString()))
-    },
-  )
-  await new Promise((resolve, reject) => {
-    server.on('error', reject)
-    server.listen(0, '127.0.0.1', resolve)
+  const { certPem, keyPem } = generateLoopbackCert()
+  await writeFile(cert, certPem)
+  const server = createServer({ cert: certPem, key: keyPem }, async (req, res) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of req) chunks.push(chunk as Buffer)
+    handler(req, res, new URLSearchParams(Buffer.concat(chunks).toString()))
   })
-  t.after(() => new Promise((resolve) => server.close(resolve)))
-  return { path, cert, site: `https://127.0.0.1:${server.address().port}` }
+  await new Promise<void>((resolve, reject) => {
+    server.on('error', reject)
+    server.listen(0, '127.0.0.1', () => resolve())
+  })
+  t.after(() => new Promise<void>((resolve) => server.close(() => resolve())))
+  const port = (server.address() as AddressInfo).port
+  return { path, cert, site: `https://127.0.0.1:${port}` }
 }
 
-function respond(res, status = 200) {
+function respond(res: ServerResponse, status = 200) {
   res.writeHead(status, { 'Content-Type': 'application/json' })
   res.end(
     JSON.stringify(
@@ -120,10 +104,10 @@ function respond(res, status = 200) {
 test('discovery and validation stay offline; missing or mixed credentials fail closed', async (t) => {
   const home = await directory(t)
   const env = { SHOTGRID_BASE_URL: 'not-a-site', SHOTGRID_SCRIPT_KEY: sentinel }
-  const describe = await cli(['describe', 'auth', 'status'], home, env)
-  assert.equal(describe.data.requiresAuth, true)
-  assert.equal(describe.data.capabilities.execute, true)
-  assert.equal((await cli(['entity', 'find', 'Task', '--validate'], home, env)).data.valid, true)
+  const described = await cli(['inspect', 'auth', 'status'], home, env)
+  assert.equal(described.data.requiresAuth, true)
+  assert.equal(described.data.capabilities.execute, true)
+  assert.equal((await cli(['find', 'Task', '--validate'], home, env)).data.valid, true)
   assert.equal((await cli(['auth', 'status'], home, env, 3)).error.code, 'CONFIG_INVALID')
   assert.equal((await cli(['auth', 'status'], home, {}, 3)).error.code, 'AUTH_REQUIRED')
   assert.equal((await cli(['auth', 'login'], home, {}, 2)).error.code, 'INTERACTION_REQUIRED')
@@ -156,8 +140,14 @@ test('interactive login on macOS and Linux stops before prompting or writing loc
 })
 
 test('real CLI exchanges each environment credential group over HTTPS and redacts replies', async (t) => {
-  const requests = []
+  const requests: {
+    url?: string
+    grant: string | null
+    twoFactor: string | null
+    credentialsMatch?: boolean
+  }[] = []
   const { path, site, cert } = await fixture(t, (req, res, fields) => {
+    const grant = fields.get('grant_type') ?? ''
     requests.push({
       url: req.url,
       grant: fields.get('grant_type'),
@@ -166,12 +156,12 @@ test('real CLI exchanges each environment credential group over HTTPS and redact
         client_credentials: fields.get('client_secret') === sentinel,
         password: fields.get('username') === 'operator' && fields.get('password') === sentinel,
         session_token: fields.get('session_token') === sentinel,
-      }[fields.get('grant_type')],
+      }[grant],
     })
     respond(res, fields.get('client_id') === 'rejected' ? 401 : 200)
   })
   const env = { SHOTGRID_BASE_URL: site, NODE_EXTRA_CA_CERTS: cert }
-  const cases = [
+  const cases: [string, Record<string, string>][] = [
     ['script', { SHOTGRID_SCRIPT_NAME: 'script', SHOTGRID_SCRIPT_KEY: sentinel }],
     [
       'password',
@@ -215,10 +205,10 @@ test('an uncertain renewal is not replayed; expired local sessions are not opene
   let session = sample()
   let calls = 0
   const store = {
-    locked: (action) => action(),
-    read: async () => ({ current: 'studio', profiles: [profileOf(session)] }),
+    locked: <T>(action: () => Promise<T>) => action(),
+    read: async () => ({ version: 1 as const, current: 'studio', profiles: [profileOf(session)] }),
     load: async () => session,
-    save: async (value) => {
+    save: async (value: Session) => {
       session = value
     },
   }

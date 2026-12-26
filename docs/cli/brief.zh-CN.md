@@ -2,7 +2,7 @@
 
 # ShotGrid CLI 设计：让 Agent 从发现命令走到确认结果
 
-**设计基线 `34da19a` · 阶段 A 和 B 的认证切片已实现。** 当前支持离线发现、`entity find --validate` 和认证 profile；业务读取及后续阶段仍为提案。见[运行说明](../../packages/cli/README.zh-CN.md)。本文面向 CLI 实现者、SDK 维护者和接入 Agent 的开发者。`shotgrid-cli` 包提供 `shotgrid` 命令。所有站点、ID、字段值和终端结果均为示例。本文不代表 npm 上已有对应版本。
+**设计基线 `34da19a` · 阶段 A、B、C 已按 `kubectl` 顶层语义动词实现。** 当前已支持离线发现（`commands`、`inspect`）、认证 profile（`auth`）、站点 Schema 自省（`entities`、`explain`）、有界读取与聚合（`get`、`find`、`summarize`）以及单次发送的安全写入（`create`、`update`、`delete`、`revive`，含 `--dry-run`、`--diff` 与 `WRITE_OUTCOME_UNKNOWN` 保护），并向下兼容 `entity <verb>` 与 `describe` 别名；阶段 D（`batch`、`file`）仍为提案。见[运行说明](../../packages/cli/README.zh-CN.md)。本文面向 CLI 实现者、SDK 维护者和接入 Agent 的开发者。`shotgrid-cli` 包提供 `shotgrid` 命令。所有站点、ID、字段值和终端结果均为示例。本文不代表 npm 上已有对应版本。
 
 **验收问题：** 用户只说“查项目里正在做的动画任务”。一个只知道可执行文件名、没有读过手册的 Agent，能否找到查询入口、确认项目和字段含义、执行有界查询，并如实告诉用户结果是否完整？如果用户随后说“加一位负责人”，它还必须保留原负责人，且不能在响应丢失后重复写入。
 
