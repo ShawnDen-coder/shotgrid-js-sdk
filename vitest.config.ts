@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
@@ -6,7 +7,7 @@ export default defineConfig({
       {
         test: {
           name: 'sdk',
-          root: 'packages/sdk',
+          root: resolve(import.meta.dirname, 'packages/sdk'),
           include: ['tests/*.test.ts'],
           environment: 'node',
           testTimeout: 15_000,
@@ -15,7 +16,7 @@ export default defineConfig({
       {
         test: {
           name: 'cli',
-          root: 'packages/cli',
+          root: resolve(import.meta.dirname, 'packages/cli'),
           include: ['tests/*.test.ts'],
           environment: 'node',
           testTimeout: 30_000,
