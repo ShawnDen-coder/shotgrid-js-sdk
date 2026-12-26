@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
 import axios, { type AxiosAdapter, AxiosError, AxiosHeaders } from 'axios'
+import { test } from 'vitest'
 import { AuthService, ShotGridClient } from '../src/index'
 
 const credentials = {

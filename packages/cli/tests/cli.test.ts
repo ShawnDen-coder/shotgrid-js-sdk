@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import { onTestFinished, test } from 'vitest'
 import { buildRegistry, commands, type describe } from '../dist/registry.js'
 import type { Descriptor } from '../src/types.ts'
 import { baseEnv, cliBin, runCliJsonSync, runCliSync } from './helpers/cli-runner.ts'
@@ -142,9 +142,9 @@ test('catalog search, filters, pagination and descriptor links agree with the re
   }
 })
 
-test('equivalent flags, file and stdin yield identical normalized inputs', (t) => {
+test('equivalent flags, file and stdin yield identical normalized inputs', () => {
   const dir = mkdtempSync(join(tmpdir(), 'shotgrid-cli-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   const file = join(dir, '查询 request.json')
   const request = {
     entity: 'CustomEntity32',
@@ -348,11 +348,13 @@ function requireBuiltinChildProcess() {
 
 test('idle stdin has a bounded deadline and produces exactly one structured failure', {
   timeout: 5500,
-}, async (t) => {
+}, async () => {
   const child = spawn(process.execPath, [cliBin, ...stdin, '--timeout-ms', '50', '--json'], {
     env: baseEnv,
   })
-  t.after(() => child.kill())
+  onTestFinished(() => {
+    child.kill()
+  })
   let stderr = ''
   let stdout = ''
   child.stderr.on('data', (chunk: Buffer) => {

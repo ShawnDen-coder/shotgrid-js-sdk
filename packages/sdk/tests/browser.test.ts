@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
-import test from 'node:test'
 import { build } from 'vite'
+import { test } from 'vitest'
+
+const sdkRoot = resolve(import.meta.dirname, '..')
 
 async function browserModules(entry: Record<string, string>) {
   const result = await build({
+    root: sdkRoot,
     configFile: false,
     logLevel: 'silent',
     build: { write: false, minify: false, target: 'es2022', lib: { entry, formats: ['es'] } },
@@ -19,10 +22,10 @@ async function browserModules(entry: Record<string, string>) {
 
 test('browser RPC and framework recipes do not bundle the server SDK or server router', async () => {
   const modules = await browserModules({
-    rpc: resolve('examples/fullstack/browser/client.ts'),
-    http: resolve('examples/fullstack/browser/http.ts'),
-    react: resolve('examples/fullstack/browser/react.ts'),
-    vue: resolve('examples/fullstack/browser/vue.ts'),
+    rpc: resolve(sdkRoot, 'examples/fullstack/browser/client.ts'),
+    http: resolve(sdkRoot, 'examples/fullstack/browser/http.ts'),
+    react: resolve(sdkRoot, 'examples/fullstack/browser/react.ts'),
+    vue: resolve(sdkRoot, 'examples/fullstack/browser/vue.ts'),
   })
   const forbidden = modules.filter((id) =>
     /\/src\/(auth|client|http)\b|\/fullstack\/server\/|\/@orpc\/server\//.test(id),
@@ -32,6 +35,6 @@ test('browser RPC and framework recipes do not bundle the server SDK or server r
 })
 
 test('core SDK also bundles for browsers without Node logging or Node builtin shims', async () => {
-  const modules = await browserModules({ sdk: resolve('src/index.ts') })
+  const modules = await browserModules({ sdk: resolve(sdkRoot, 'src/index.ts') })
   assert.ok(!modules.some((id) => id.includes('browser-external') || id.startsWith('node:')))
 })

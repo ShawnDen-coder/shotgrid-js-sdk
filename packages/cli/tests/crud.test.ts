@@ -4,8 +4,8 @@ import { createServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test, { type TestContext } from 'node:test'
 import type { FieldSchemaInfo } from 'shotgrid-js-sdk'
+import { onTestFinished, test } from 'vitest'
 import { runCliAsync } from './helpers/cli-runner.ts'
 import { generateLoopbackCert } from './helpers/tls.ts'
 
@@ -105,9 +105,9 @@ const restToEntity: Record<string, string> = {
   custom_entity04: 'CustomEntity04',
 }
 
-async function createMockShotGrid(t: TestContext, options: { hangWrites?: boolean } = {}) {
+async function createMockShotGrid(options: { hangWrites?: boolean } = {}) {
   const home = await mkdtemp(join(tmpdir(), 'shotgrid-crud-'))
-  t.after(() => rm(home, { recursive: true, force: true }))
+  onTestFinished(() => rm(home, { recursive: true, force: true }))
   const certFile = join(home, 'ca.crt')
   const { certPem, keyPem } = generateLoopbackCert()
   await writeFile(certFile, certPem)
@@ -349,7 +349,7 @@ async function createMockShotGrid(t: TestContext, options: { hangWrites?: boolea
     server.on('error', reject)
     server.listen(0, '127.0.0.1', () => resolve())
   })
-  t.after(() => {
+  onTestFinished(() => {
     server.close()
     server.closeAllConnections()
   })
@@ -372,8 +372,8 @@ async function createMockShotGrid(t: TestContext, options: { hangWrites?: boolea
   return { execCli, log, db }
 }
 
-test('end-to-end schema introspection, get, find, summarize and output formats work over HTTPS', async (t) => {
-  const { execCli } = await createMockShotGrid(t)
+test('end-to-end schema introspection, get, find, summarize and output formats work over HTTPS', async () => {
+  const { execCli } = await createMockShotGrid()
 
   const entitiesJson = JSON.parse((await execCli(['entities', '--custom', '--json'])).stdout)
   assert.equal(entitiesJson.ok, true)
@@ -461,8 +461,8 @@ test('end-to-end schema introspection, get, find, summarize and output formats w
   assert.equal(summary.data.summaries.id, 100)
 })
 
-test('end-to-end create, diff, multi-entity add/remove, delete and revive preserve data integrity', async (t) => {
-  const { execCli } = await createMockShotGrid(t)
+test('end-to-end create, diff, multi-entity add/remove, delete and revive preserve data integrity', async () => {
+  const { execCli } = await createMockShotGrid()
 
   const quietCreate = (
     await execCli([
@@ -514,7 +514,7 @@ test('end-to-end create, diff, multi-entity add/remove, delete and revive preser
   ])
 
   const tempDir = await mkdtemp(join(tmpdir(), 'sg-payload-'))
-  t.after(() => rm(tempDir, { recursive: true, force: true }))
+  onTestFinished(() => rm(tempDir, { recursive: true, force: true }))
   const unsafeJson = join(tempDir, 'unsafe.json')
   await writeFile(
     unsafeJson,
@@ -564,8 +564,8 @@ test('end-to-end create, diff, multi-entity add/remove, delete and revive preser
   assert.equal(JSON.parse((await execCli(['get', 'Task/100', '--json'])).stdout).data.id, 100)
 })
 
-test('a hung write dispatches at most once and exits 7 with WRITE_OUTCOME_UNKNOWN and verify_result', async (t) => {
-  const { execCli, log } = await createMockShotGrid(t, { hangWrites: true })
+test('a hung write dispatches at most once and exits 7 with WRITE_OUTCOME_UNKNOWN and verify_result', async () => {
+  const { execCli, log } = await createMockShotGrid({ hangWrites: true })
 
   const failed = JSON.parse(
     (

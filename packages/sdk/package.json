@@ -29,7 +29,7 @@
     "build": "vite build",
     "prepack": "node ../../scripts/sdk-docs.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "vitest run --config ../../vitest.config.ts --project sdk",
     "test:package": "node --test tests/package.test.mjs && tsc --noEmit -p tests/package/tsconfig.json && node ../../scripts/test-packed.mjs"
   },
   "devDependencies": {

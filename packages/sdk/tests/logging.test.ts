@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
 import axios, { AxiosError } from 'axios'
+import { test } from 'vitest'
 import { AuthService, ShotGridClientError } from '../src'
 
 test('auth logging never forwards raw exception text or credentials', async () => {

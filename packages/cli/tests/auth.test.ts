@@ -7,8 +7,8 @@ import { createServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test, { type TestContext } from 'node:test'
 import { promisify } from 'node:util'
+import { onTestFinished, test } from 'vitest'
 import { getProfileSession } from '../dist/auth-commands.js'
 import { createAuthStore, type Profile, type Session } from '../dist/auth-store.js'
 import { baseEnv, runCliAsync } from './helpers/cli-runner.ts'
@@ -19,9 +19,9 @@ const authModule = new URL('../dist/auth-commands.js', import.meta.url).href
 const signal = () => AbortSignal.timeout(15000)
 const sentinel = 'SECRET-sentinel-for-auth-fixture'
 
-async function directory(t: TestContext) {
+async function directory() {
   const path = await mkdtemp(join(tmpdir(), 'shotgrid-auth-'))
-  t.after(() => rm(path, { recursive: true, force: true }))
+  onTestFinished(() => rm(path, { recursive: true, force: true }))
   return path
 }
 
@@ -64,10 +64,9 @@ const profileOf = ({
 }: Session): Profile => profile
 
 async function fixture(
-  t: TestContext,
   handler: (req: IncomingMessage, res: ServerResponse, fields: URLSearchParams) => void,
 ) {
-  const path = await directory(t)
+  const path = await directory()
   const cert = join(path, 'test.crt')
   const { certPem, keyPem } = generateLoopbackCert()
   await writeFile(cert, certPem)
@@ -80,7 +79,7 @@ async function fixture(
     server.on('error', reject)
     server.listen(0, '127.0.0.1', () => resolve())
   })
-  t.after(() => new Promise<void>((resolve) => server.close(() => resolve())))
+  onTestFinished(() => new Promise<void>((resolve) => server.close(() => resolve())))
   const port = (server.address() as AddressInfo).port
   return { path, cert, site: `https://127.0.0.1:${port}` }
 }
@@ -101,8 +100,8 @@ function respond(res: ServerResponse, status = 200) {
   )
 }
 
-test('discovery and validation stay offline; missing or mixed credentials fail closed', async (t) => {
-  const home = await directory(t)
+test('discovery and validation stay offline; missing or mixed credentials fail closed', async () => {
+  const home = await directory()
   const env = { SHOTGRID_BASE_URL: 'not-a-site', SHOTGRID_SCRIPT_KEY: sentinel }
   const described = await cli(['inspect', 'auth', 'status'], home, env)
   assert.equal(described.data.requiresAuth, true)
@@ -114,16 +113,16 @@ test('discovery and validation stay offline; missing or mixed credentials fail c
   assert.deepEqual((await cli(['auth', 'list'], home, env)).data, { current: null, profiles: [] })
 })
 
-test('interactive login on macOS and Linux stops before prompting or writing local files', {
-  skip: !['darwin', 'linux'].includes(process.platform),
-}, async (t) => {
-  const home = await directory(t)
-  const result = await run(
-    process.execPath,
-    [
-      '--input-type=module',
-      '-e',
-      `
+test.skipIf(!['darwin', 'linux'].includes(process.platform))(
+  'interactive login on macOS and Linux stops before prompting or writing local files',
+  async () => {
+    const home = await directory()
+    const result = await run(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `
     import assert from 'node:assert/strict';
     import { login } from ${JSON.stringify(authModule)};
     await assert.rejects(
@@ -132,21 +131,22 @@ test('interactive login on macOS and Linux stops before prompting or writing loc
       { code: 'AUTH_STORAGE_UNAVAILABLE', message: /Use environment credentials/ },
     );
   `,
-    ],
-    { env: { HOME: home, LOCALAPPDATA: home }, timeout: 10000 },
-  )
-  assert.equal(result.stdout + result.stderr, '')
-  assert.deepEqual(await readdir(home), [])
-})
+      ],
+      { env: { HOME: home, LOCALAPPDATA: home }, timeout: 10000 },
+    )
+    assert.equal(result.stdout + result.stderr, '')
+    assert.deepEqual(await readdir(home), [])
+  },
+)
 
-test('real CLI exchanges each environment credential group over HTTPS and redacts replies', async (t) => {
+test('real CLI exchanges each environment credential group over HTTPS and redacts replies', async () => {
   const requests: {
     url?: string
     grant: string | null
     twoFactor: string | null
     credentialsMatch?: boolean
   }[] = []
-  const { path, site, cert } = await fixture(t, (req, res, fields) => {
+  const { path, site, cert } = await fixture((req, res, fields) => {
     const grant = fields.get('grant_type') ?? ''
     requests.push({
       url: req.url,
@@ -227,22 +227,22 @@ test('an uncertain renewal is not replayed; expired local sessions are not opene
   )
 })
 
-test('Windows password login persists tokens but not the password or two-factor code', {
-  skip: process.platform !== 'win32',
-  timeout: 20000,
-}, async (t) => {
-  const { path, site, cert } = await fixture(t, (_req, res, fields) => {
-    assert.equal(fields.get('grant_type'), 'password')
-    assert.equal(fields.get('password'), `${sentinel}-password`)
-    assert.equal(fields.get('auth_token'), '123456')
-    respond(res)
-  })
-  const result = await run(
-    process.execPath,
-    [
-      '--input-type=module',
-      '-e',
-      `
+test.skipIf(process.platform !== 'win32')(
+  'Windows password login persists tokens but not the password or two-factor code',
+  { timeout: 20000 },
+  async () => {
+    const { path, site, cert } = await fixture((_req, res, fields) => {
+      assert.equal(fields.get('grant_type'), 'password')
+      assert.equal(fields.get('password'), `${sentinel}-password`)
+      assert.equal(fields.get('auth_token'), '123456')
+      respond(res)
+    })
+    const result = await run(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `
     import assert from 'node:assert/strict';
     import { login } from ${JSON.stringify(authModule)};
     const answers = ['studio', process.env.FIXTURE_SITE, '1', 'operator', process.env.FIXTURE_PASSWORD, '123456'];
@@ -251,61 +251,63 @@ test('Windows password login persists tokens but not the password or two-factor 
       prompt: async (_, secret = false) => { hidden.push(secret); return answers.shift(); } });
     assert.deepEqual(hidden, [false, false, false, false, true, true]);
   `,
-    ],
-    {
-      env: {
-        ...baseEnv,
-        LOCALAPPDATA: path,
-        NODE_EXTRA_CA_CERTS: cert,
-        FIXTURE_SITE: site,
-        FIXTURE_PASSWORD: `${sentinel}-password`,
+      ],
+      {
+        env: {
+          ...baseEnv,
+          LOCALAPPDATA: path,
+          NODE_EXTRA_CA_CERTS: cert,
+          FIXTURE_SITE: site,
+          FIXTURE_PASSWORD: `${sentinel}-password`,
+        },
+        timeout: 15000,
       },
-      timeout: 15000,
-    },
-  )
-  assert.equal(result.stdout + result.stderr, '')
-  const store = createAuthStore(signal(), join(path, 'shotgrid-cli'))
-  const config = await store.read()
-  assert.equal(config.current, 'studio')
-  const saved = await store.load(config.profiles[0])
-  assert.equal(saved.accessToken, `${sentinel}-new`)
-  assert.ok(!JSON.stringify(saved).includes(`${sentinel}-password`))
-  assert.ok(!Object.hasOwn(saved, 'authToken'))
-  assert.equal((await cli(['auth', 'status'], path)).data.verified, false)
-})
+    )
+    assert.equal(result.stdout + result.stderr, '')
+    const store = createAuthStore(signal(), join(path, 'shotgrid-cli'))
+    const config = await store.read()
+    assert.equal(config.current, 'studio')
+    const saved = await store.load(config.profiles[0])
+    assert.equal(saved.accessToken, `${sentinel}-new`)
+    assert.ok(!JSON.stringify(saved).includes(`${sentinel}-password`))
+    assert.ok(!Object.hasOwn(saved, 'authToken'))
+    assert.equal((await cli(['auth', 'status'], path)).data.verified, false)
+  },
+)
 
-test('Windows DPAPI profiles survive process boundaries and only one terminal renews', {
-  skip: process.platform !== 'win32',
-  timeout: 30000,
-}, async (t) => {
-  let exchanges = 0
-  const { path, site, cert } = await fixture(t, (_req, res, fields) => {
-    assert.equal(fields.get('grant_type'), 'refresh_token')
-    assert.equal(fields.get('refresh_token'), `${sentinel}-refresh`)
-    exchanges++
-    setTimeout(() => respond(res), 500)
-  })
-  const store = createAuthStore(signal(), join(path, 'shotgrid-cli'))
-  const session = sample({ site })
-  await store.locked(async () => {
-    await store.save(session)
-    await store.write({ version: 1, current: session.name, profiles: [profileOf(session)] })
-  })
-  assert.ok(
-    !(await readFile(join(path, 'shotgrid-cli', `${session.id}.dpapi`), 'ascii')).includes(
-      sentinel,
-    ),
-  )
-  assert.equal((await cli(['auth', 'use', session.name], path)).data.name, session.name)
-  const env = { NODE_EXTRA_CA_CERTS: cert }
-  const results = await Promise.all([
-    cli(['auth', 'status'], path, env),
-    cli(['auth', 'status'], path, env),
-  ])
-  assert.deepEqual(results.map(({ data }) => data.verified).sort(), [false, true])
-  assert.equal(exchanges, 1)
-  assert.equal((await cli(['auth', 'logout'], path)).data.removed, session.name)
-  await assert.rejects(readFile(join(path, 'shotgrid-cli', `${session.id}.dpapi`)), {
-    code: 'ENOENT',
-  })
-})
+test.skipIf(process.platform !== 'win32')(
+  'Windows DPAPI profiles survive process boundaries and only one terminal renews',
+  { timeout: 30000 },
+  async () => {
+    let exchanges = 0
+    const { path, site, cert } = await fixture((_req, res, fields) => {
+      assert.equal(fields.get('grant_type'), 'refresh_token')
+      assert.equal(fields.get('refresh_token'), `${sentinel}-refresh`)
+      exchanges++
+      setTimeout(() => respond(res), 500)
+    })
+    const store = createAuthStore(signal(), join(path, 'shotgrid-cli'))
+    const session = sample({ site })
+    await store.locked(async () => {
+      await store.save(session)
+      await store.write({ version: 1, current: session.name, profiles: [profileOf(session)] })
+    })
+    assert.ok(
+      !(await readFile(join(path, 'shotgrid-cli', `${session.id}.dpapi`), 'ascii')).includes(
+        sentinel,
+      ),
+    )
+    assert.equal((await cli(['auth', 'use', session.name], path)).data.name, session.name)
+    const env = { NODE_EXTRA_CA_CERTS: cert }
+    const results = await Promise.all([
+      cli(['auth', 'status'], path, env),
+      cli(['auth', 'status'], path, env),
+    ])
+    assert.deepEqual(results.map(({ data }) => data.verified).sort(), [false, true])
+    assert.equal(exchanges, 1)
+    assert.equal((await cli(['auth', 'logout'], path)).data.removed, session.name)
+    await assert.rejects(readFile(join(path, 'shotgrid-cli', `${session.id}.dpapi`)), {
+      code: 'ENOENT',
+    })
+  },
+)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { onTestFinished, test, vi } from 'vitest'
 import { fixture } from './helpers'
 
 const path = '/entity/human_users/2/image/_upload'
@@ -8,26 +8,27 @@ const bytes = Uint8Array.of(0, 1, 255)
 const options = { filename: 'avatar.png', contentType: 'image/png' }
 
 for (const storage of ['sg', 's3']) {
-  test(`single-part ${storage} transfer separates signed PUT from authenticated completion`, async (t) => {
+  test(`single-part ${storage} transfer separates signed PUT from authenticated completion`, async () => {
     const url =
       storage === 'sg' ? signed : 'https://bucket.s3.us-west-2.amazonaws.com/key?signature=example'
     const data = { storage_service: storage, multipart_upload: false, upload_id: null }
     const { sg, calls } = fixture((config) =>
       config.method === 'get' ? { data, links: { upload: url } } : { data: { id: 2 } },
     )
-    const put = t.mock.method(globalThis, 'fetch', async (input: URL, init: RequestInit) => {
-      assert.equal(input.href, url)
-      assert.equal(init.method, 'PUT')
-      assert.equal(init.redirect, 'error')
-      assert.equal(init.credentials, 'omit')
-      assert.deepEqual(init.headers, { 'Content-Type': 'image/png' })
-      assert.deepEqual(init.body, bytes)
+    const put = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      assert.equal((input as URL).href, url)
+      assert.equal(init?.method, 'PUT')
+      assert.equal(init?.redirect, 'error')
+      assert.equal(init?.credentials, 'omit')
+      assert.deepEqual(init?.headers, { 'Content-Type': 'image/png' })
+      assert.deepEqual(init?.body, bytes)
       return storage === 'sg'
         ? Response.json({ data: { upload_id: 'example' } })
         : new Response(null)
     })
+    onTestFinished(() => put.mockRestore())
     await sg.files.uploadThumbnail('HumanUser', 2, bytes, options)
-    assert.equal(put.mock.callCount(), 1)
+    assert.equal(put.mock.calls.length, 1)
     assert.deepEqual(
       calls.map((c) => [c.method, c.url]),
       [
@@ -43,8 +44,9 @@ for (const storage of ['sg', 's3']) {
   })
 }
 
-test('invalid destinations, multipart and oversized uploads never start a transfer', async (t) => {
-  const put = t.mock.method(globalThis, 'fetch', async () => new Response(null))
+test('invalid destinations, multipart and oversized uploads never start a transfer', async () => {
+  const put = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null))
+  onTestFinished(() => put.mockRestore())
   for (const [storage, url, multipart] of [
     ['sg', 'https://example.com/api/v1.1/other', false],
     ['sg', signed, true],
@@ -62,15 +64,18 @@ test('invalid destinations, multipart and oversized uploads never start a transf
     await assert.rejects(sg.files.uploadThumbnail('HumanUser', 2, bytes, options), TypeError)
     assert.equal(calls.length, 1)
   }
-  assert.equal(put.mock.callCount(), 0)
+  assert.equal(put.mock.calls.length, 0)
 })
 
-test('failed signed upload does not link an attachment', async (t) => {
+test('failed signed upload does not link an attachment', async () => {
   const { sg, calls } = fixture(() => ({
     data: { storage_service: 's3', multipart_upload: false },
     links: { upload: 'https://bucket.s3.amazonaws.com/key' },
   }))
-  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }))
+  const put = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => new Response(null, { status: 403 }))
+  onTestFinished(() => put.mockRestore())
   await assert.rejects(
     sg.files.upload('Version', 7, 'sg_uploaded_movie', bytes, { filename: 'video.mov' }),
     { status: 403 },

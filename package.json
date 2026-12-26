@@ -11,8 +11,9 @@
     "build": "pnpm -r run build",
     "cli": "node packages/cli/dist/main.js",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test",
-    "test:sdk": "pnpm --filter shotgrid-js-sdk test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:sdk": "vitest run --project sdk",
     "formal:sdk": "node verification/check.mjs Sdk",
     "formal:cli": "node verification/check.mjs Cli",
     "formal": "pnpm formal:sdk && pnpm formal:cli",
@@ -36,6 +37,7 @@
     "lefthook": "2.2.2",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "3.2.4"
   }
 }
