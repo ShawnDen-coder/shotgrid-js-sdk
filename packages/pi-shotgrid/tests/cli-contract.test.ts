@@ -16,6 +16,7 @@ import type {
   PiExtensionContext,
   PiToolCallEvent,
   PiToolCallResult,
+  PiToolDefinition,
 } from '../src/types.ts'
 
 const cliEntry = resolve(import.meta.dirname, '../../cli/dist/main.js')
@@ -237,5 +238,84 @@ describe('shotgrid-cli contract gate', () => {
     })
     await commands.get('sg-find')?.('Task --validate --json', ctx)
     expect(notifyMock).toHaveBeenCalledWith(expect.stringContaining('"valid":true'), 'info')
+  })
+
+  it('executes structured shotgrid tool and mutating /sg-create slash command against real CLI', async () => {
+    let tool: PiToolDefinition | undefined
+    const commands = new Map<string, (args: string, ctx: PiExtensionContext) => unknown>()
+    const confirmMock = vi.fn(async (_title: string, _message: string) => false)
+    const notifyMock = vi.fn()
+    const api: PiExtensionAPI = {
+      on() {},
+      registerCommand(name, options) {
+        commands.set(name, options.handler)
+      },
+      registerTool(def) {
+        tool = def
+      },
+    }
+    const ctx: PiExtensionContext = {
+      hasUI: true,
+      cwd: process.cwd(),
+      ui: {
+        confirm: confirmMock,
+        notify: notifyMock,
+        setStatus: vi.fn(),
+      },
+    }
+
+    shotgridGuardExtension(api, {
+      cli: { executable: process.execPath, prefixArgs: [cliEntry] },
+    })
+    expect(tool).toBeDefined()
+    if (!tool) return
+
+    // Structured JSON input via temp file bypasses shell quoting cleanly.
+    const findRes = await tool.execute(
+      'call-1',
+      {
+        command: 'find',
+        input: { entity: 'Task', filters: [['sg_status_list', 'is', 'ip']], limit: 5 },
+        args: ['--validate'],
+      },
+      undefined,
+      undefined,
+      ctx,
+    )
+    expect(findRes.details?.ok).toBe(true)
+    expect(findRes.content[0].text).toContain('"valid":true')
+
+    // Structured write is blocked in RO mode.
+    const blocked = await tool.execute(
+      'call-2',
+      { command: 'create', target: 'Shot', args: ['--set', 'code=010'] },
+      undefined,
+      undefined,
+      ctx,
+    )
+    expect(blocked.details?.code).toBe('READ_ONLY_BLOCKED')
+
+    // Mutating /sg-create slash command is also blocked in RO mode.
+    await commands.get('sg-create')?.('Shot --set code=010', ctx)
+    expect(notifyMock).toHaveBeenCalledWith(
+      expect.stringContaining('[READ_ONLY_BLOCKED]'),
+      'warning',
+    )
+
+    // In RW mode, both tool and /sg-create run real offline preview before asking confirm.
+    commands.get('sg-ro')?.('off', ctx)
+    const denied = await tool.execute(
+      'call-3',
+      { command: 'create', target: 'Shot', args: ['--set', 'code=010'] },
+      undefined,
+      undefined,
+      ctx,
+    )
+    expect(denied.details?.code).toBe('USER_REJECTED')
+    expect(confirmMock.mock.calls[0][1]).toContain('Action: create')
+    expect(confirmMock.mock.calls[0][1]).toContain('code [set]: (unset) -> "010"')
+
+    await commands.get('sg-create')?.('Shot --set code=020', ctx)
+    expect(confirmMock.mock.calls[1][1]).toContain('code [set]: (unset) -> "020"')
   })
 })

@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [quality, shotgrid-js-sdk, shotgrid-cli, pi-shotgrid-guard]
+        target: [quality, shotgrid-js-sdk, shotgrid-cli, pi-shotgrid]
     steps:
       - uses: actions/checkout@v4
         with:

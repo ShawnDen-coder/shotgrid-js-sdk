@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 const PACKAGE_NAMES = {
   sdk: 'shotgrid-js-sdk',
   cli: 'shotgrid-cli',
-  'pi-shotgrid': 'pi-shotgrid-guard',
+  'pi-shotgrid': 'pi-shotgrid',
 }
 
 export function releaseTarget(tag, read = (path) => readFileSync(path, 'utf8')) {
