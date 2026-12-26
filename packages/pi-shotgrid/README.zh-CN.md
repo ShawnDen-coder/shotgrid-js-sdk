@@ -13,7 +13,7 @@ pi install ./packages/pi-shotgrid
 或者仅在当前会话临时加载：
 
 ```sh
-pi -e ./packages/pi-shotgrid/src/index.ts
+pi -e ./packages/pi-shotgrid/extensions/index.ts
 ```
 
 ## 一等 `shotgrid` 工具（面向模型）
@@ -28,12 +28,18 @@ pi -e ./packages/pi-shotgrid/src/index.ts
 
 ## 斜杠命令（直连 CLI 执行）
 
-全部命令在 `src/config.ts` 中声明式配置：
+全部命令在 `extensions/config.ts` 中声明式配置：
 
 - **自省与认证**：`/sg-auth`、`/sg-commands`、`/sg-inspect <command>`
 - **Schema 与读取**：`/sg-entities [--search <text>]`、`/sg-explain <Entity>[.<field>]`、`/sg-get <Entity/ID>`、`/sg-find <Entity> [-w ...]`、`/sg-summarize <Entity> --agg <field:type>`
 - **安全写入（`SG:RW` + 预演审批）**：`/sg-create`、`/sg-update`、`/sg-delete`、`/sg-revive`
 - **上下文与模式**：`/sg-ro [on|off|status]`、`/sg-project <id|clear>`、`/sg-status`
+
+## 内置 Skill 与 Prompt 模板
+
+- `skills/shotgrid-cli/SKILL.md` — 与仓库根 Skill 保持一致的工作流说明
+- `prompts/sg-triage.md`（`/sg-triage`）— 汇总并排查项目待办与阻塞任务
+- `prompts/sg-review-change.md`（`/sg-review-change`）— 查字段 Schema 并预演安全 Diff
 
 ## 配置化
 

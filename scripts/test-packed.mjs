@@ -36,15 +36,22 @@ try {
   assert.equal(manifest.version, version)
   assert(!manifest.private)
   const files = fs.readdirSync(pkg)
-  const forbidden = ['verification', 'tests', '.env.local', 'moba.local']
-  if (name !== 'pi-shotgrid') forbidden.push('src')
-  for (const path of forbidden) assert(!files.includes(path), path)
+  for (const path of ['verification', 'tests', 'src', '.env.local', 'moba.local'])
+    assert(!files.includes(path), path)
   if (name === 'pi-shotgrid') {
-    assert.deepEqual(manifest.pi?.extensions, ['./src/index.ts'])
+    assert.deepEqual(manifest.pi?.extensions, ['./extensions/index.ts'])
+    assert.deepEqual(manifest.pi?.skills, ['./skills'])
+    assert.deepEqual(manifest.pi?.prompts, ['./prompts'])
     assert.equal(Object.keys(manifest.dependencies ?? {}).length, 0)
-    fs.readFileSync(join(pkg, 'src/index.ts'))
-    fs.readFileSync(join(pkg, 'dist/index.js'))
-    fs.readFileSync(join(pkg, 'dist/index.d.ts'))
+    for (const rel of [
+      'extensions/index.ts',
+      'skills/shotgrid-cli/SKILL.md',
+      'prompts/sg-triage.md',
+      'prompts/sg-review-change.md',
+      'dist/index.js',
+      'dist/index.d.ts',
+    ])
+      fs.readFileSync(join(pkg, rel))
   } else if (name === 'shotgrid-js-sdk') {
     for (const [mode, entry] of [
       ['commonjs', "require('shotgrid-js-sdk')"],

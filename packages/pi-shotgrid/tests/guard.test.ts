@@ -1,25 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildSlashCliArgs } from '../src/commands.ts'
-import { DEFAULT_CONFIG, resolveConfig } from '../src/config.ts'
+import { buildSlashCliArgs } from '../extensions/commands.ts'
+import { DEFAULT_CONFIG, resolveConfig } from '../extensions/config.ts'
 import {
   clearContractCache,
   extractFlagSpec,
   loadCliContract,
   parseContractFromCliOutputs,
-} from '../src/contract.ts'
-import { GuardError, GuardErrors } from '../src/errors.ts'
-import shotgridGuardExtension from '../src/index.ts'
-import { extractShotGridInvocations } from '../src/invocation.ts'
-import { evaluateToolCall } from '../src/policy.ts'
-import { buildPreviewArgs, formatPreviewSummary } from '../src/preview.ts'
-import { tokenizeShellCommand } from '../src/shell.ts'
+} from '../extensions/contract.ts'
+import { GuardError, GuardErrors } from '../extensions/errors.ts'
+import shotgridGuardExtension from '../extensions/index.ts'
+import { extractShotGridInvocations } from '../extensions/invocation.ts'
+import { evaluateToolCall } from '../extensions/policy.ts'
+import { buildPreviewArgs, formatPreviewSummary } from '../extensions/preview.ts'
+import { tokenizeShellCommand } from '../extensions/shell.ts'
 import type {
   PiBeforeAgentStartEvent,
   PiExtensionAPI,
   PiExtensionContext,
   PiToolCallEvent,
   PiToolCallResult,
-} from '../src/types.ts'
+} from '../extensions/types.ts'
 
 afterEach(() => {
   clearContractCache()
