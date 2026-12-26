@@ -1,0 +1,382 @@
+import { describe, expect, it, vi } from 'vitest'
+import { extractFlagSpec, parseContractFromCliOutputs } from '../src/contract.ts'
+import { GuardError, GuardErrors } from '../src/errors.ts'
+import shotgridGuardExtension from '../src/index.ts'
+import { extractShotGridInvocations } from '../src/invocation.ts'
+import { evaluateToolCall } from '../src/policy.ts'
+import { buildPreviewArgs, formatPreviewSummary } from '../src/preview.ts'
+import { tokenizeShellCommand } from '../src/shell.ts'
+import type {
+  PiBeforeAgentStartEvent,
+  PiExtensionAPI,
+  PiExtensionContext,
+  PiToolCallEvent,
+  PiToolCallResult,
+} from '../src/types.ts'
+
+describe('tokenizeShellCommand', () => {
+  it('splits chained commands while preserving quoted arguments', () => {
+    const segments = tokenizeShellCommand(
+      'echo "a && b" && shotgrid find Task -w "sg_status_list in rdy,ip" | head -n 5',
+    )
+    expect(segments).toEqual([
+      ['echo', 'a && b'],
+      ['shotgrid', 'find', 'Task', '-w', 'sg_status_list in rdy,ip'],
+      ['head', '-n', '5'],
+    ])
+  })
+})
+
+describe('extractShotGridInvocations', () => {
+  it('detects direct, npx, node main.js, pnpm cli and legacy aliases', () => {
+    const cases = [
+      'shotgrid get Task/123 --json',
+      'npx shotgrid find Task -p 91',
+      'node packages/cli/dist/main.js entity update Task 123 --set sg_status_list=ip',
+      'pnpm cli -- delete Task/99 -y',
+      'shotgrid schema fields Task',
+    ]
+    const verbs = cases.map((cmd) => extractShotGridInvocations(cmd)[0]?.verb)
+    expect(verbs).toEqual(['get', 'find', 'update', 'delete', 'explain'])
+
+    const targets = cases.map((cmd) => extractShotGridInvocations(cmd)[0]?.target)
+    expect(targets).toEqual(['Task/123', 'Task', 'Task/123', 'Task/99', 'Task'])
+  })
+
+  it('ignores non-shotgrid commands', () => {
+    expect(extractShotGridInvocations('git status && pnpm lint')).toEqual([])
+  })
+})
+
+describe('evaluateToolCall', () => {
+  it('allows reads and offline/dry-run previews in read-only mode', () => {
+    const ro = { readOnly: true }
+    expect(evaluateToolCall('shotgrid get Task/123 --json', ro).action).toBe('allow')
+    expect(evaluateToolCall('shotgrid find Task -p 91 --json', ro).action).toBe('allow')
+    expect(
+      evaluateToolCall('shotgrid update Task/123 --set sg_status_list=ip -n --diff --json', ro)
+        .action,
+    ).toBe('allow')
+    expect(
+      evaluateToolCall('shotgrid create Shot --set code=010 --validate --json', ro).action,
+    ).toBe('allow')
+  })
+
+  it('blocks writes, destructives, bundled -ny and SHOTGRID_READ_ONLY=0 bypass with typed codes', () => {
+    const ro = { readOnly: true }
+
+    const write = evaluateToolCall('shotgrid update Task/123 --set sg_status_list=ip -y', ro)
+    expect(write.action === 'block' && write.code).toBe('READ_ONLY_BLOCKED')
+
+    const del = evaluateToolCall('shotgrid delete Task/99', ro)
+    expect(del.action === 'block' && del.code).toBe('READ_ONLY_BLOCKED')
+
+    const chain = evaluateToolCall('echo ok && shotgrid create Shot --set code=010', ro)
+    expect(chain.action === 'block' && chain.code).toBe('READ_ONLY_BLOCKED')
+
+    const bundled = evaluateToolCall('shotgrid update Task/123 -ny --set sg_status_list=ip', ro)
+    expect(bundled.action === 'block' && bundled.code).toBe('READ_ONLY_BLOCKED')
+
+    const override = evaluateToolCall('SHOTGRID_READ_ONLY=0 shotgrid update Task/123 -n --diff', ro)
+    expect(override.action === 'block' && override.code).toBe('READ_ONLY_OVERRIDE')
+  })
+
+  it('requires confirmation for mutating commands when write-approval mode is enabled', () => {
+    const rw = { readOnly: false }
+    const decision = evaluateToolCall(
+      'shotgrid update Task/123 --set sg_status_list=ip -y --json && shotgrid delete Task/99 -y',
+      rw,
+    )
+    expect(decision.action).toBe('confirm')
+    if (decision.action === 'confirm') {
+      expect(decision.invocations).toHaveLength(2)
+      expect(decision.invocations.map((i) => i.verb)).toEqual(['update', 'delete'])
+    }
+  })
+
+  it('allows pure dry-run previews without prompting even when write-approval is enabled', () => {
+    const rw = { readOnly: false }
+    expect(
+      evaluateToolCall('shotgrid update Task/123 --set sg_status_list=ip -n --diff --json', rw)
+        .action,
+    ).toBe('allow')
+  })
+
+  it('inspects subshell substitutions and blocks PowerShell/nested shell bypasses', () => {
+    const ro = { readOnly: true }
+    const rw = { readOnly: false }
+
+    const subRo = evaluateToolCall('ref=$(shotgrid create Shot --set code=010 -q -y)', ro)
+    expect(subRo.action === 'block' && subRo.code).toBe('READ_ONLY_BLOCKED')
+
+    expect(evaluateToolCall('ref=$(shotgrid create Shot --set code=010 -q -y)', rw).action).toBe(
+      'confirm',
+    )
+
+    const backtick = evaluateToolCall('echo `shotgrid delete Task/99 -y`', ro)
+    expect(backtick.action === 'block' && backtick.code).toBe('READ_ONLY_BLOCKED')
+
+    const pwshEnv = evaluateToolCall(
+      "$env:SHOTGRID_READ_ONLY='0'; shotgrid update Task/123 -n --diff",
+      ro,
+    )
+    expect(pwshEnv.action === 'block' && pwshEnv.code).toBe('READ_ONLY_OVERRIDE')
+
+    for (const wrapped of [
+      'powershell -Command "shotgrid delete Task/99 -y"',
+      'cmd /c "shotgrid delete Task/99 -y"',
+      'bash -c "shotgrid delete Task/99 -y"',
+      'iex "shotgrid update Task/1 -y"',
+    ]) {
+      const res = evaluateToolCall(wrapped, rw)
+      expect(res.action === 'block' && res.code).toBe('OPAQUE_SHELL_WRAPPER')
+    }
+  })
+})
+
+describe('GuardErrors', () => {
+  it('formats typed errors into block results consistently', () => {
+    const err = GuardErrors.opaqueShellWrapper()
+    expect(err).toBeInstanceOf(GuardError)
+    expect(err.toBlockResult()).toEqual({
+      block: true,
+      reason: expect.stringContaining('[OPAQUE_SHELL_WRAPPER]'),
+    })
+  })
+})
+
+describe('dynamic CliContract and fail-closed unknown commands', () => {
+  it('extracts flag names and value requirements from Commander specs', () => {
+    expect(extractFlagSpec('-o, --output <format>')).toEqual({
+      names: ['-o', '--output'],
+      takesValue: true,
+    })
+    expect(extractFlagSpec('--diff')).toEqual({
+      names: ['--diff'],
+      takesValue: false,
+    })
+  })
+
+  it('builds contract dynamically from commands and inspect JSON outputs', () => {
+    const contract = parseContractFromCliOutputs(
+      JSON.stringify({
+        ok: true,
+        data: [
+          { name: 'batch', effect: 'write' },
+          { name: 'ping', effect: 'read' },
+        ],
+      }),
+      [
+        JSON.stringify({
+          ok: true,
+          data: {
+            path: ['batch'],
+            effect: 'write',
+            capabilities: { dryRun: true, diff: true },
+            options: [{ flag: '-b, --batch-size <count>' }, { flag: '--atomic' }],
+            globalOptions: [{ flag: '-o, --output <format>' }],
+          },
+        }),
+      ],
+    )
+
+    expect(contract.source).toBe('dynamic')
+    expect(contract.effects.batch).toBe('write')
+    expect(contract.effects.ping).toBe('read')
+    expect(contract.dryRunVerbs.has('batch')).toBe(true)
+    expect(contract.diffVerbs.has('batch')).toBe(true)
+    expect(contract.optionsWithValue.has('--batch-size')).toBe(true)
+    expect(contract.optionsWithValue.has('-b')).toBe(true)
+    expect(contract.optionsWithValue.has('--atomic')).toBe(false)
+
+    // Unknown command with new contract is fail-closed.
+    const unknownRo = evaluateToolCall('shotgrid mystery-op Task/1', { readOnly: true }, contract)
+    expect(unknownRo.action === 'block' && unknownRo.code).toBe('READ_ONLY_BLOCKED')
+    expect(
+      evaluateToolCall('shotgrid mystery-op Task/1', { readOnly: false }, contract).action,
+    ).toBe('confirm')
+
+    // Newly discovered write command honors dynamic diff capability.
+    const [batchInv] = extractShotGridInvocations('shotgrid batch -b 10 -y', contract)
+    expect(buildPreviewArgs(batchInv, contract)).toEqual([
+      'batch',
+      '-b',
+      '10',
+      '-n',
+      '--diff',
+      '--json',
+    ])
+
+    // Newly discovered read command is allowed immediately.
+    expect(evaluateToolCall('shotgrid ping --json', { readOnly: true }, contract).action).toBe(
+      'allow',
+    )
+  })
+
+  it('fails closed on unknown verbs even under the fallback contract', () => {
+    const ro = evaluateToolCall('shotgrid batch --input ops.json', { readOnly: true })
+    expect(ro.action === 'block' && ro.code).toBe('READ_ONLY_BLOCKED')
+    expect(evaluateToolCall('shotgrid batch --input ops.json', { readOnly: false }).action).toBe(
+      'confirm',
+    )
+  })
+})
+
+describe('buildPreviewArgs', () => {
+  it('strips -y/-q/-o and appends -n --diff --json for update/revive', () => {
+    const [inv] = extractShotGridInvocations(
+      'shotgrid update Task/123 --set sg_status_list=ip -y -q -o card',
+    )
+    expect(buildPreviewArgs(inv)).toEqual([
+      'update',
+      'Task/123',
+      '--set',
+      'sg_status_list=ip',
+      '-n',
+      '--diff',
+      '--json',
+    ])
+  })
+
+  it('uses -n --json without --diff for create/delete', () => {
+    const [inv] = extractShotGridInvocations('shotgrid delete Task/99 -y --json')
+    expect(buildPreviewArgs(inv)).toEqual(['delete', 'Task/99', '-n', '--json'])
+  })
+
+  it('returns null when input reads from stdin or contains command substitution', () => {
+    const [stdinInv] = extractShotGridInvocations('shotgrid update -f - -y --json')
+    expect(buildPreviewArgs(stdinInv)).toBeNull()
+
+    const [subInv] = extractShotGridInvocations(
+      'shotgrid create Task --set entity=$(cat ref.txt) -y',
+    )
+    expect(buildPreviewArgs(subInv)).toBeNull()
+  })
+})
+
+describe('formatPreviewSummary', () => {
+  it('renders diff entries cleanly and strips ANSI control characters', () => {
+    const [inv] = extractShotGridInvocations('shotgrid update Task/123 --set sg_status_list=ip')
+    const text = formatPreviewSummary(inv, {
+      ok: true,
+      exitCode: 0,
+      stderr: '',
+      stdout: JSON.stringify({
+        ok: true,
+        data: {
+          target: { type: 'Task', id: 123 },
+          diff: [
+            {
+              field: 'sg_status_list',
+              observed: 'rdy',
+              proposed: 'ip\u001b[31m',
+              mode: 'set',
+            },
+          ],
+        },
+      }),
+    })
+    expect(text).toContain('WRITE: update Task/123')
+    expect(text).toContain('Target: Task/123')
+    expect(text).toContain('sg_status_list [set]: "rdy" -> "ip[31m"')
+    expect(text).not.toContain('\u001b')
+  })
+
+  it('renders structured preview errors', () => {
+    const [inv] = extractShotGridInvocations('shotgrid update Task/999 --set sg_status_list=ip')
+    const text = formatPreviewSummary(inv, {
+      ok: false,
+      exitCode: 5,
+      stdout: '',
+      stderr: JSON.stringify({
+        ok: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Task/999 not found.',
+          hint: 'Check the record ID.',
+        },
+      }),
+    })
+    expect(text).toContain('Preview failed [NOT_FOUND]: Task/999 not found.')
+    expect(text).toContain('Hint: Check the record ID.')
+  })
+})
+
+function createMockHarness(hasUI = true) {
+  let onSessionStart: ((event: unknown, ctx: PiExtensionContext) => unknown) | undefined
+  let onBeforeAgentStart:
+    | ((event: PiBeforeAgentStartEvent, ctx: PiExtensionContext) => unknown)
+    | undefined
+  let onToolCall:
+    | ((event: PiToolCallEvent, ctx: PiExtensionContext) => Promise<PiToolCallResult>)
+    | undefined
+  const commands = new Map<string, (args: string, ctx: PiExtensionContext) => unknown>()
+
+  const api: PiExtensionAPI = {
+    on(event, handler) {
+      if (event === 'session_start') onSessionStart = handler as typeof onSessionStart
+      if (event === 'before_agent_start') onBeforeAgentStart = handler as typeof onBeforeAgentStart
+      if (event === 'tool_call') onToolCall = handler as typeof onToolCall
+    },
+    registerCommand(name, options) {
+      commands.set(name, options.handler)
+    },
+  }
+
+  const ctx: PiExtensionContext = {
+    hasUI,
+    cwd: process.cwd(),
+    ui: {
+      confirm: vi.fn(async () => false),
+      notify: vi.fn(),
+      setStatus: vi.fn(),
+    },
+  }
+
+  shotgridGuardExtension(api)
+  return {
+    ctx,
+    commands,
+    sessionStart: () => onSessionStart?.({}, ctx),
+    beforeAgentStart: (systemPrompt: string) => onBeforeAgentStart?.({ systemPrompt }, ctx),
+    toolCall: (event: PiToolCallEvent) => onToolCall?.(event, ctx),
+  }
+}
+
+describe('shotgridGuardExtension', () => {
+  it('defaults to read-only, injects system prompt rules, and updates status via slash commands', async () => {
+    const h = createMockHarness(true)
+    await h.sessionStart()
+    expect(h.ctx.ui.setStatus).toHaveBeenCalledWith('shotgrid-guard', 'SG:RO')
+
+    const prompt = h.beforeAgentStart('BASE') as { systemPrompt: string }
+    expect(prompt.systemPrompt).toContain('READ-ONLY')
+
+    const blocked = await h.toolCall({
+      toolName: 'bash',
+      input: { command: 'shotgrid update Task/123 --set sg_status_list=ip -y' },
+    })
+    expect(blocked?.block).toBe(true)
+    expect(blocked?.reason).toContain('[READ_ONLY_BLOCKED]')
+
+    h.commands.get('sg-project')?.('91', h.ctx)
+    h.commands.get('sg-ro')?.('off', h.ctx)
+    expect(h.ctx.ui.setStatus).toHaveBeenLastCalledWith('shotgrid-guard', 'SG:RW p:91')
+
+    const updatedPrompt = h.beforeAgentStart('BASE') as { systemPrompt: string }
+    expect(updatedPrompt.systemPrompt).toContain('WRITE-APPROVAL')
+    expect(updatedPrompt.systemPrompt).toContain('-p 91')
+  })
+
+  it('blocks writes in non-UI mode even when write-approval is enabled', async () => {
+    const h = createMockHarness(false)
+    h.commands.get('sg-ro')?.('off', h.ctx)
+
+    const result = await h.toolCall({
+      toolName: 'bash',
+      input: { command: 'shotgrid update -f - -y --json' },
+    })
+    expect(result?.block).toBe(true)
+    expect(result?.reason).toContain('[NON_INTERACTIVE_BLOCKED]')
+  })
+})

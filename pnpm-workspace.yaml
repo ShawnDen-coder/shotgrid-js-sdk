@@ -1,6 +1,7 @@
 packages:
   - packages/sdk
   - packages/cli
+  - packages/pi-shotgrid
 
 allowBuilds:
   # esbuild installs the platform binary used by Vite and tsx.

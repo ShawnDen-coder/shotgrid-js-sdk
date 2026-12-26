@@ -13,3 +13,7 @@ changelog_path = "packages/sdk/CHANGELOG.md"
 [monorepo.packages.cli]
 path = "packages/cli"
 changelog_path = "packages/cli/CHANGELOG.md"
+
+[monorepo.packages.pi-shotgrid]
+path = "packages/pi-shotgrid"
+changelog_path = "packages/pi-shotgrid/CHANGELOG.md"

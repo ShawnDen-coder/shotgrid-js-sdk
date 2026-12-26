@@ -41,6 +41,15 @@ export default defineConfig({
           testTimeout: 15_000,
         },
       },
+      {
+        test: {
+          name: 'pi-shotgrid',
+          root: resolve(import.meta.dirname, 'packages/pi-shotgrid'),
+          include: ['tests/*.test.ts'],
+          environment: 'node',
+          testTimeout: 15_000,
+        },
+      },
     ],
   },
 })
