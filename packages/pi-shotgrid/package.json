@@ -1,6 +1,7 @@
 {
   "name": "pi-shotgrid",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Complete Pi coding agent plugin for ShotGrid CLI (structured shotgrid tool, full read/write slash commands, skills, prompt templates, configurable policy, and diff-backed approval).",
   "keywords": [
     "pi-package",
