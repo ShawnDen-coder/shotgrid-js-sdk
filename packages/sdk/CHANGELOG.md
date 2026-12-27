@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## sdk-1.2.2 - 2026-12-27
+#### Bug Fixes
+- (**sdk**) decode binary error bodies, tighten retry codes, and mark pre-dispatch errors not_sent - (698bfb2) - ShawnDeng-code
+
+- - -
+
 ## sdk-1.2.1 - 2026-12-27
 #### Bug Fixes
 - (**sdk**) harden abort handling, error extraction, validation, and pagination - (ca7c12a) - ShawnDeng-code
