@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { PresentationFormat } from './present.ts'
 
@@ -255,13 +255,126 @@ function parseReadOnlyEnv(raw: string | undefined): boolean | undefined {
   return undefined
 }
 
+function asStringList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) return undefined
+  return value
+}
+
+function asStringArrayRecord(value: unknown): Record<string, string[]> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const out: Record<string, string[]> = {}
+  for (const [key, entry] of Object.entries(value)) {
+    const list = asStringList(entry)
+    if (list) out[key.toLowerCase()] = list
+  }
+  return out
+}
+
+function asLegacyAliasRecord(value: unknown): Record<string, Record<string, string>> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const out: Record<string, Record<string, string>> = {}
+  for (const [group, entry] of Object.entries(value)) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue
+    const mapping: Record<string, string> = {}
+    for (const [alias, target] of Object.entries(entry)) {
+      if (typeof target === 'string') mapping[alias] = target
+    }
+    out[group] = mapping
+  }
+  return out
+}
+
+function isValidFormat(value: unknown): value is 'auto' | 'table' | 'graph' | 'json' {
+  return value === 'auto' || value === 'table' || value === 'graph' || value === 'json'
+}
+
+function sanitizeFileOverrides(raw: Record<string, unknown>): ShotGridExtensionConfigOverrides {
+  const result: ShotGridExtensionConfigOverrides = {}
+
+  if (raw.cli && typeof raw.cli === 'object' && !Array.isArray(raw.cli)) {
+    const cli = raw.cli as Record<string, unknown>
+    result.cli = {
+      ...(typeof cli.executable === 'string' && cli.executable.trim()
+        ? { executable: cli.executable.trim() }
+        : {}),
+      ...(asStringList(cli.prefixArgs) ? { prefixArgs: asStringList(cli.prefixArgs) } : {}),
+      ...(asPositiveInt(cli.discoveryTimeoutMs) !== undefined
+        ? { discoveryTimeoutMs: asPositiveInt(cli.discoveryTimeoutMs) }
+        : {}),
+      ...(asPositiveInt(cli.commandTimeoutMs) !== undefined
+        ? { commandTimeoutMs: asPositiveInt(cli.commandTimeoutMs) }
+        : {}),
+      ...(asPositiveInt(cli.inspectConcurrency) !== undefined
+        ? { inspectConcurrency: asPositiveInt(cli.inspectConcurrency) }
+        : {}),
+      ...(typeof cli.autoApplyProject === 'boolean'
+        ? { autoApplyProject: cli.autoApplyProject }
+        : {}),
+      ...(asPositiveInt(cli.defaultFindLimit) !== undefined
+        ? { defaultFindLimit: asPositiveInt(cli.defaultFindLimit) }
+        : {}),
+      ...(isValidFormat(cli.defaultFormat) ? { defaultFormat: cli.defaultFormat } : {}),
+      ...(asPositiveInt(cli.maxOutputChars) !== undefined
+        ? { maxOutputChars: asPositiveInt(cli.maxOutputChars) }
+        : {}),
+    }
+  }
+
+  if (raw.policy && typeof raw.policy === 'object' && !Array.isArray(raw.policy)) {
+    const policy = raw.policy as Record<string, unknown>
+    result.policy = {
+      ...(typeof policy.defaultReadOnly === 'boolean'
+        ? { defaultReadOnly: policy.defaultReadOnly }
+        : {}),
+      ...(asPositiveInt(policy.defaultProjectId) !== undefined
+        ? { defaultProjectId: asPositiveInt(policy.defaultProjectId) }
+        : {}),
+      ...(asStringList(policy.alwaysOpaqueCommands)
+        ? { alwaysOpaqueCommands: asStringList(policy.alwaysOpaqueCommands) }
+        : {}),
+      ...(asStringArrayRecord(policy.shellFlagWrappers)
+        ? { shellFlagWrappers: asStringArrayRecord(policy.shellFlagWrappers) }
+        : {}),
+      ...(asStringList(policy.extraProtectedVerbs)
+        ? { extraProtectedVerbs: asStringList(policy.extraProtectedVerbs) }
+        : {}),
+      ...(asStringList(policy.knownBoolClusterChars)
+        ? { knownBoolClusterChars: asStringList(policy.knownBoolClusterChars) }
+        : {}),
+      ...(asStringList(policy.shortValueFlags)
+        ? { shortValueFlags: asStringList(policy.shortValueFlags) }
+        : {}),
+      ...(asStringList(policy.previewStripFlags)
+        ? { previewStripFlags: asStringList(policy.previewStripFlags) }
+        : {}),
+      ...(asLegacyAliasRecord(policy.legacyAliases)
+        ? { legacyAliases: asLegacyAliasRecord(policy.legacyAliases) }
+        : {}),
+    }
+  }
+
+  if (Array.isArray(raw.slashCommands)) {
+    const validSpecs = raw.slashCommands.filter(
+      (item): item is ShotGridSlashCommandSpec =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        !Array.isArray(item) &&
+        typeof (item as Record<string, unknown>).name === 'string' &&
+        typeof (item as Record<string, unknown>).description === 'string' &&
+        asStringList((item as Record<string, unknown>).cliPath) !== undefined,
+    )
+    if (validSpecs.length > 0) result.slashCommands = validSpecs
+  }
+
+  return result
+}
+
 function readOptionalConfigFile(cwd: string): ShotGridExtensionConfigOverrides {
   const candidate = join(cwd, '.pi-shotgrid.json')
-  if (!existsSync(candidate)) return {}
   try {
     const parsed = JSON.parse(readFileSync(candidate, 'utf8')) as unknown
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    return parsed as ShotGridExtensionConfigOverrides
+    return sanitizeFileOverrides(parsed as Record<string, unknown>)
   } catch {
     return {}
   }
@@ -289,9 +402,9 @@ export function resolveConfig(
     ...fileOverrides.policy,
     ...overrides.policy,
     shellFlagWrappers: {
-      ...DEFAULT_CONFIG.policy.shellFlagWrappers,
-      ...fileOverrides.policy?.shellFlagWrappers,
-      ...overrides.policy?.shellFlagWrappers,
+      ...asStringArrayRecord(DEFAULT_CONFIG.policy.shellFlagWrappers),
+      ...asStringArrayRecord(fileOverrides.policy?.shellFlagWrappers),
+      ...asStringArrayRecord(overrides.policy?.shellFlagWrappers),
     },
     legacyAliases: {
       ...DEFAULT_CONFIG.policy.legacyAliases,

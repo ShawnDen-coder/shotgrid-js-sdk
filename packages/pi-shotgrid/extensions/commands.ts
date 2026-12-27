@@ -5,19 +5,9 @@ import { parseShotGridInvocation } from './invocation.ts'
 import { authorizeDirectCall } from './policy.ts'
 import { presentCliOutput } from './present.ts'
 import { formatPreviewSummary, runPreview } from './preview.ts'
-import { stripControlChars, tokenizeShellCommand } from './shell.ts'
+import { clipOutput, hasFlag, insertFlagsBeforeTerminator, tokenizeShellCommand } from './shell.ts'
 import type { GuardState, PiExtensionContext } from './types.ts'
 
-function hasFlag(tokens: string[], names: string[]): boolean {
-  return tokens.some((token) =>
-    names.some((name) => token === name || token.startsWith(`${name}=`)),
-  )
-}
-
-/**
- * Builds the exact ShotGrid CLI argument list for a configured slash command,
- * applying default project context and bounded limit when configured.
- */
 export function buildSlashCliArgs(
   spec: ShotGridSlashCommandSpec,
   rawArgs: string,
@@ -29,8 +19,16 @@ export function buildSlashCliArgs(
     return { ok: false, message: spec.usage ?? `Usage: /${spec.name} <args>` }
   }
 
-  const parsedArgs = trimmed ? tokenizeShellCommand(trimmed).flat() : []
+  const segments = trimmed ? tokenizeShellCommand(trimmed) : []
+  if (segments.length > 1) {
+    return {
+      ok: false,
+      message: `/${spec.name} accepts a single command invocation without shell separators (; | &).`,
+    }
+  }
+  const parsedArgs = segments[0] ?? []
   const args = [...config.cli.prefixArgs, ...spec.cliPath, ...parsedArgs]
+  const injectedFlags: string[] = []
 
   if (
     spec.projectScoped &&
@@ -38,23 +36,18 @@ export function buildSlashCliArgs(
     state.projectId !== undefined &&
     !hasFlag(parsedArgs, ['-p', '--project'])
   ) {
-    args.push('-p', String(state.projectId))
+    injectedFlags.push('-p', String(state.projectId))
   }
 
   if (spec.defaultLimit && !hasFlag(parsedArgs, ['--limit'])) {
-    args.push('--limit', String(config.cli.defaultFindLimit))
+    injectedFlags.push('--limit', String(config.cli.defaultFindLimit))
   }
   if (!hasFlag(parsedArgs, ['--json', '-o', '--output'])) {
-    args.push('--json')
+    injectedFlags.push('--json')
   }
+  insertFlagsBeforeTerminator(args, injectedFlags)
 
   return { ok: true, args }
-}
-
-function clipOutput(text: string, maxChars: number): string {
-  const clean = stripControlChars(text.trim())
-  if (clean.length <= maxChars) return clean
-  return `${clean.slice(0, Math.max(0, maxChars - 3))}...`
 }
 
 /**
@@ -96,7 +89,7 @@ export async function executeSlashCliCommand(
     )
     if (!inv) {
       ctx.ui.notify(
-        GuardErrors.readOnlyBlocked(spec.cliPath.join(' '), '-n --json').toBlockResult().reason,
+        `Unable to parse ShotGrid invocation for "/${spec.name}" (${spec.cliPath.join(' ')}).`,
         'error',
       )
       return
@@ -124,7 +117,7 @@ export async function executeSlashCliCommand(
         return
       }
       approvedWrite = true
-      if (!hasFlag(finalArgs, ['-y', '--yes'])) finalArgs.push('-y')
+      if (!hasFlag(finalArgs, ['-y', '--yes'])) insertFlagsBeforeTerminator(finalArgs, ['-y'])
     }
   }
 

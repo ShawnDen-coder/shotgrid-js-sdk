@@ -1,7 +1,7 @@
 import { DEFAULT_CONFIG, type GuardPolicyConfig } from './config.ts'
 import { execCliCommand, FALLBACK_CONTRACT } from './contract.ts'
 import { isKnownBoolCluster } from './invocation.ts'
-import { stripControlChars } from './shell.ts'
+import { insertFlagsBeforeTerminator, stripControlChars, stripInlineControlChars } from './shell.ts'
 import type {
   CliContract,
   PreviewEnvelope,
@@ -9,13 +9,13 @@ import type {
   ShotGridInvocation,
 } from './types.ts'
 
-const SUBSTITUTION_RE = /\$\(|`/
+const SHELL_EXPANSION_RE = /\$\(|`|\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[^}]*\})/
 
 /**
  * Builds an argv array to preview a mutating ShotGrid command safely using
  * `-n --diff --json` (for diff-capable verbs) or `-n --json`.
- * Returns null if the command reads stdin, contains dynamic substitutions,
- * or the contract does not mark the command as dry-run capable.
+ * Returns null if the command reads stdin, contains shell substitutions/expansions
+ * (when parsed from a shell string), or the contract lacks dry-run support.
  */
 export function buildPreviewArgs(
   inv: ShotGridInvocation,
@@ -24,13 +24,20 @@ export function buildPreviewArgs(
 ): string[] | null {
   if (
     inv.flags.inputUsesStdin ||
-    SUBSTITUTION_RE.test(inv.rawSegment) ||
+    (inv.fromShell && SHELL_EXPANSION_RE.test(inv.rawSegment)) ||
     !contract.dryRunVerbs.has(inv.verb)
   ) {
     return null
   }
 
   const strippedFlags = new Set(policy.previewStripFlags)
+  const strippedClusterChars = new Set(
+    policy.previewStripFlags
+      .filter((flag) => flag.startsWith('-') && !flag.startsWith('--') && flag.length === 2)
+      .map((flag) => flag[1]),
+  )
+  // Always strip -q as well so JSON preview envelopes are never silenced.
+  strippedClusterChars.add('q')
   const out: string[] = [...inv.prefixArgs]
   let stopFlags = false
 
@@ -60,17 +67,23 @@ export function buildPreviewArgs(
     }
 
     if (isKnownBoolCluster(arg, policy.knownBoolClusterChars)) {
-      const stripped = arg.slice(1).replaceAll('y', '').replaceAll('n', '').replaceAll('q', '')
+      const stripped = [...arg.slice(1)].filter((ch) => !strippedClusterChars.has(ch)).join('')
       if (stripped.length > 0) out.push(`-${stripped}`)
       continue
     }
 
     out.push(arg)
+    // Preserve option values verbatim so e.g. `--set -y` does not strip the value token.
+    if (contract.optionsWithValue.has(arg) && i + 1 < inv.rawArgs.length) {
+      out.push(inv.rawArgs[i + 1])
+      i += 1
+    }
   }
 
-  out.push('-n')
-  if (contract.diffVerbs.has(inv.verb)) out.push('--diff')
-  out.push('--json')
+  const previewFlags = contract.diffVerbs.has(inv.verb)
+    ? ['-n', '--diff', '--json']
+    : ['-n', '--json']
+  insertFlagsBeforeTerminator(out, previewFlags)
   return out
 }
 
@@ -80,10 +93,11 @@ export async function runPreview(
   contract: CliContract = FALLBACK_CONTRACT,
   policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
   timeoutMs = DEFAULT_CONFIG.cli.commandTimeoutMs,
+  signal?: AbortSignal,
 ): Promise<PreviewExecutionResult | null> {
   const args = buildPreviewArgs(inv, contract, policy)
   if (!args) return null
-  return execCliCommand(inv.executable, args, cwd, timeoutMs)
+  return execCliCommand(inv.executable, args, cwd, timeoutMs, { signal })
 }
 
 function formatDiffValue(value: unknown): string {
@@ -112,10 +126,9 @@ function formatSuccessEnvelope(
     lines.push('Planned changes:')
     for (const entry of data.changes) {
       lines.push(
-        `  - ${entry.field} [${entry.operation}]: ${formatDiffValue(entry.observed)} -> ${formatDiffValue(entry.proposed)}`,
+        `  - ${stripInlineControlChars(entry.field)} [${stripInlineControlChars(entry.operation)}]: ${formatDiffValue(entry.observed)} -> ${formatDiffValue(entry.proposed)}`,
       )
     }
-    return stripControlChars(lines.join('\n'))
   }
 
   return stripControlChars(lines.join('\n'))
@@ -157,16 +170,18 @@ export function formatPreviewSummary(
     : ''
 
   if (!result) {
-    return `${header}\n(Preview skipped: command reads from stdin, uses dynamic substitutions, or lacks dry-run support.)\nCommand: ${stripControlChars(inv.rawSegment)}${toctouNote}`
+    return `${header}\n(Preview skipped: command reads from stdin, uses dynamic substitutions, or lacks dry-run support.)\nCommand: ${stripInlineControlChars(inv.rawSegment)}${toctouNote}`
   }
 
-  const envelope = parseEnvelope(result.ok ? result.stdout : result.stderr || result.stdout)
+  const envelope = result.ok
+    ? parseEnvelope(result.stdout)
+    : (parseEnvelope(result.stderr) ?? parseEnvelope(result.stdout))
   if (envelope?.ok === false && envelope.error) {
     const lines = [
       header,
-      `Preview failed [${envelope.error.code ?? 'ERROR'}]: ${stripControlChars(envelope.error.message ?? 'Unknown error')}`,
+      `Preview failed [${stripInlineControlChars(envelope.error.code ?? 'ERROR')}]: ${stripInlineControlChars(envelope.error.message ?? 'Unknown error')}`,
     ]
-    if (envelope.error.hint) lines.push(`Hint: ${stripControlChars(envelope.error.hint)}`)
+    if (envelope.error.hint) lines.push(`Hint: ${stripInlineControlChars(envelope.error.hint)}`)
     return `${lines.join('\n')}${toctouNote}`
   }
 
@@ -174,7 +189,7 @@ export function formatPreviewSummary(
     envelope?.ok === true && envelope.data ? formatSuccessEnvelope(header, envelope.data) : null
   if (formattedSuccess) return `${formattedSuccess}${toctouNote}`
 
-  const fallback = stripControlChars((result.error ?? result.stderr ?? result.stdout).trim())
+  const fallback = stripControlChars((result.stderr || result.stdout || result.error || '').trim())
   const clipped = fallback.length > 600 ? `${fallback.slice(0, 597)}...` : fallback
   return `${header}\nPreview exit ${result.exitCode}: ${clipped || '(no output)'}${toctouNote}`
 }

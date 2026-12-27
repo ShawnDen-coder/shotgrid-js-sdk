@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, type GuardPolicyConfig } from './config.ts'
 import { FALLBACK_CONTRACT } from './contract.ts'
-import { extractCommandSubstitutions, tokenizeShellCommand, unquote } from './shell.ts'
+import { collectCommandTexts, tokenizeShellCommand, unquote } from './shell.ts'
 import type { CliContract, ShotGridFlags, ShotGridInvocation } from './types.ts'
 
 export const ENV_ASSIGNMENT_RE = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/
@@ -31,14 +31,16 @@ export function isKnownBoolCluster(
   return true
 }
 
-function normalizeBasename(token: string): string {
+export function normalizeBasename(token: string): string {
   const normalized = unquote(token).replaceAll('\\', '/')
   const idx = normalized.lastIndexOf('/')
   return idx >= 0 ? normalized.slice(idx + 1) : normalized
 }
 
 function isShotGridBin(token: string): boolean {
-  return SHOTGRID_BINS.has(normalizeBasename(token).toLowerCase())
+  const base = normalizeBasename(token).toLowerCase()
+  const unescaped = process.platform === 'win32' ? base : base.replaceAll('\\', '')
+  return SHOTGRID_BINS.has(base) || SHOTGRID_BINS.has(unescaped)
 }
 
 function isNodeMainScript(token: string): boolean {
@@ -46,8 +48,87 @@ function isNodeMainScript(token: string): boolean {
   return (
     normalized.endsWith('/packages/cli/dist/main.js') ||
     normalized.endsWith('/shotgrid-cli/dist/main.js') ||
-    normalized === 'packages/cli/dist/main.js'
+    normalized === 'packages/cli/dist/main.js' ||
+    normalized === 'dist/main.js'
   )
+}
+
+const PASS_THROUGH_WRAPPERS = new Set(['command', 'exec', 'nohup', 'time', 'sudo'])
+const ENV_VALUE_FLAGS = new Set(['-u', '--unset', '-C', '--chdir', '-S', '--split-string'])
+const ENV_BOOL_FLAGS = new Set(['-i', '--ignore-environment', '-0', '--null', '--'])
+
+export interface LeadingEnvResult {
+  tokens: string[]
+  envOverrides: Record<string, string>
+  unsetVars: string[]
+}
+
+export function skipLeadingEnv(tokens: string[]): LeadingEnvResult {
+  const envOverrides: Record<string, string> = {}
+  const unsetVars: string[] = []
+  let index = 0
+
+  while (index < tokens.length) {
+    const token = tokens[index]
+    const base = normalizeBasename(token).toLowerCase()
+    if (base === 'env' && index + 1 < tokens.length) {
+      index += 1
+      while (index < tokens.length) {
+        const envTok = tokens[index]
+        if (ENV_BOOL_FLAGS.has(envTok)) {
+          index += 1
+          if (envTok === '--') break
+          continue
+        }
+        if (ENV_VALUE_FLAGS.has(envTok) && index + 1 < tokens.length) {
+          if (envTok === '-u' || envTok === '--unset') unsetVars.push(tokens[index + 1])
+          index += 2
+          continue
+        }
+        if (envTok.startsWith('-u') && envTok.length > 2) {
+          unsetVars.push(envTok.slice(2))
+          index += 1
+          continue
+        }
+        if (envTok.startsWith('--unset=')) {
+          unsetVars.push(envTok.slice('--unset='.length))
+          index += 1
+          continue
+        }
+        break
+      }
+      continue
+    }
+    const match = ENV_ASSIGNMENT_RE.exec(token)
+    if (!match) break
+    envOverrides[match[1]] = match[2]
+    index += 1
+  }
+
+  return { tokens: tokens.slice(index), envOverrides, unsetVars }
+}
+
+function skipPassThroughWrappers(tokens: string[]): string[] {
+  let index = 0
+  while (index < tokens.length) {
+    const base = normalizeBasename(tokens[index]).toLowerCase()
+    if (PASS_THROUGH_WRAPPERS.has(base) && index + 1 < tokens.length) {
+      index += 1
+      while (index < tokens.length && tokens[index].startsWith('-') && tokens[index] !== '--') {
+        index += 1
+      }
+      if (tokens[index] === '--') index += 1
+      continue
+    }
+    if (base === 'timeout' && index + 2 < tokens.length) {
+      index += 1
+      while (index < tokens.length && tokens[index].startsWith('-')) index += 1
+      if (index + 1 < tokens.length) index += 1 // skip duration token
+      continue
+    }
+    break
+  }
+  return tokens.slice(index)
 }
 
 function resolveInvocationStart(
@@ -59,18 +140,45 @@ function resolveInvocationStart(
   if (isShotGridBin(tokens[0])) {
     return { executable: tokens[0], prefixArgs: [], argStartIndex: 1 }
   }
-  if (first === 'npx' && tokens[1] && isShotGridBin(tokens[1])) {
-    return { executable: tokens[0], prefixArgs: [tokens[1]], argStartIndex: 2 }
+  if (first === 'npx') {
+    let i = 1
+    while (i < tokens.length && tokens[i].startsWith('-')) {
+      if (tokens[i] === '-p' || tokens[i] === '--package') i += 2
+      else i += 1
+    }
+    if (tokens[i] && isShotGridBin(tokens[i])) {
+      return { executable: tokens[0], prefixArgs: tokens.slice(1, i + 1), argStartIndex: i + 1 }
+    }
   }
-  if (NODE_BINS.has(first) && tokens[1] && isNodeMainScript(tokens[1])) {
-    return { executable: tokens[0], prefixArgs: [tokens[1]], argStartIndex: 2 }
+  if (NODE_BINS.has(first)) {
+    let i = 1
+    while (i < tokens.length && tokens[i].startsWith('-')) i += 1
+    if (tokens[i] && isNodeMainScript(tokens[i])) {
+      return { executable: tokens[0], prefixArgs: tokens.slice(1, i + 1), argStartIndex: i + 1 }
+    }
   }
-  if (first === 'pnpm' && tokens[1] === 'cli') {
-    const hasSep = tokens[2] === '--'
-    return {
-      executable: tokens[0],
-      prefixArgs: hasSep ? ['cli', '--'] : ['cli'],
-      argStartIndex: hasSep ? 3 : 2,
+  if (first === 'pnpm') {
+    let i = 1
+    while (i < tokens.length && tokens[i].startsWith('-')) {
+      if (
+        tokens[i] === '--filter' ||
+        tokens[i] === '-F' ||
+        tokens[i] === '-C' ||
+        tokens[i] === '--dir'
+      ) {
+        i += 2
+      } else {
+        i += 1
+      }
+    }
+    if (tokens[i] === 'cli') {
+      const hasSep = tokens[i + 1] === '--'
+      const argStartIndex = hasSep ? i + 2 : i + 1
+      return {
+        executable: tokens[0],
+        prefixArgs: tokens.slice(1, argStartIndex),
+        argStartIndex,
+      }
     }
   }
   return null
@@ -126,7 +234,13 @@ function resolveCommandTarget(
 
   if (second) {
     const compound = `${first} ${second}`
-    if (contract.effects.has(compound)) return { verb: compound, target: positionals[2] }
+    if (contract.effects.has(compound)) {
+      const rawTarget = positionals[2]
+      const maybeId = positionals[3]
+      const target =
+        rawTarget && maybeId && /^\d+$/.test(maybeId) ? `${rawTarget}/${maybeId}` : rawTarget
+      return { verb: compound, target }
+    }
   }
 
   const isLegacyEntity = first === 'entity' && Boolean(second)
@@ -204,24 +318,10 @@ export function parseShotGridInvocation(
   tokens: string[],
   contract: CliContract = FALLBACK_CONTRACT,
   policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
-  options: { trustedExecutable?: boolean; prefixLength?: number } = {},
+  options: { trustedExecutable?: boolean; prefixLength?: number; fromShell?: boolean } = {},
 ): ShotGridInvocation | null {
-  const envOverrides: Record<string, string> = {}
-  let index = 0
-
-  while (index < tokens.length) {
-    const token = tokens[index]
-    if (token === 'env' && index + 1 < tokens.length) {
-      index += 1
-      continue
-    }
-    const match = ENV_ASSIGNMENT_RE.exec(token)
-    if (!match) break
-    envOverrides[match[1]] = match[2]
-    index += 1
-  }
-
-  const commandTokens = tokens.slice(index)
+  const { tokens: afterEnv, envOverrides } = skipLeadingEnv(tokens)
+  const commandTokens = options.trustedExecutable ? afterEnv : skipPassThroughWrappers(afterEnv)
   const prefixLength = options.prefixLength ?? 0
   const start = options.trustedExecutable
     ? commandTokens.length > prefixLength
@@ -247,6 +347,7 @@ export function parseShotGridInvocation(
     flags,
     envOverrides,
     rawSegment: tokens.join(' '),
+    ...(options.fromShell ? { fromShell: true } : {}),
   }
 }
 
@@ -256,20 +357,11 @@ export function extractShotGridInvocations(
   policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
 ): ShotGridInvocation[] {
   const result: ShotGridInvocation[] = []
-  const queue = [command]
-  const seen = new Set<string>()
 
-  while (queue.length > 0) {
-    const current = queue.shift()
-    if (!current || seen.has(current)) continue
-    seen.add(current)
-
+  for (const current of collectCommandTexts(command)) {
     for (const tokens of tokenizeShellCommand(current)) {
-      const parsed = parseShotGridInvocation(tokens, contract, policy)
+      const parsed = parseShotGridInvocation(tokens, contract, policy, { fromShell: true })
       if (parsed) result.push(parsed)
-    }
-    for (const nested of extractCommandSubstitutions(current)) {
-      if (!seen.has(nested)) queue.push(nested)
     }
   }
 

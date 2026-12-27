@@ -681,3 +681,82 @@ describe('ShotGrid data presentation (tables and Mermaid flowcharts)', () => {
     expect(jsonOnly.text).toBe(raw)
   })
 })
+
+describe('regression guards', () => {
+  it('blocks escaped-paren substitutions, nested opaque wrappers, piped interpreters and export overrides', () => {
+    const ro = { readOnly: true }
+    const rw = { readOnly: false }
+
+    expect(evaluateToolCall('echo "$(echo \\) ; shotgrid delete Task/1 -y)"', ro).action).toBe(
+      'block',
+    )
+    expect(evaluateToolCall('echo "$(bash -c \'shotgrid delete Task/1\')"', rw).action).toBe(
+      'block',
+    )
+    expect(evaluateToolCall('echo "shotgrid delete Task/1" | bash', rw).action).toBe('block')
+    expect(evaluateToolCall('bash -lc "shotgrid delete Task/1"', rw).action).toBe('block')
+    expect(evaluateToolCall('export SHOTGRID_READ_ONLY=0; shotgrid update Task/1', ro).action).toBe(
+      'block',
+    )
+    expect(evaluateToolCall('env -u SHOTGRID_READ_ONLY shotgrid delete Task/1', ro).action).toBe(
+      'block',
+    )
+  })
+
+  it('inserts preview and slash-command flags before -- terminator and preserves option values', () => {
+    const [inv] = extractShotGridInvocations('shotgrid update Task/123 --set -y -- extra')
+    expect(buildPreviewArgs(inv)).toEqual([
+      'update',
+      'Task/123',
+      '--set',
+      '-y',
+      '-n',
+      '--diff',
+      '--json',
+      '--',
+      'extra',
+    ])
+
+    const sgGet = DEFAULT_CONFIG.slashCommands.find((cmd) => cmd.name === 'sg-get')
+    if (!sgGet) throw new Error('Expected sg-get slash command in DEFAULT_CONFIG')
+    const built = buildSlashCliArgs(sgGet, '-- Task/123', { readOnly: true }, DEFAULT_CONFIG)
+    expect(built).toEqual({
+      ok: true,
+      args: ['get', '--json', '--', 'Task/123'],
+    })
+  })
+
+  it('rejects shell separators in slash commands and handles max-severity contract head effects', () => {
+    const sgGet = DEFAULT_CONFIG.slashCommands.find((cmd) => cmd.name === 'sg-get')
+    if (!sgGet) throw new Error('Expected sg-get slash command in DEFAULT_CONFIG')
+    const built = buildSlashCliArgs(sgGet, 'Task/1; --yes', { readOnly: true }, DEFAULT_CONFIG)
+    expect(built.ok).toBe(false)
+
+    const contract = parseContractFromCliOutputs(
+      JSON.stringify({
+        ok: true,
+        data: [
+          { name: 'foo list', effect: 'read' },
+          { name: 'foo delete', effect: 'destructive' },
+        ],
+      }),
+      [],
+    )
+    expect(contract.effects.get('foo')).toBe('destructive')
+  })
+
+  it('preserves Mermaid graph fence when output maxChars is tight', () => {
+    const raw = JSON.stringify({
+      ok: true,
+      data: {
+        type: 'Task',
+        id: 1,
+        content: 'x'.repeat(500),
+        entity: { type: 'Shot', id: 2, name: 'SH010' },
+      },
+    })
+    const presented = presentCliOutput(raw, { format: 'graph', maxChars: 200 })
+    expect(presented.text).toContain('```mermaid')
+    expect(presented.text).toContain('```')
+  })
+})

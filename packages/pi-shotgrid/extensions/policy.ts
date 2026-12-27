@@ -1,8 +1,13 @@
 import { DEFAULT_CONFIG, type GuardPolicyConfig } from './config.ts'
 import { FALLBACK_CONTRACT } from './contract.ts'
 import { type GuardError, GuardErrors } from './errors.ts'
-import { ENV_ASSIGNMENT_RE, extractShotGridInvocations } from './invocation.ts'
-import { tokenizeShellCommand, unquote } from './shell.ts'
+import {
+  ENV_ASSIGNMENT_RE,
+  extractShotGridInvocations,
+  normalizeBasename,
+  skipLeadingEnv,
+} from './invocation.ts'
+import { collectCommandTexts, tokenizeShellCommand, unquote } from './shell.ts'
 import type { CliContract, GuardDecision, GuardState, ShotGridInvocation } from './types.ts'
 
 const PWSH_ENV_ASSIGNMENT_RE = /^\$env:([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/i
@@ -10,7 +15,7 @@ const SHOTGRID_MENTION_RE =
   /\bshotgrid(?:\.exe|\.cmd)?\b|packages[\\/]+cli[\\/]+dist[\\/]+main\.js/i
 
 function toBlockDecision(err: GuardError): GuardDecision {
-  return { action: 'block', code: err.code, reason: err.toBlockResult().reason, hint: err.hint }
+  return { action: 'block', code: err.code, reason: err.toBlockResult().reason }
 }
 
 function isReadOnlyTruthy(rawValue: string): boolean {
@@ -73,65 +78,119 @@ export function authorizeDirectCall(
 }
 
 function commandBasename(token: string): string {
-  const normalized = unquote(token).replaceAll('\\', '/').toLowerCase()
-  const idx = normalized.lastIndexOf('/')
-  return idx >= 0 ? normalized.slice(idx + 1) : normalized
+  return normalizeBasename(token).toLowerCase()
 }
 
-function skipLeadingEnv(tokens: string[]): string[] {
-  let i = 0
-  while (i < tokens.length) {
-    if (tokens[i] === 'env' && i + 1 < tokens.length) {
-      i += 1
-      continue
+function matchesWrapperFlag(token: string, configuredFlags: readonly string[]): boolean {
+  const lower = token.toLowerCase()
+  const eq = lower.indexOf('=')
+  const name = eq >= 0 ? lower.slice(0, eq) : lower
+  for (const rawFlag of configuredFlags) {
+    const flag = rawFlag.toLowerCase()
+    if (name === flag) return true
+    if (flag.startsWith('-') && !flag.startsWith('--') && flag.length === 2) {
+      const letter = flag[1]
+      // Combined POSIX short flags like `-lc` / `-ec` or attached value like `-e"..."` / `-c"..."`.
+      if (lower.startsWith(flag) && lower.length > 2) return true
+      if (/^-[a-z]+$/.test(lower) && lower.endsWith(letter)) return true
+    } else if (
+      flag.startsWith('/') &&
+      flag.length === 2 &&
+      lower.startsWith(flag) &&
+      lower.length > 2
+    ) {
+      // Attached Windows cmd flag like `/c"shotgrid ..."`.
+      return true
     }
-    if (!ENV_ASSIGNMENT_RE.test(tokens[i])) break
-    i += 1
   }
-  return tokens.slice(i)
+  return false
+}
+
+function getShellWrapperFlags(head: string, policy: GuardPolicyConfig): string[] | undefined {
+  for (const [key, flags] of Object.entries(policy.shellFlagWrappers)) {
+    if (key.toLowerCase() === head) return flags
+  }
+  return undefined
 }
 
 function isOpaqueWrapperSegment(tokens: string[], policy: GuardPolicyConfig): boolean {
-  const cmdTokens = skipLeadingEnv(tokens)
+  const { tokens: cmdTokens } = skipLeadingEnv(tokens)
   if (cmdTokens.length < 2) return false
 
-  const head = commandBasename(cmdTokens[0])
+  const rawHead = commandBasename(cmdTokens[0])
+  const head = process.platform === 'win32' ? rawHead : rawHead.replaceAll('\\', '')
   const rest = cmdTokens.slice(1)
   if (!rest.some((token) => SHOTGRID_MENTION_RE.test(token))) return false
 
-  if (policy.alwaysOpaqueCommands.includes(head)) return true
+  if (policy.alwaysOpaqueCommands.some((cmd) => cmd.toLowerCase() === head)) return true
 
-  const wrapperFlags = Object.hasOwn(policy.shellFlagWrappers, head)
-    ? policy.shellFlagWrappers[head]
-    : undefined
+  const wrapperFlags = getShellWrapperFlags(head, policy)
   if (!wrapperFlags) return false
-  const flagSet = new Set(wrapperFlags.map((flag) => flag.toLowerCase()))
-  return rest.some((token) => flagSet.has(token.toLowerCase()))
+  return rest.some((token) => matchesWrapperFlag(token, wrapperFlags))
 }
 
 /**
- * Checks each tokenized statement segment for dynamic/nested shell wrappers
- * referencing ShotGrid. Inspecting per-segment avoids false positives on
- * harmless messages like `echo "eval shotgrid"` or `git commit -m "..."`.
+ * Checks each tokenized statement segment (including command substitutions) for
+ * dynamic/nested shell wrappers or piped interpreters referencing ShotGrid.
+ * Inspecting per-segment avoids false positives on harmless messages like
+ * `echo "eval shotgrid"` or `git commit -m "..."`.
  */
 export function hasOpaqueShotGridWrapper(
   command: string,
   policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
 ): boolean {
-  return tokenizeShellCommand(command).some((tokens) => isOpaqueWrapperSegment(tokens, policy))
+  for (const text of collectCommandTexts(command)) {
+    const segments = tokenizeShellCommand(text)
+    if (segments.some((tokens) => isOpaqueWrapperSegment(tokens, policy))) return true
+
+    // Detect piping ShotGrid text into a shell/interpreter (e.g. `echo "shotgrid delete ..." | bash`).
+    const mentionsShotGrid = SHOTGRID_MENTION_RE.test(text)
+    if (mentionsShotGrid && segments.length >= 2) {
+      for (let i = 1; i < segments.length; i += 1) {
+        const { tokens: cmdTokens } = skipLeadingEnv(segments[i])
+        if (cmdTokens.length === 0) continue
+        const head = commandBasename(cmdTokens[0])
+        if (getShellWrapperFlags(head, policy) && cmdTokens.length === 1) {
+          return true
+        }
+      }
+    }
+  }
+  return false
 }
 
 export function detectReadOnlyDisableEnv(command: string): boolean {
-  for (const tokens of tokenizeShellCommand(command)) {
-    const pwshMatch = PWSH_ENV_ASSIGNMENT_RE.exec(tokens.join(' ').trim())
-    if (pwshMatch?.[1].toUpperCase() === 'SHOTGRID_READ_ONLY' && !isReadOnlyTruthy(pwshMatch[2])) {
-      return true
-    }
-    for (const token of tokens) {
-      const match = ENV_ASSIGNMENT_RE.exec(token)
-      if (!match) break
-      if (match[1].toUpperCase() === 'SHOTGRID_READ_ONLY' && !isReadOnlyTruthy(match[2])) {
+  for (const text of collectCommandTexts(command)) {
+    for (const tokens of tokenizeShellCommand(text)) {
+      const pwshMatch = PWSH_ENV_ASSIGNMENT_RE.exec(tokens.join(' ').trim())
+      if (
+        pwshMatch?.[1].toUpperCase() === 'SHOTGRID_READ_ONLY' &&
+        !isReadOnlyTruthy(pwshMatch[2])
+      ) {
         return true
+      }
+
+      const { envOverrides, unsetVars } = skipLeadingEnv(tokens)
+      if (unsetVars.some((name) => name.toUpperCase() === 'SHOTGRID_READ_ONLY')) {
+        return true
+      }
+      for (const [key, value] of Object.entries(envOverrides)) {
+        if (key.toUpperCase() === 'SHOTGRID_READ_ONLY' && !isReadOnlyTruthy(value)) {
+          return true
+        }
+      }
+
+      if (tokens[0] === 'export') {
+        for (const token of tokens.slice(1)) {
+          const match = ENV_ASSIGNMENT_RE.exec(token)
+          if (
+            match &&
+            match[1].toUpperCase() === 'SHOTGRID_READ_ONLY' &&
+            !isReadOnlyTruthy(match[2])
+          ) {
+            return true
+          }
+        }
       }
     }
   }

@@ -1,4 +1,4 @@
-import { stripControlChars } from './shell.ts'
+import { clipOutput, stripControlChars, stripInlineControlChars } from './shell.ts'
 
 export type PresentationFormat = 'auto' | 'table' | 'graph' | 'json'
 
@@ -40,7 +40,13 @@ function escapeMarkdownCell(text: string): string {
 }
 
 function clipText(text: string, maxLen: number): string {
-  return text.length <= maxLen ? text : `${text.slice(0, Math.max(0, maxLen - 3))}...`
+  if (text.length <= maxLen) return text
+  let end = Math.max(0, maxLen - 3)
+  // Avoid cutting right after an odd number of escaping backslashes (e.g. leaving `\|` broken as `\...`).
+  let backslashes = 0
+  for (let i = end - 1; i >= 0 && text[i] === '\\'; i -= 1) backslashes += 1
+  if (backslashes % 2 === 1 && end > 0) end -= 1
+  return `${text.slice(0, end)}...`
 }
 
 export function formatCellValue(value: unknown, maxLen = DEFAULT_CELL_MAX): string {
@@ -113,7 +119,9 @@ export function renderRecordCard(record: Record<string, unknown>): string {
 }
 
 function mermaidId(ref: EntityRef): string {
-  return `${ref.type}_${ref.id}`.replace(/[^A-Za-z0-9_]/g, '_')
+  const safeType = ref.type.replace(/[^A-Za-z0-9_]/g, '_')
+  const safeId = ref.id < 0 ? `neg${Math.abs(ref.id)}` : String(ref.id)
+  return `${safeType}_${safeId}`
 }
 
 function mermaidLabel(ref: EntityRef): string {
@@ -163,7 +171,7 @@ export function renderRelationGraph(data: unknown): string | null {
 
       for (const targetRef of targets) {
         const targetId = registerNode(targetRef)
-        const edgeLabel = stripControlChars(field).replaceAll('"', "'")
+        const edgeLabel = stripInlineControlChars(field).replaceAll('"', "'").replaceAll('|', '/')
         edges.add(`${sourceId} -->|"${edgeLabel}"| ${targetId}`)
       }
     }
@@ -197,19 +205,6 @@ function isRecordArray(value: unknown): value is Array<Record<string, unknown>> 
   )
 }
 
-function formatExplainOrRecord(data: Record<string, unknown>): string {
-  if (Array.isArray(data.fields) && isRecordArray(data.fields)) {
-    return renderRecordsTable(data.fields)
-  }
-  return renderRecordCard(data)
-}
-
-function clipOutput(text: string, maxChars: number): string {
-  const clean = stripControlChars(text.trim())
-  if (clean.length <= maxChars) return clean
-  return `${clean.slice(0, Math.max(0, maxChars - 3))}...`
-}
-
 /**
  * Formats ShotGrid CLI JSON stdout into human-readable Markdown tables and
  * optional Mermaid relationship flowcharts while returning parsed JSON data.
@@ -236,7 +231,7 @@ export function presentCliOutput(
     if (Array.isArray(rec.groups) && isRecordArray(rec.groups)) {
       tableText = renderRecordsTable(rec.groups)
     } else if (isRecordArray(rec.fields)) {
-      tableText = formatExplainOrRecord(rec)
+      tableText = renderRecordsTable(rec.fields)
     } else if (!rec.inputSchema) {
       tableText = renderRecordCard(rec)
     }
@@ -244,8 +239,15 @@ export function presentCliOutput(
 
   if (format === 'graph') {
     const graph = renderRelationGraph(data)
-    const parts = [tableText, graph].filter((part): part is string => Boolean(part))
-    if (parts.length > 0) return { text: clipOutput(parts.join('\n\n'), maxChars), data }
+    if (graph && tableText) {
+      const remaining = maxChars - graph.length - 2
+      if (remaining > 80) {
+        return { text: `${clipOutput(tableText, remaining)}\n\n${graph}`, data }
+      }
+      return { text: graph, data }
+    }
+    if (graph) return { text: graph, data }
+    if (tableText !== null) return { text: clipOutput(tableText, maxChars), data }
   }
 
   if (tableText !== null) {

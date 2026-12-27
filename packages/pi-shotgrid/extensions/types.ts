@@ -4,7 +4,6 @@ export type GuardErrorCode =
   | 'OPAQUE_SHELL_WRAPPER'
   | 'READ_ONLY_OVERRIDE'
   | 'READ_ONLY_BLOCKED'
-  | 'CONFIRMATION_REQUIRED'
   | 'NON_INTERACTIVE_BLOCKED'
   | 'USER_REJECTED'
 
@@ -42,11 +41,12 @@ export interface ShotGridInvocation {
   flags: ShotGridFlags
   envOverrides: Record<string, string>
   rawSegment: string
+  fromShell?: boolean
 }
 
 export type GuardDecision =
   | { action: 'allow' }
-  | { action: 'block'; code: GuardErrorCode; reason: string; hint?: string }
+  | { action: 'block'; code: GuardErrorCode; reason: string }
   | { action: 'confirm'; invocations: ShotGridInvocation[]; reason: string }
 
 export interface PreviewExecutionResult {
