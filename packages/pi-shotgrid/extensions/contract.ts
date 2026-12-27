@@ -264,13 +264,15 @@ async function fetchAllCatalogRows(
   cwd: string,
   run: typeof execCliCommand,
   timeoutMs = 5_000,
+  signal?: AbortSignal,
 ): Promise<CatalogRow[] | null> {
   const rows: CatalogRow[] = []
   let offset = 0
 
   for (let page = 0; page < 20; page += 1) {
+    if (signal?.aborted) return null
     const args = [...prefixArgs, 'commands', '--json', '--limit', '100', '--offset', String(offset)]
-    const result = await run(executable, args, cwd, timeoutMs)
+    const result = await run(executable, args, cwd, timeoutMs, { signal })
     if (!result.ok) return null
 
     let parsed: CatalogEnvelope
@@ -301,16 +303,24 @@ export function loadCliContract(
   prefixArgs: string[],
   cwd: string,
   run: typeof execCliCommand = execCliCommand,
-  options: { discoveryTimeoutMs?: number; inspectConcurrency?: number } = {},
+  options: { discoveryTimeoutMs?: number; inspectConcurrency?: number; signal?: AbortSignal } = {},
 ): Promise<CliContract> {
   const discoveryTimeoutMs = options.discoveryTimeoutMs ?? 5_000
   const inspectConcurrency = Math.max(1, options.inspectConcurrency ?? 4)
+  const signal = options.signal
   const cacheKey = JSON.stringify([cwd, executable, prefixArgs])
   const existing = contractCache.get(cacheKey)
   if (existing) return existing
 
   const promise = (async (): Promise<CliContract> => {
-    const rows = await fetchAllCatalogRows(executable, prefixArgs, cwd, run, discoveryTimeoutMs)
+    const rows = await fetchAllCatalogRows(
+      executable,
+      prefixArgs,
+      cwd,
+      run,
+      discoveryTimeoutMs,
+      signal,
+    )
     if (!rows) {
       contractCache.delete(cacheKey)
       return FALLBACK_CONTRACT
@@ -328,6 +338,7 @@ export function loadCliContract(
     // Bound concurrent subprocesses to avoid Windows spawn spikes.
     const validInspects: string[] = []
     for (let i = 0; i < names.length; i += inspectConcurrency) {
+      if (signal?.aborted) break
       const batch = names.slice(i, i + inspectConcurrency)
       const results = await Promise.all(
         batch.map((name) =>
@@ -336,6 +347,7 @@ export function loadCliContract(
             [...prefixArgs, 'inspect', ...name.split(/\s+/), '--json'],
             cwd,
             discoveryTimeoutMs,
+            { signal },
           ),
         ),
       )
@@ -346,11 +358,15 @@ export function loadCliContract(
 
     const catalogEnvelope = JSON.stringify({ ok: true, data: rows })
     const contract = parseContractFromCliOutputs(catalogEnvelope, validInspects)
-    if (names.length > 0 && validInspects.length === 0) {
+    // Never permanently cache a partial contract when any inspect call failed or was aborted.
+    if (validInspects.length < names.length) {
       contractCache.delete(cacheKey)
       return {
         ...contract,
-        optionsWithValue: new Set(FALLBACK_CONTRACT.optionsWithValue),
+        optionsWithValue: new Set([
+          ...FALLBACK_CONTRACT.optionsWithValue,
+          ...contract.optionsWithValue,
+        ]),
       }
     }
     return contract

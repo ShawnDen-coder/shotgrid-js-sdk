@@ -5,7 +5,7 @@ import {
   ENV_ASSIGNMENT_RE,
   extractShotGridInvocations,
   normalizeBasename,
-  skipLeadingEnv,
+  stripLeadingPrefixes,
 } from './invocation.ts'
 import { collectCommandTexts, tokenizeShellCommand, unquote } from './shell.ts'
 import type { CliContract, GuardDecision, GuardState, ShotGridInvocation } from './types.ts'
@@ -114,7 +114,8 @@ function getShellWrapperFlags(head: string, policy: GuardPolicyConfig): string[]
 }
 
 function isOpaqueWrapperSegment(tokens: string[], policy: GuardPolicyConfig): boolean {
-  const { tokens: cmdTokens } = skipLeadingEnv(tokens)
+  const { tokens: cmdTokens, splitStringArgs } = stripLeadingPrefixes(tokens)
+  if (splitStringArgs.some((arg) => SHOTGRID_MENTION_RE.test(arg))) return true
   if (cmdTokens.length < 2) return false
 
   const rawHead = commandBasename(cmdTokens[0])
@@ -127,6 +128,23 @@ function isOpaqueWrapperSegment(tokens: string[], policy: GuardPolicyConfig): bo
   const wrapperFlags = getShellWrapperFlags(head, policy)
   if (!wrapperFlags) return false
   return rest.some((token) => matchesWrapperFlag(token, wrapperFlags))
+}
+
+function isPipedInterpreterSegment(tokens: string[], policy: GuardPolicyConfig): boolean {
+  const { tokens: cmdTokens } = stripLeadingPrefixes(tokens)
+  if (cmdTokens.length === 0) return false
+  const rawHead = commandBasename(cmdTokens[0])
+  const head = process.platform === 'win32' ? rawHead : rawHead.replaceAll('\\', '')
+  const wrapperFlags = getShellWrapperFlags(head, policy)
+  if (!wrapperFlags) return false
+  const rest = cmdTokens.slice(1)
+  if (rest.length === 0) return true
+  // Detect piped stdin flags such as `bash -s`, `sh -e`, `pwsh -NoProfile -`, `node -`.
+  if (rest.includes('-') || rest.includes('-s')) return true
+  return (
+    rest.every((token) => token.startsWith('-')) &&
+    !rest.some((t) => matchesWrapperFlag(t, wrapperFlags))
+  )
 }
 
 /**
@@ -147,12 +165,7 @@ export function hasOpaqueShotGridWrapper(
     const mentionsShotGrid = SHOTGRID_MENTION_RE.test(text)
     if (mentionsShotGrid && segments.length >= 2) {
       for (let i = 1; i < segments.length; i += 1) {
-        const { tokens: cmdTokens } = skipLeadingEnv(segments[i])
-        if (cmdTokens.length === 0) continue
-        const head = commandBasename(cmdTokens[0])
-        if (getShellWrapperFlags(head, policy) && cmdTokens.length === 1) {
-          return true
-        }
+        if (isPipedInterpreterSegment(segments[i], policy)) return true
       }
     }
   }
@@ -170,7 +183,13 @@ export function detectReadOnlyDisableEnv(command: string): boolean {
         return true
       }
 
-      const { envOverrides, unsetVars } = skipLeadingEnv(tokens)
+      const {
+        tokens: cmdTokens,
+        envOverrides,
+        unsetVars,
+        clearedEnvironment,
+      } = stripLeadingPrefixes(tokens)
+      if (clearedEnvironment) return true
       if (unsetVars.some((name) => name.toUpperCase() === 'SHOTGRID_READ_ONLY')) {
         return true
       }
@@ -180,8 +199,15 @@ export function detectReadOnlyDisableEnv(command: string): boolean {
         }
       }
 
-      if (tokens[0] === 'export') {
-        for (const token of tokens.slice(1)) {
+      if (
+        cmdTokens[0] === 'unset' &&
+        cmdTokens.slice(1).some((name) => name.toUpperCase() === 'SHOTGRID_READ_ONLY')
+      ) {
+        return true
+      }
+
+      if (cmdTokens[0] === 'export') {
+        for (const token of cmdTokens.slice(1)) {
           const match = ENV_ASSIGNMENT_RE.exec(token)
           if (
             match &&

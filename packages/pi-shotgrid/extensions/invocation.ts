@@ -54,18 +54,26 @@ function isNodeMainScript(token: string): boolean {
 }
 
 const PASS_THROUGH_WRAPPERS = new Set(['command', 'exec', 'nohup', 'time', 'sudo'])
+const COMPOUND_PREFIX_KEYWORDS = new Set(['{', 'then', 'do', 'else', 'elif', '!'])
 const ENV_VALUE_FLAGS = new Set(['-u', '--unset', '-C', '--chdir', '-S', '--split-string'])
 const ENV_BOOL_FLAGS = new Set(['-i', '--ignore-environment', '-0', '--null', '--'])
+const SUDO_VALUE_FLAGS = new Set(['-u', '--user', '-g', '--group', '-h', '--host', '-C', '-p'])
+const TIMEOUT_VALUE_FLAGS = new Set(['-s', '--signal', '-k', '--kill-after'])
+const EXEC_VALUE_FLAGS = new Set(['-a'])
 
 export interface LeadingEnvResult {
   tokens: string[]
   envOverrides: Record<string, string>
   unsetVars: string[]
+  clearedEnvironment: boolean
+  splitStringArgs: string[]
 }
 
 export function skipLeadingEnv(tokens: string[]): LeadingEnvResult {
   const envOverrides: Record<string, string> = {}
   const unsetVars: string[] = []
+  const splitStringArgs: string[] = []
+  let clearedEnvironment = false
   let index = 0
 
   while (index < tokens.length) {
@@ -76,12 +84,16 @@ export function skipLeadingEnv(tokens: string[]): LeadingEnvResult {
       while (index < tokens.length) {
         const envTok = tokens[index]
         if (ENV_BOOL_FLAGS.has(envTok)) {
+          if (envTok === '-i' || envTok === '--ignore-environment') clearedEnvironment = true
           index += 1
           if (envTok === '--') break
           continue
         }
         if (ENV_VALUE_FLAGS.has(envTok) && index + 1 < tokens.length) {
           if (envTok === '-u' || envTok === '--unset') unsetVars.push(tokens[index + 1])
+          if (envTok === '-S' || envTok === '--split-string') {
+            splitStringArgs.push(tokens[index + 1])
+          }
           index += 2
           continue
         }
@@ -95,6 +107,16 @@ export function skipLeadingEnv(tokens: string[]): LeadingEnvResult {
           index += 1
           continue
         }
+        if (envTok.startsWith('-S') && envTok.length > 2) {
+          splitStringArgs.push(envTok.slice(2))
+          index += 1
+          continue
+        }
+        if (envTok.startsWith('--split-string=')) {
+          splitStringArgs.push(envTok.slice('--split-string='.length))
+          index += 1
+          continue
+        }
         break
       }
       continue
@@ -105,7 +127,52 @@ export function skipLeadingEnv(tokens: string[]): LeadingEnvResult {
     index += 1
   }
 
-  return { tokens: tokens.slice(index), envOverrides, unsetVars }
+  return {
+    tokens: tokens.slice(index),
+    envOverrides,
+    unsetVars,
+    clearedEnvironment,
+    splitStringArgs,
+  }
+}
+
+export function stripLeadingPrefixes(tokens: string[]): LeadingEnvResult {
+  let current = tokens
+  const envOverrides: Record<string, string> = {}
+  const unsetVars: string[] = []
+  const splitStringArgs: string[] = []
+  let clearedEnvironment = false
+
+  for (;;) {
+    let trimmedStart = 0
+    while (trimmedStart < current.length && COMPOUND_PREFIX_KEYWORDS.has(current[trimmedStart])) {
+      trimmedStart += 1
+    }
+    if (trimmedStart > 0) {
+      current = current.slice(trimmedStart)
+      continue
+    }
+
+    const envRes = skipLeadingEnv(current)
+    Object.assign(envOverrides, envRes.envOverrides)
+    unsetVars.push(...envRes.unsetVars)
+    splitStringArgs.push(...envRes.splitStringArgs)
+    if (envRes.clearedEnvironment) clearedEnvironment = true
+
+    const afterWrapper = skipPassThroughWrappers(envRes.tokens)
+    if (afterWrapper.length === current.length) {
+      let end = afterWrapper.length
+      while (end > 0 && afterWrapper[end - 1] === '}') end -= 1
+      return {
+        tokens: end === afterWrapper.length ? afterWrapper : afterWrapper.slice(0, end),
+        envOverrides,
+        unsetVars,
+        clearedEnvironment,
+        splitStringArgs,
+      }
+    }
+    current = afterWrapper
+  }
 }
 
 function skipPassThroughWrappers(tokens: string[]): string[] {
@@ -114,15 +181,23 @@ function skipPassThroughWrappers(tokens: string[]): string[] {
     const base = normalizeBasename(tokens[index]).toLowerCase()
     if (PASS_THROUGH_WRAPPERS.has(base) && index + 1 < tokens.length) {
       index += 1
+      const valueFlags =
+        base === 'sudo' ? SUDO_VALUE_FLAGS : base === 'exec' ? EXEC_VALUE_FLAGS : undefined
       while (index < tokens.length && tokens[index].startsWith('-') && tokens[index] !== '--') {
-        index += 1
+        const flag = tokens[index]
+        if (valueFlags?.has(flag) && index + 1 < tokens.length) index += 2
+        else index += 1
       }
       if (tokens[index] === '--') index += 1
       continue
     }
     if (base === 'timeout' && index + 2 < tokens.length) {
       index += 1
-      while (index < tokens.length && tokens[index].startsWith('-')) index += 1
+      while (index < tokens.length && tokens[index].startsWith('-')) {
+        const flag = tokens[index]
+        if (TIMEOUT_VALUE_FLAGS.has(flag) && index + 1 < tokens.length) index += 2
+        else index += 1
+      }
       if (index + 1 < tokens.length) index += 1 // skip duration token
       continue
     }
@@ -320,8 +395,9 @@ export function parseShotGridInvocation(
   policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
   options: { trustedExecutable?: boolean; prefixLength?: number; fromShell?: boolean } = {},
 ): ShotGridInvocation | null {
-  const { tokens: afterEnv, envOverrides } = skipLeadingEnv(tokens)
-  const commandTokens = options.trustedExecutable ? afterEnv : skipPassThroughWrappers(afterEnv)
+  const { tokens: commandTokens, envOverrides } = options.trustedExecutable
+    ? skipLeadingEnv(tokens)
+    : stripLeadingPrefixes(tokens)
   const prefixLength = options.prefixLength ?? 0
   const start = options.trustedExecutable
     ? commandTokens.length > prefixLength

@@ -215,6 +215,8 @@ export default function shotgridExtension(
         contract,
         config.policy,
         config.cli.commandTimeoutMs,
+        undefined,
+        { executable: config.cli.executable, prefixArgs: config.cli.prefixArgs },
       )
       previews.push(formatPreviewSummary(inv, result))
     }

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ShotGridExtensionConfig } from './config.ts'
-import { execCliCommand, loadCliContract } from './contract.ts'
+import { execCliCommand, FALLBACK_CONTRACT, loadCliContract } from './contract.ts'
 import { GuardErrors } from './errors.ts'
 import { parseShotGridInvocation } from './invocation.ts'
 import { authorizeDirectCall } from './policy.ts'
@@ -57,24 +57,28 @@ function buildToolCliArgs(
     hasInputFile = true
   }
 
+  const flagOpts = {
+    optionsWithValue: FALLBACK_CONTRACT.optionsWithValue,
+    shortValueFlags: new Set(config.policy.shortValueFlags),
+  }
   const injectedFlags: string[] = []
   if (
     PROJECT_SCOPED_VERBS.has(verb) &&
     config.cli.autoApplyProject &&
     state.projectId !== undefined &&
     !hasInputFile &&
-    !hasFlag(cliArgs, ['-p', '--project'])
+    !hasFlag(cliArgs, ['-p', '--project'], flagOpts)
   ) {
     injectedFlags.push('-p', String(state.projectId))
   }
 
-  if (verb === 'find' && !hasInputFile && !hasFlag(cliArgs, ['--limit'])) {
+  if (verb === 'find' && !hasInputFile && !hasFlag(cliArgs, ['--limit'], flagOpts)) {
     injectedFlags.push('--limit', String(config.cli.defaultFindLimit))
   }
 
-  if (dryRun && !hasFlag(cliArgs, ['-n', '--dry-run'])) injectedFlags.push('-n')
-  if (diff && !hasFlag(cliArgs, ['--diff'])) injectedFlags.push('--diff')
-  if (!hasFlag(cliArgs, ['--json', '-o', '--output'])) injectedFlags.push('--json')
+  if (dryRun && !hasFlag(cliArgs, ['-n', '--dry-run'], flagOpts)) injectedFlags.push('-n')
+  if (diff && !hasFlag(cliArgs, ['--diff'], flagOpts)) injectedFlags.push('--diff')
+  if (!hasFlag(cliArgs, ['--json', '-o', '--output'], flagOpts)) injectedFlags.push('--json')
   insertFlagsBeforeTerminator(cliArgs, injectedFlags)
 
   return { ok: true, cliArgs, verb, hasInputFile }
@@ -163,8 +167,16 @@ export function createShotGridTool(
           {
             discoveryTimeoutMs: config.cli.discoveryTimeoutMs,
             inspectConcurrency: config.cli.inspectConcurrency,
+            signal,
           },
         )
+        if (signal?.aborted) {
+          return toTextResult('ShotGrid operation cancelled.', {
+            ok: false,
+            cancelled: true,
+            exitCode: 130,
+          })
+        }
 
         const inv = parseShotGridInvocation(
           [config.cli.executable, ...config.cli.prefixArgs, ...cliArgs],
@@ -198,6 +210,13 @@ export function createShotGridTool(
             config.cli.commandTimeoutMs,
             signal,
           )
+          if (signal?.aborted) {
+            return toTextResult('ShotGrid operation cancelled.', {
+              ok: false,
+              cancelled: true,
+              exitCode: 130,
+            })
+          }
           const confirmed = await ctx.ui.confirm(
             'ShotGrid Write Approval',
             `${formatPreviewSummary(inv, preview)}\n\nExecute this command?`,
@@ -215,7 +234,13 @@ export function createShotGridTool(
         }
 
         const finalArgs = [...config.cli.prefixArgs, ...cliArgs]
-        if (approvedWrite && !hasFlag(finalArgs, ['-y', '--yes'])) {
+        if (
+          approvedWrite &&
+          !hasFlag(finalArgs, ['-y', '--yes'], {
+            optionsWithValue: contract.optionsWithValue,
+            shortValueFlags: new Set(config.policy.shortValueFlags),
+          })
+        ) {
           insertFlagsBeforeTerminator(finalArgs, ['-y'])
         }
 
