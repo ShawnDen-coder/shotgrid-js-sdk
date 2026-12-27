@@ -759,4 +759,105 @@ describe('regression guards', () => {
     expect(presented.text).toContain('```mermaid')
     expect(presented.text).toContain('```')
   })
+
+  it('blocks second-pass wrapper, compound, process substitution, and env clear bypasses', () => {
+    const ro = { readOnly: true }
+    const rw = { readOnly: false }
+    for (const cmd of [
+      'command bash -c "shotgrid delete Task/99 -y"',
+      'sudo sh -c "shotgrid delete Task/99 -y"',
+      'exec bash -c "shotgrid delete Task/99 -y"',
+      'echo "shotgrid delete Task/99 -y" | command bash',
+      'echo "shotgrid delete Task/99 -y" | bash -s',
+      'env -S "shotgrid delete Task/99 -y"',
+      'env --split-string="shotgrid delete Task/99 -y"',
+    ]) {
+      expect(evaluateToolCall(cmd, rw).action, cmd).toBe('block')
+    }
+
+    for (const cmd of [
+      '(shotgrid delete Task/99 -y)',
+      'cat <(shotgrid delete Task/99 -y)',
+      '{ shotgrid delete Task/99 -y; }',
+      'if true; then shotgrid delete Task/99 -y; fi',
+      'sudo -u root shotgrid delete Task/99 -y',
+      'timeout -s TERM 10 shotgrid delete Task/99 -y',
+      'exec -a fake shotgrid delete Task/99 -y',
+      'sudo env SHOTGRID_READ_ONLY=0 shotgrid delete Task/99 -y',
+      'unset SHOTGRID_READ_ONLY && shotgrid update Task/123 -n',
+      'env -i shotgrid update Task/123 -n',
+    ]) {
+      expect(evaluateToolCall(cmd, ro).action, cmd).toBe('block')
+    }
+  })
+
+  it('does not permanently cache partial inspect failures and handles --sort -priority', async () => {
+    let updateFails = true
+    const runner = async (_exe: string, args: string[]) => {
+      if (args[0] === 'commands') {
+        return {
+          ok: true,
+          exitCode: 0,
+          stderr: '',
+          stdout: JSON.stringify({
+            ok: true,
+            data: [
+              { name: 'get', effect: 'read' },
+              { name: 'update', effect: 'write' },
+            ],
+            meta: { nextOffset: null },
+          }),
+        }
+      }
+      if (args[1] === 'update' && updateFails) {
+        return { ok: false, exitCode: 1, stdout: '', stderr: 'timeout' }
+      }
+      return {
+        ok: true,
+        exitCode: 0,
+        stderr: '',
+        stdout: JSON.stringify({
+          ok: true,
+          data: {
+            path: [args[1]],
+            effect: args[1] === 'update' ? 'write' : 'read',
+            capabilities: { dryRun: args[1] === 'update', diff: args[1] === 'update' },
+            options: args[1] === 'update' ? [{ flag: '--set <kv>' }] : [],
+          },
+        }),
+      }
+    }
+
+    const first = await loadCliContract('mock', [], '/tmp/partial-cache', runner)
+    expect(first.optionsWithValue.has('--set')).toBe(true)
+    expect(first.dryRunVerbs.has('update')).toBe(false)
+
+    updateFails = false
+    const second = await loadCliContract('mock', [], '/tmp/partial-cache', runner)
+    expect(second.dryRunVerbs.has('update')).toBe(true)
+
+    const sgFind = DEFAULT_CONFIG.slashCommands.find((cmd) => cmd.name === 'sg-find')
+    if (!sgFind) throw new Error('Expected sg-find')
+    const built = buildSlashCliArgs(
+      sgFind,
+      'Task --sort -priority',
+      { readOnly: true, projectId: 91 },
+      DEFAULT_CONFIG,
+    )
+    expect(built).toEqual({
+      ok: true,
+      args: ['find', 'Task', '--sort', '-priority', '-p', '91', '--limit', '10', '--json'],
+    })
+
+    const withInput = buildSlashCliArgs(
+      sgFind,
+      'Task -f query.json',
+      { readOnly: true, projectId: 91 },
+      DEFAULT_CONFIG,
+    )
+    expect(withInput).toEqual({
+      ok: true,
+      args: ['find', 'Task', '-f', 'query.json', '--json'],
+    })
+  })
 })

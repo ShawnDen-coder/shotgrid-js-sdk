@@ -94,10 +94,14 @@ export async function runPreview(
   policy: GuardPolicyConfig = DEFAULT_CONFIG.policy,
   timeoutMs = DEFAULT_CONFIG.cli.commandTimeoutMs,
   signal?: AbortSignal,
+  trustedCli?: { executable: string; prefixArgs: string[] },
 ): Promise<PreviewExecutionResult | null> {
-  const args = buildPreviewArgs(inv, contract, policy)
+  const targetInv = trustedCli
+    ? { ...inv, executable: trustedCli.executable, prefixArgs: trustedCli.prefixArgs }
+    : inv
+  const args = buildPreviewArgs(targetInv, contract, policy)
   if (!args) return null
-  return execCliCommand(inv.executable, args, cwd, timeoutMs, { signal })
+  return execCliCommand(targetInv.executable, args, cwd, timeoutMs, { signal })
 }
 
 function formatDiffValue(value: unknown): string {

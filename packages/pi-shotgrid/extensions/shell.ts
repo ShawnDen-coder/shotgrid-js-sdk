@@ -1,5 +1,5 @@
 const CONTROL_CHARS_RE = /\p{Cc}/gu
-const SINGLE_SEPARATORS = new Set([';', '\n', '\r', '|', '&'])
+const SINGLE_SEPARATORS = new Set([';', '\n', '\r', '|', '&', '(', ')'])
 const WHITESPACE = new Set([' ', '\t'])
 
 export function stripControlChars(value: string): string {
@@ -25,15 +25,27 @@ export function insertFlagsBeforeTerminator(args: string[], flags: readonly stri
   else args.push(...flags)
 }
 
-/** Returns true if any flag token before `--` matches one of the given names (exact, `--name=...`, or attached short value `-p91`). */
-export function hasFlag(tokens: readonly string[], names: readonly string[]): boolean {
+/**
+ * Returns true if any flag token before `--` matches one of the given names
+ * (exact, `--name=...`, or attached short value like `-p91` when listed in `shortValueFlags`),
+ * skipping values belonging to options in `optionsWithValue`.
+ */
+export function hasFlag(
+  tokens: readonly string[],
+  names: readonly string[],
+  options: { optionsWithValue?: ReadonlySet<string>; shortValueFlags?: ReadonlySet<string> } = {},
+): boolean {
   const nameSet = new Set(names)
-  const shortFlags = names.filter((n) => n.startsWith('-') && !n.startsWith('--') && n.length === 2)
-  for (const token of tokens) {
+  const shortFlags = options.shortValueFlags
+    ? names.filter((n) => options.shortValueFlags?.has(n))
+    : []
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i]
     if (token === '--') break
     if (nameSet.has(token)) return true
     if (names.some((name) => token.startsWith(`${name}=`))) return true
-    if (shortFlags.some((flag) => token.startsWith(flag) && token.length > 2)) return true
+    if (shortFlags.some((flag) => token.startsWith(flag) && token.length > flag.length)) return true
+    if (options.optionsWithValue?.has(token)) i += 1
   }
   return false
 }
@@ -98,6 +110,7 @@ export function tokenizeShellCommand(command: string): string[][] {
   let currentTokens: string[] = []
   let current = ''
   let hasToken = false
+  let subParenDepth = 0
 
   const flushToken = () => {
     if (!hasToken) return
@@ -130,6 +143,20 @@ export function tokenizeShellCommand(command: string): string[][] {
     }
 
     if (!q.inSingle && !q.inDouble) {
+      if (subParenDepth > 0) {
+        if (ch === '(') subParenDepth += 1
+        else if (ch === ')') subParenDepth -= 1
+        current += ch
+        hasToken = true
+        continue
+      }
+      if ((ch === '$' || ch === '<' || ch === '>') && next === '(') {
+        subParenDepth = 1
+        current += `${ch}(`
+        hasToken = true
+        i += 1
+        continue
+      }
       if (isDoubleOperator(ch, next)) {
         flushSegment()
         i += 1
@@ -210,7 +237,7 @@ export function extractCommandSubstitutions(command: string): string[] {
       continue
     }
 
-    if (ch === '$' && command[i + 1] === '(') {
+    if ((ch === '$' || ch === '<' || ch === '>') && command[i + 1] === '(') {
       const inner = readParenSubstitution(command, i + 2)
       if (inner) found.push(inner)
     }

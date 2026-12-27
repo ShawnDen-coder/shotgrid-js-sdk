@@ -1,5 +1,5 @@
 import type { ShotGridExtensionConfig, ShotGridSlashCommandSpec } from './config.ts'
-import { execCliCommand, loadCliContract } from './contract.ts'
+import { execCliCommand, FALLBACK_CONTRACT, loadCliContract } from './contract.ts'
 import { GuardErrors } from './errors.ts'
 import { parseShotGridInvocation } from './invocation.ts'
 import { authorizeDirectCall } from './policy.ts'
@@ -28,21 +28,27 @@ export function buildSlashCliArgs(
   }
   const parsedArgs = segments[0] ?? []
   const args = [...config.cli.prefixArgs, ...spec.cliPath, ...parsedArgs]
+  const flagOpts = {
+    optionsWithValue: FALLBACK_CONTRACT.optionsWithValue,
+    shortValueFlags: new Set(config.policy.shortValueFlags),
+  }
+  const hasInputFile = hasFlag(parsedArgs, ['-f', '--input'], flagOpts)
   const injectedFlags: string[] = []
 
   if (
     spec.projectScoped &&
     config.cli.autoApplyProject &&
     state.projectId !== undefined &&
-    !hasFlag(parsedArgs, ['-p', '--project'])
+    !hasInputFile &&
+    !hasFlag(parsedArgs, ['-p', '--project'], flagOpts)
   ) {
     injectedFlags.push('-p', String(state.projectId))
   }
 
-  if (spec.defaultLimit && !hasFlag(parsedArgs, ['--limit'])) {
+  if (spec.defaultLimit && !hasInputFile && !hasFlag(parsedArgs, ['--limit'], flagOpts)) {
     injectedFlags.push('--limit', String(config.cli.defaultFindLimit))
   }
-  if (!hasFlag(parsedArgs, ['--json', '-o', '--output'])) {
+  if (!hasFlag(parsedArgs, ['--json', '-o', '--output'], flagOpts)) {
     injectedFlags.push('--json')
   }
   insertFlagsBeforeTerminator(args, injectedFlags)
@@ -117,7 +123,14 @@ export async function executeSlashCliCommand(
         return
       }
       approvedWrite = true
-      if (!hasFlag(finalArgs, ['-y', '--yes'])) insertFlagsBeforeTerminator(finalArgs, ['-y'])
+      if (
+        !hasFlag(finalArgs, ['-y', '--yes'], {
+          optionsWithValue: contract.optionsWithValue,
+          shortValueFlags: new Set(config.policy.shortValueFlags),
+        })
+      ) {
+        insertFlagsBeforeTerminator(finalArgs, ['-y'])
+      }
     }
   }
 

@@ -161,7 +161,9 @@ describe('shotgrid-cli contract gate', () => {
       },
     }
 
-    shotgridGuardExtension(api)
+    shotgridGuardExtension(api, {
+      cli: { executable: process.execPath, prefixArgs: [cliEntry] },
+    })
 
     // RO mode allows offline validate and dry-run, blocks real writes.
     expect(
