@@ -71,7 +71,10 @@ export class EntityQuery<
   filter(filters: Filters<E>): EntityQuery<E, F> {
     const group: FilterGroup<E> = Array.isArray(filters)
       ? { filter_operator: 'all', filters: [...filters] }
-      : (filters as FilterGroup<E>)
+      : {
+          filter_operator: (filters as FilterGroup<E>).filter_operator,
+          filters: [...(filters as FilterGroup<E>).filters],
+        }
     return new EntityQuery(
       this.service,
       this.type,

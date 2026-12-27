@@ -26,18 +26,12 @@ export class Transport {
     this.tokens = tokens
   }
 
-  async request<T>(method: string, path: string, options?: RequestOptions): Promise<T> {
-    validateApiPath(path)
-    const limits = requestLimits(this.defaults, options)
-    const replay = options?.authReplay ?? this.defaults.authReplay ?? 'always'
-    const read =
-      ['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) ||
-      (method.toUpperCase() === 'POST' && /^\/entity\/[^/]+\/_(search|summarize)$/.test(path))
-    const canReplay = replay === 'always' || (replay === 'read-only' && read)
-    const signal = options?.signal
-    let tokens: Awaited<ReturnType<TokenManager['getTokens']>>
+  private async acquireTokens(
+    signal?: AbortSignal,
+    rejectedToken?: string,
+  ): Promise<Awaited<ReturnType<TokenManager['getTokens']>>> {
     try {
-      tokens = await waitForAuth(() => this.tokens.getTokens(), signal)
+      return await waitForAuth(() => this.tokens.getTokens(rejectedToken), signal)
     } catch (error) {
       if (error instanceof ShotGridClientError)
         throw new ShotGridClientError(error.message, {
@@ -51,6 +45,18 @@ export class Transport {
         })
       throw error
     }
+  }
+
+  async request<T>(method: string, path: string, options?: RequestOptions): Promise<T> {
+    validateApiPath(path)
+    const limits = requestLimits(this.defaults, options)
+    const replay = options?.authReplay ?? this.defaults.authReplay ?? 'always'
+    const read =
+      ['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) ||
+      (method.toUpperCase() === 'POST' && /^\/entity\/[^/]+\/_(search|summarize)$/.test(path))
+    const canReplay = replay === 'always' || (replay === 'read-only' && read)
+    const signal = options?.signal
+    let tokens = await this.acquireTokens(signal)
     for (let attempt = 0; attempt < 2; attempt++) {
       // Check abort before entering try so pre-send aborts are never misclassified as outcome: 'unknown'.
       signal?.throwIfAborted()
@@ -75,7 +81,7 @@ export class Transport {
           const rejected: string = tokens.accessToken
           this.tokens.rejectToken(rejected)
           if (attempt === 0 && canReplay) {
-            tokens = await waitForAuth(() => this.tokens.getTokens(rejected), signal)
+            tokens = await this.acquireTokens(signal, rejected)
             continue
           }
         }

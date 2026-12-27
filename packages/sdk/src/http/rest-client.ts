@@ -47,7 +47,7 @@ export class RestClient {
   search<T = JsonApiResponse<JsonApiRecord[]>>(
     entity: string,
     body?: SearchRequest,
-    options?: RequestOptions,
+    options?: Omit<RequestOptions, 'data' | 'contentType'>,
   ): Promise<T> {
     return this.request<T>('POST', `${entityPath(entity)}/_search`, {
       ...options,
