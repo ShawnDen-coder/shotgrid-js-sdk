@@ -11,14 +11,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag, e.g. sdk-1.2.1 or cli-0.1.0'
+        description: 'Existing tag, e.g. sdk-1.2.1, cli-0.3.1, or pi-shotgrid-0.1.1'
         required: true
         type: string
       target:
-        description: Publish the package and release, or only create the missing GitHub Release
+        description: Publish target (all = npmjs + GitHub Packages + release)
         type: choice
-        options: [both, release]
-        default: both
+        options: [all, npm, gpr, release]
+        default: all
 
 permissions:
   contents: read
@@ -66,9 +66,28 @@ jobs:
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
 
+  publish-npm:
+    needs: build
+    if: inputs.target == '' || inputs.target == 'all' || inputs.target == 'npm'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build.outputs.member }}
+      # Node 24 ships npm 11.5.1+, required for OIDC Trusted Publishing without NPM_TOKEN.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Publish unscoped package to npmjs.org
+        run: npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org
+
   publish-gpr:
     needs: build
-    if: inputs.target != 'release'
+    if: inputs.target == '' || inputs.target == 'all' || inputs.target == 'gpr'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -98,11 +117,14 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   github-release:
-    needs: [build, publish-gpr]
+    needs: [build, publish-npm, publish-gpr]
     if: >-
-      !cancelled() && needs.build.result == 'success' &&
-      (needs.publish-gpr.result == 'success' ||
-      (inputs.target == 'release' && needs.publish-gpr.result == 'skipped'))
+      !cancelled() && needs.build.result == 'success' && (
+        (needs.publish-npm.result == 'success' && needs.publish-gpr.result == 'success') ||
+        (inputs.target == 'npm' && needs.publish-npm.result == 'success') ||
+        (inputs.target == 'gpr' && needs.publish-gpr.result == 'success') ||
+        (inputs.target == 'release' && needs.publish-npm.result == 'skipped' && needs.publish-gpr.result == 'skipped')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: write
