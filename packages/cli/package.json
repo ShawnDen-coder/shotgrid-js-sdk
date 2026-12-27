@@ -1,6 +1,6 @@
 {
   "name": "shotgrid-cli",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "description": "Query, inspect schema and safely update ShotGrid entities from terminals and AI agents.",
   "repository": {

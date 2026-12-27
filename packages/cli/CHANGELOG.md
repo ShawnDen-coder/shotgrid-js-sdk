@@ -1,6 +1,16 @@
 # Changelog
 
 - - -
+## cli-0.3.1 - 2026-12-27
+#### Bug Fixes
+- (**cli**) fix token refresh binding, filter coercion, abort handling, and schema checks - (e7105a7) - ShawnDeng-code
+#### Documentation
+- rewrite three-package docs, split SDK README, and group site navigation - (3df1c58) - ShawnDeng-code
+#### Miscellaneous Chores
+- add MIT license and package license metadata - (0e2bb8b) - ShawnDeng-code
+
+- - -
+
 ## cli-0.3.0 - 2026-12-26
 #### Features
 - (**cli**) implement kubectl-style schema, read and safe CRUD commands - (6e80a24) - ShawnDeng-code
