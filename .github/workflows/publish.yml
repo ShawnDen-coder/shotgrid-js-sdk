@@ -2,7 +2,7 @@ name: Publish
 
 on:
   push:
-    tags: ['sdk-[0-9]*', 'cli-[0-9]*', 'pi-shotgrid-[0-9]*']
+    tags: ['*-[0-9]*']
   workflow_call:
     inputs:
       tag:

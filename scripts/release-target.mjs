@@ -1,25 +1,25 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-
-const PACKAGE_NAMES = {
-  sdk: 'shotgrid-js-sdk',
-  cli: 'shotgrid-cli',
-  'pi-shotgrid': 'pi-shotgrid',
-}
+import { readCogPackages } from './workspace-packages.mjs'
 
 export function releaseTarget(tag, read = (path) => readFileSync(path, 'utf8')) {
-  const match = /^(sdk|cli|pi-shotgrid)-((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/.exec(tag)
-  assert(match, 'Expected sdk-X.Y.Z, cli-X.Y.Z or pi-shotgrid-X.Y.Z')
+  const match = /^([a-z0-9-]+)-((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/.exec(tag)
+  assert(match, 'Expected <member>-X.Y.Z')
   const [, member, version] = match
   assert.notEqual(version, '0.0.0', 'Unreleased placeholder')
-  const dir = `packages/${member}`
+
+  const registered = readCogPackages().find((entry) => entry.member === member)
+  assert(registered, `Unknown release package member: ${member}`)
+
+  const dir = registered.path
   const pkg = JSON.parse(read(`${dir}/package.json`))
-  assert.equal(pkg.name, PACKAGE_NAMES[member], 'Unexpected package name')
+  const actualManifest = JSON.parse(readFileSync(`${dir}/package.json`, 'utf8'))
+  assert.equal(pkg.name, actualManifest.name, 'Unexpected package name')
   assert(!pkg.private, 'Cannot publish a private package')
   assert.equal(pkg.version, version, 'Tag and package version differ')
   // Cocogitto separates package releases with this Markdown divider.
-  const notes = read(`${dir}/CHANGELOG.md`)
+  const notes = read(registered.changelogPath)
     .split(/^- - -\r?$/m)[1]
     ?.trim()
   assert(notes?.startsWith(`## ${tag} - `), 'Expected this tag at the top of the package changelog')

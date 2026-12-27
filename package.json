@@ -11,7 +11,7 @@
     "build": "pnpm -r run build",
     "cli": "node packages/cli/dist/main.js",
     "typecheck": "pnpm -r run typecheck",
-    "test": "vitest run --project sdk --project cli --project pi-shotgrid --project scripts",
+    "test": "vitest run",
     "test:watch": "vitest",
     "test:sdk": "vitest run --project sdk",
     "formal:sdk": "node verification/check.mjs Sdk",

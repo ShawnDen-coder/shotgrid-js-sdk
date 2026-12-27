@@ -6,9 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: Preview package
-        type: choice
-        options: [all, sdk, cli, pi-shotgrid]
+        description: Preview package (all or a member declared in cog.toml)
+        type: string
         default: all
       version:
         description: Preview increment
@@ -43,11 +42,17 @@ jobs:
           INCREMENT: ${{ inputs.version || 'auto' }}
         shell: bash
         run: |
-          [[ "$SELECTED" =~ ^(all|sdk|cli|pi-shotgrid)$ && "$INCREMENT" =~ ^(auto|patch|minor|major)$ ]]
+          ALL_MEMBERS=$(node scripts/workspace-packages.mjs --members)
+          read -ra members <<< "$ALL_MEMBERS"
+          if [[ "$SELECTED" != all && ! " ${members[*]} " =~ " ${SELECTED} " ]]; then
+            echo "Unknown package '$SELECTED'. Expected 'all' or one of: $ALL_MEMBERS" >&2
+            exit 1
+          fi
+          [[ "$INCREMENT" =~ ^(auto|patch|minor|major)$ ]]
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           tags=()
-          for member in sdk cli pi-shotgrid; do
+          for member in "${members[@]}"; do
             [[ "$SELECTED" == all || "$SELECTED" == "$member" ]] || continue
             # Bridge the legacy SDK version locally, never push the alias.
             if [[ "$member" == sdk && -z "$(git tag -l 'sdk-[0-9]*')" ]]; then
