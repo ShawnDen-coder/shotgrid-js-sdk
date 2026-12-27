@@ -83,7 +83,9 @@ jobs:
         with:
           node-version: '24'
       - name: Publish unscoped package to npmjs.org
-        run: npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org
+        run: |
+          echo "event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF} workflow_ref=${GITHUB_WORKFLOW_REF}"
+          npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org --loglevel=verbose
 
   publish-gpr:
     needs: build
