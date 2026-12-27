@@ -2,9 +2,6 @@ name: Release
 
 on:
   workflow_call:
-    secrets:
-      NPM_TOKEN:
-        required: false
   # A manual run only previews changes in the runner's checkout.
   workflow_dispatch:
     inputs:
@@ -109,7 +106,5 @@ jobs:
       id-token: write
       packages: write
     uses: ./.github/workflows/publish.yml
-    secrets:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     with:
       tag: ${{ matrix.tag }}
