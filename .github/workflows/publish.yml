@@ -1,21 +1,29 @@
 name: Publish
 
 on:
-  push:
-    tags: ['*-[0-9]*']
-  workflow_call:
-    inputs:
-      tag:
-        required: true
-        type: string
+  # Runs as a top-level workflow after CI (including formal checks) passes on master,
+  # so npmjs.org OIDC Trusted Publishing only ever needs one rule: publish.yml.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag, e.g. sdk-1.2.1, cli-0.3.1, or pi-shotgrid-0.1.1'
-        required: true
+        description: 'Existing tag to publish/backfill (leave empty to preview auto-bump from master)'
+        required: false
         type: string
+      package:
+        description: 'Preview package when tag is empty (all or a member declared in cog.toml)'
+        type: string
+        default: all
+      version:
+        description: 'Preview increment when tag is empty'
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
       target:
-        description: Publish target (all = npmjs + GitHub Packages + release)
+        description: 'Publish target (all = npmjs + GitHub Packages + release)'
         type: choice
         options: [all, npm, gpr, release]
         default: all
@@ -24,19 +32,153 @@ permissions:
   contents: read
 
 concurrency:
-  group: publish-${{ inputs.tag || github.ref_name }}
+  group: publish-${{ inputs.tag || 'auto-master' }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  prepare:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'master') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
-      member: ${{ steps.target.outputs.member }}
-      name: ${{ steps.target.outputs.name }}
+      tags: ${{ steps.plan.outputs.tags }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - name: Use requested existing tag
+        id: manual_tag
+        if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+        env:
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          node -e 'console.log("tags=" + JSON.stringify([process.env.TAG]))' >> "$GITHUB_OUTPUT"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_run' || inputs.tag == ''
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: ${{ github.event_name == 'workflow_run' }}
+
+      - uses: ./.github/actions/setup-cog
+        if: github.event_name == 'workflow_run' || inputs.tag == ''
+
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'workflow_run' || inputs.tag == ''
+        with:
+          node-version: '22'
+
+      - name: Compute independent package versions and release notes
+        id: bump
+        if: github.event_name == 'workflow_run' || inputs.tag == ''
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SELECTED: ${{ inputs.package || 'all' }}
+          INCREMENT: ${{ inputs.version || 'auto' }}
+        shell: bash
+        run: |
+          if [[ "$EVENT_NAME" == workflow_run ]]; then
+            # Avoid non-fast-forward bump races; the newer master CI run will release both commits.
+            if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/master)" ]]; then
+              echo "Skipping superseded commit; newer master CI will release." >> "$GITHUB_STEP_SUMMARY"
+              echo "tags=[]" >> "$GITHUB_OUTPUT"
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          ALL_MEMBERS=$(node scripts/workspace-packages.mjs --members)
+          read -ra members <<< "$ALL_MEMBERS"
+          if [[ "$SELECTED" != all && ! " ${members[*]} " =~ " ${SELECTED} " ]]; then
+            echo "Unknown package '$SELECTED'. Expected 'all' or one of: $ALL_MEMBERS" >&2
+            exit 1
+          fi
+          [[ "$INCREMENT" =~ ^(auto|patch|minor|major)$ ]]
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tags=()
+          for member in "${members[@]}"; do
+            [[ "$SELECTED" == all || "$SELECTED" == "$member" ]] || continue
+            # Bridge the legacy SDK version locally, never push the alias.
+            if [[ "$member" == sdk && -z "$(git tag -l 'sdk-[0-9]*')" ]]; then
+              git tag sdk-1.2.0 'refs/tags/v1.2.0^{commit}'
+            fi
+            base=$(git rev-parse HEAD)
+            # Cog 7 also exits 1 when the range contains no commits for this member.
+            if cog bump --package "$member" "--$INCREMENT" > "$RUNNER_TEMP/bump.log" 2>&1; then
+              cat "$RUNNER_TEMP/bump.log"
+            else
+              status=$?
+              if [[ "$INCREMENT" != auto || "$status" != 1 ]] ||
+                 ! grep -Fxq 'cause: No conventional commit found to bump current version.' "$RUNNER_TEMP/bump.log"; then
+                cat "$RUNNER_TEMP/bump.log" >&2
+                exit "$status"
+              fi
+            fi
+            if [[ "$(git rev-parse HEAD)" == "$base" ]]; then
+              echo "No release needed for $member." >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            tag=$(git tag --points-at HEAD)
+            [[ "$tag" == "$member"-* ]]
+            node scripts/release-target.mjs "$tag" "$RUNNER_TEMP/notes.md"
+            git diff --exit-code "$base" HEAD -- . ":!packages/$member/package.json" ":!packages/$member/CHANGELOG.md"
+            cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+            tags+=("$tag")
+          done
+          node -e 'console.log("tags=" + JSON.stringify(process.argv.slice(1)))' "${tags[@]}" >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT_NAME" == workflow_run && "${#tags[@]}" -gt 0 ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push version commits and tags atomically
+        if: github.event_name == 'workflow_run' && steps.bump.outputs.tags != '[]'
+        env:
+          TAGS: ${{ join(fromJSON(steps.bump.outputs.tags || '[]'), ' ') }}
+        shell: bash
+        run: |
+          read -ra tags <<< "$TAGS"
+          refs=(HEAD:refs/heads/master)
+          for tag in "${tags[@]}"; do refs+=("refs/tags/$tag"); done
+          git push --atomic origin "${refs[@]}"
+
+      - name: Emit selected release plan
+        id: plan
+        env:
+          MANUAL_TAGS: ${{ steps.manual_tag.outputs.tags }}
+          MANUAL_PUBLISH: ${{ steps.manual_tag.outputs.publish }}
+          BUMP_TAGS: ${{ steps.bump.outputs.tags }}
+          BUMP_PUBLISH: ${{ steps.bump.outputs.publish }}
+        shell: bash
+        run: |
+          if [[ -n "$MANUAL_TAGS" ]]; then
+            echo "tags=$MANUAL_TAGS" >> "$GITHUB_OUTPUT"
+            echo "publish=$MANUAL_PUBLISH" >> "$GITHUB_OUTPUT"
+          else
+            echo "tags=${BUMP_TAGS:-[]}" >> "$GITHUB_OUTPUT"
+            echo "publish=${BUMP_PUBLISH:-false}" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true' && needs.prepare.outputs.tags != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.prepare.outputs.tags || '[]') }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          ref: refs/tags/${{ matrix.tag }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -44,10 +186,11 @@ jobs:
       - name: Validate the tag and extract package release notes
         id: target
         env:
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ matrix.tag }}
         run: |
           mkdir -p "$RUNNER_TEMP/release"
-          node scripts/release-target.mjs "$TAG" "$RUNNER_TEMP/release/notes.md" >> "$GITHUB_OUTPUT"
+          node scripts/release-target.mjs "$TAG" "$RUNNER_TEMP/release/notes.md" > "$RUNNER_TEMP/release/target.env"
+          cat "$RUNNER_TEMP/release/target.env" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - name: Build and verify the exact archive for publication
@@ -62,48 +205,50 @@ jobs:
           pnpm test:package
       - uses: actions/upload-artifact@v4
         with:
-          name: release-${{ steps.target.outputs.member }}
+          name: release-${{ matrix.tag }}
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
 
-  publish-npm:
-    needs: build
-    if: inputs.target == '' || inputs.target == 'all' || inputs.target == 'npm'
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.publish == 'true' && needs.prepare.outputs.tags != '[]'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.prepare.outputs.tags || '[]') }}
     permissions:
-      contents: read
+      contents: write
       id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-${{ needs.build.outputs.member }}
-      # Node 24 ships npm 11.5.1+, required for OIDC Trusted Publishing without NPM_TOKEN.
-      # Omit registry-url so setup-node does not write a placeholder _authToken/NODE_AUTH_TOKEN that bypasses OIDC.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Publish unscoped package to npmjs.org
-        run: npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org
-
-  publish-gpr:
-    needs: build
-    if: inputs.target == '' || inputs.target == 'all' || inputs.target == 'gpr'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
       packages: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: release-${{ needs.build.outputs.member }}
+          name: release-${{ matrix.tag }}
+
+      - name: Load validated package metadata
+        id: target
+        shell: bash
+        run: cat target.env >> "$GITHUB_OUTPUT"
+
+      # Node 24 ships npm 11.5.1+, required for OIDC Trusted Publishing without NPM_TOKEN.
+      # Omit registry-url so setup-node never injects a placeholder _authToken/NODE_AUTH_TOKEN.
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          registry-url: 'https://npm.pkg.github.com'
-      - name: Apply the GitHub Packages scope
+          node-version: '24'
+
+      - name: Publish unscoped package to npmjs.org
+        if: inputs.target == '' || inputs.target == 'all' || inputs.target == 'npm'
+        run: npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org
+
+      - name: Publish scoped mirror to GitHub Packages
+        if: inputs.target == '' || inputs.target == 'all' || inputs.target == 'gpr'
         env:
-          NAME: ${{ needs.build.outputs.name }}
+          NAME: ${{ steps.target.outputs.name }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
         run: |
+          rm -rf package
           tar -xzf ./*.tgz
           cd package
           npm pkg set "name=@shawnden-coder/$NAME"
@@ -111,31 +256,15 @@ jobs:
             SDK_RANGE=$(node -p "require('./package.json').dependencies['shotgrid-js-sdk']")
             npm pkg set "dependencies.shotgrid-js-sdk=npm:@shawnden-coder/shotgrid-js-sdk@$SDK_RANGE"
           fi
-      - working-directory: package
-        run: npm publish --ignore-scripts --registry https://npm.pkg.github.com
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/gpr.npmrc"
+          printf '//npm.pkg.github.com/:_authToken=%s\n@shawnden-coder:registry=https://npm.pkg.github.com\n' "$NODE_AUTH_TOKEN" > "$NPM_CONFIG_USERCONFIG"
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          NPM_CONFIG_USERCONFIG="$NPM_CONFIG_USERCONFIG" npm publish --ignore-scripts --registry https://npm.pkg.github.com
 
-  github-release:
-    needs: [build, publish-npm, publish-gpr]
-    if: >-
-      !cancelled() && needs.build.result == 'success' && (
-        (needs.publish-npm.result == 'success' && needs.publish-gpr.result == 'success') ||
-        (inputs.target == 'npm' && needs.publish-npm.result == 'success') ||
-        (inputs.target == 'gpr' && needs.publish-gpr.result == 'success') ||
-        (inputs.target == 'release' && needs.publish-npm.result == 'skipped' && needs.publish-gpr.result == 'skipped')
-      )
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-${{ needs.build.outputs.member }}
-      - name: Create release for the existing package tag
+      - name: Create GitHub Release for the package tag
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: ${{ matrix.tag }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "GitHub Release $TAG already exists; skipping creation."
