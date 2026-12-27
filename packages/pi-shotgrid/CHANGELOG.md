@@ -3,6 +3,16 @@
 All notable changes to `pi-shotgrid` are documented in this file.
 
 - - -
+## pi-shotgrid-0.1.1 - 2026-12-27
+#### Bug Fixes
+- (**pi-shotgrid**) close guard bypasses and harden contract, preview, and tool handling - (acab898) - ShawnDeng-code
+#### Documentation
+- rewrite three-package docs, split SDK README, and group site navigation - (3df1c58) - ShawnDeng-code
+#### Miscellaneous Chores
+- add MIT license and package license metadata - (0e2bb8b) - ShawnDeng-code
+
+- - -
+
 ## pi-shotgrid-0.1.0 - 2026-12-27
 #### Features
 - (**pi-shotgrid**) render Markdown tables and Mermaid relation flowcharts - (a652d41) - ShawnDeng-code
