@@ -30,6 +30,11 @@ test('only stable package tags without v are accepted', () => {
 })
 
 for (const { member, name, path: dir, changelogPath } of listWorkspacePackages(repoRoot)) {
+  test(`${member}: changelog has Cocogitto separator`, () => {
+    const changelog = readFileSync(resolve(repoRoot, changelogPath), 'utf8')
+    assert.match(changelog, /^- - -\r?$/m, `${changelogPath} must contain '- - -' for cog bump`)
+  })
+
   test(`${member}: check package identity and isolate the current release notes`, () => {
     const pkg = JSON.parse(readFileSync(resolve(repoRoot, `${dir}/package.json`), 'utf8'))
     const version = '1.2.3'
