@@ -8,65 +8,76 @@ import { parseShotGridInvocation } from './invocation.ts'
 import { authorizeDirectCall } from './policy.ts'
 import { type PresentationFormat, presentCliOutput } from './present.ts'
 import { formatPreviewSummary, runPreview } from './preview.ts'
-import { stripControlChars } from './shell.ts'
+import { hasFlag, insertFlagsBeforeTerminator, stripControlChars } from './shell.ts'
 import type { GuardState, PiExtensionContext, PiToolDefinition, PiToolResult } from './types.ts'
 
 const PROJECT_SCOPED_VERBS = new Set(['entities', 'explain', 'find', 'summarize'])
 
-function hasFlag(args: string[], names: string[]): boolean {
-  return args.some((token) => names.some((name) => token === name || token.startsWith(`${name}=`)))
-}
-
-function asStringArray(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : []
+function asStringArray(value: unknown): string[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) return null
+  return value
 }
 
 function buildToolCliArgs(
   params: Record<string, unknown>,
   state: GuardState,
   config: ShotGridExtensionConfig,
-): { cliArgs: string[]; verb: string; tempDir?: string } {
+  onTempDir: (dir: string) => void,
+):
+  | { ok: true; cliArgs: string[]; verb: string; hasInputFile: boolean }
+  | { ok: false; message: string } {
   const command = typeof params.command === 'string' ? params.command.trim() : ''
   const target = typeof params.target === 'string' ? params.target.trim() : ''
   const extraArgs = asStringArray(params.args)
+  if (!extraArgs) {
+    return { ok: false, message: 'Parameter "args" must be an array of strings.' }
+  }
   const dryRun = params.dryRun === true
   const diff = params.diff === true
 
   const commandParts = command ? command.split(/\s+/) : []
+  const verb = commandParts.join(' ')
+  if (!verb) {
+    return { ok: false, message: 'Missing required "command" parameter.' }
+  }
+
   const cliArgs = [...commandParts]
   if (target) cliArgs.push(target)
   cliArgs.push(...extraArgs)
 
-  let tempDir: string | undefined
+  let hasInputFile = false
   if (params.input && typeof params.input === 'object' && !Array.isArray(params.input)) {
-    tempDir = mkdtempSync(join(tmpdir(), 'pi-shotgrid-'))
+    const encoded = JSON.stringify(params.input)
+    const tempDir = mkdtempSync(join(tmpdir(), 'pi-shotgrid-'))
+    onTempDir(tempDir)
     const inputPath = join(tempDir, 'input.json')
-    writeFileSync(inputPath, JSON.stringify(params.input), 'utf8')
-    cliArgs.push('-f', inputPath)
+    writeFileSync(inputPath, encoded, 'utf8')
+    insertFlagsBeforeTerminator(cliArgs, ['-f', inputPath])
+    hasInputFile = true
   }
 
-  const verb = commandParts.join(' ')
+  const injectedFlags: string[] = []
   if (
     PROJECT_SCOPED_VERBS.has(verb) &&
     config.cli.autoApplyProject &&
     state.projectId !== undefined &&
-    !tempDir &&
+    !hasInputFile &&
     !hasFlag(cliArgs, ['-p', '--project'])
   ) {
-    cliArgs.push('-p', String(state.projectId))
+    injectedFlags.push('-p', String(state.projectId))
   }
 
-  if (verb === 'find' && !tempDir && !hasFlag(cliArgs, ['--limit'])) {
-    cliArgs.push('--limit', String(config.cli.defaultFindLimit))
+  if (verb === 'find' && !hasInputFile && !hasFlag(cliArgs, ['--limit'])) {
+    injectedFlags.push('--limit', String(config.cli.defaultFindLimit))
   }
 
-  if (dryRun && !hasFlag(cliArgs, ['-n', '--dry-run'])) cliArgs.push('-n')
-  if (diff && !hasFlag(cliArgs, ['--diff'])) cliArgs.push('--diff')
-  if (!hasFlag(cliArgs, ['--json', '-o', '--output'])) cliArgs.push('--json')
+  if (dryRun && !hasFlag(cliArgs, ['-n', '--dry-run'])) injectedFlags.push('-n')
+  if (diff && !hasFlag(cliArgs, ['--diff'])) injectedFlags.push('--diff')
+  if (!hasFlag(cliArgs, ['--json', '-o', '--output'])) injectedFlags.push('--json')
+  insertFlagsBeforeTerminator(cliArgs, injectedFlags)
 
-  return { cliArgs, verb, tempDir }
+  return { ok: true, cliArgs, verb, hasInputFile }
 }
 
 function toTextResult(text: string, details: Record<string, unknown>): PiToolResult {
@@ -131,14 +142,18 @@ export function createShotGridTool(
         },
       },
     },
-    async execute(_toolCallId, params, _signal, _onUpdate, ctx: PiExtensionContext) {
+    async execute(_toolCallId, params, signal, _onUpdate, ctx: PiExtensionContext) {
       const config = getConfig()
-      const { cliArgs, verb, tempDir } = buildToolCliArgs(params, state, config)
+      let tempDir: string | undefined
 
       try {
-        if (!verb) {
-          return toTextResult('Missing required "command" parameter.', { ok: false, exitCode: 2 })
+        const built = buildToolCliArgs(params, state, config, (dir) => {
+          tempDir = dir
+        })
+        if (!built.ok) {
+          return toTextResult(built.message, { ok: false, exitCode: 2 })
         }
+        const { cliArgs, verb } = built
 
         const contract = await loadCliContract(
           config.cli.executable,
@@ -181,6 +196,7 @@ export function createShotGridTool(
             contract,
             config.policy,
             config.cli.commandTimeoutMs,
+            signal,
           )
           const confirmed = await ctx.ui.confirm(
             'ShotGrid Write Approval',
@@ -200,7 +216,7 @@ export function createShotGridTool(
 
         const finalArgs = [...config.cli.prefixArgs, ...cliArgs]
         if (approvedWrite && !hasFlag(finalArgs, ['-y', '--yes'])) {
-          finalArgs.push('-y')
+          insertFlagsBeforeTerminator(finalArgs, ['-y'])
         }
 
         const result = await execCliCommand(
@@ -208,7 +224,7 @@ export function createShotGridTool(
           finalArgs,
           ctx.cwd,
           config.cli.commandTimeoutMs,
-          { readOnly: !approvedWrite },
+          { readOnly: !approvedWrite, signal },
         )
         const rawText = (
           result.ok ? result.stdout : result.stderr || result.stdout || result.error || ''
@@ -224,7 +240,7 @@ export function createShotGridTool(
         const presented = result.ok
           ? presentCliOutput(rawText, {
               format,
-              maxChars: Math.max(config.cli.maxOutputChars, 4_000),
+              maxChars: config.cli.maxOutputChars,
             })
           : { text: rawText || `(exit ${result.exitCode})`, data: undefined }
         return toTextResult(presented.text || `(exit ${result.exitCode})`, {
@@ -239,7 +255,11 @@ export function createShotGridTool(
         })
       } finally {
         if (tempDir) {
-          rmSync(tempDir, { recursive: true, force: true })
+          try {
+            rmSync(tempDir, { recursive: true, force: true })
+          } catch {
+            // Best-effort cleanup; never mask the real tool result on Windows EBUSY/EPERM.
+          }
         }
       }
     },

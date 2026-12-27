@@ -139,12 +139,7 @@ export default function shotgridExtension(
   }
 
   const refreshConfigFromCwd = (cwd: string) => {
-    const resolved = resolveConfig(configOverrides, { cwd })
-    const initializedProject = state.projectId === config.policy.defaultProjectId
-    config = resolved
-    if (initializedProject && state.projectId === undefined) {
-      state.projectId = config.policy.defaultProjectId
-    }
+    config = resolveConfig(configOverrides, { cwd })
   }
 
   // Register first-class structured `shotgrid` tool when supported by host.
@@ -192,18 +187,14 @@ export default function shotgridExtension(
     if (typeof command !== 'string' || command.length === 0) return undefined
 
     const initialCalls = extractShotGridInvocations(command, undefined, config.policy)
+    // Always discover contract using the trusted configured executable, never an untrusted
+    // basename-spoofed binary parsed out of the bash command before user approval.
     const contract =
       initialCalls.length > 0
-        ? await loadCliContract(
-            initialCalls[0].executable,
-            initialCalls[0].prefixArgs,
-            ctx.cwd,
-            undefined,
-            {
-              discoveryTimeoutMs: config.cli.discoveryTimeoutMs,
-              inspectConcurrency: config.cli.inspectConcurrency,
-            },
-          )
+        ? await loadCliContract(config.cli.executable, config.cli.prefixArgs, ctx.cwd, undefined, {
+            discoveryTimeoutMs: config.cli.discoveryTimeoutMs,
+            inspectConcurrency: config.cli.inspectConcurrency,
+          })
         : undefined
     const parsedCalls =
       contract?.source === 'dynamic'

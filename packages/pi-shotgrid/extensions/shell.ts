@@ -6,6 +6,38 @@ export function stripControlChars(value: string): string {
   return value.replace(CONTROL_CHARS_RE, (ch) => (ch === '\n' || ch === '\t' ? ch : ''))
 }
 
+/** Strips all control characters including newlines and tabs for single-line dialog fields. */
+export function stripInlineControlChars(value: string): string {
+  return value.replace(CONTROL_CHARS_RE, ' ')
+}
+
+export function clipOutput(text: string, maxChars: number): string {
+  const clean = stripControlChars(text.trim())
+  if (clean.length <= maxChars) return clean
+  return `${clean.slice(0, Math.max(0, maxChars - 3))}...`
+}
+
+/** Inserts CLI flags before the first `--` option terminator so they are parsed as flags. */
+export function insertFlagsBeforeTerminator(args: string[], flags: readonly string[]): void {
+  if (flags.length === 0) return
+  const idx = args.indexOf('--')
+  if (idx >= 0) args.splice(idx, 0, ...flags)
+  else args.push(...flags)
+}
+
+/** Returns true if any flag token before `--` matches one of the given names (exact, `--name=...`, or attached short value `-p91`). */
+export function hasFlag(tokens: readonly string[], names: readonly string[]): boolean {
+  const nameSet = new Set(names)
+  const shortFlags = names.filter((n) => n.startsWith('-') && !n.startsWith('--') && n.length === 2)
+  for (const token of tokens) {
+    if (token === '--') break
+    if (nameSet.has(token)) return true
+    if (names.some((name) => token.startsWith(`${name}=`))) return true
+    if (shortFlags.some((flag) => token.startsWith(flag) && token.length > 2)) return true
+  }
+  return false
+}
+
 export function unquote(token: string): string {
   const isWrapped =
     token.length >= 2 &&
@@ -35,7 +67,7 @@ const ESCAPABLE_CHARS = new Set(['"', "'", '`', '$', '\\', ' ', '\t', ';', '&', 
 function advanceQuoteState(state: QuoteState, ch: string, next?: string): boolean {
   if (state.escaped) {
     state.escaped = false
-    return false
+    return true
   }
   if (ch === '\\' && !state.inSingle && next !== undefined && ESCAPABLE_CHARS.has(next)) {
     state.escaped = true
@@ -185,4 +217,24 @@ export function extractCommandSubstitutions(command: string): string[] {
   }
 
   return found
+}
+
+/** Collects a shell command string and all recursively nested command substitutions. */
+export function collectCommandTexts(command: string): string[] {
+  const texts: string[] = []
+  const queue = [command]
+  const seen = new Set<string>()
+
+  while (queue.length > 0) {
+    const current = queue.shift()
+    if (!current || seen.has(current)) continue
+    seen.add(current)
+    texts.push(current)
+
+    for (const nested of extractCommandSubstitutions(current)) {
+      if (!seen.has(nested)) queue.push(nested)
+    }
+  }
+
+  return texts
 }

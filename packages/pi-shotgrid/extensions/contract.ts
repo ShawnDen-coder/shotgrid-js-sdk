@@ -106,10 +106,24 @@ function needsWindowsShell(executable: string): boolean {
   return true
 }
 
+const EFFECT_SEVERITY: Record<ShotGridEffect, number> = {
+  read: 0,
+  auth: 1,
+  write: 2,
+  unknown: 3,
+  destructive: 4,
+}
+
+function moreSevereEffect(a: ShotGridEffect, b: ShotGridEffect): ShotGridEffect {
+  return EFFECT_SEVERITY[b] > EFFECT_SEVERITY[a] ? b : a
+}
+
 function quoteWindowsArg(arg: string): string {
   if (arg === '') return '""'
   if (!/[\s"]/.test(arg)) return arg
-  return `"${arg.replaceAll('"', '""')}"`
+  // Escape backslashes immediately preceding quotes and trailing backslashes before the closing quote.
+  const escaped = arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')
+  return `"${escaped}"`
 }
 
 /**
@@ -123,10 +137,13 @@ export async function execCliCommand(
   args: string[],
   cwd: string,
   timeout = 30_000,
-  options: { readOnly?: boolean } = {},
+  options: { readOnly?: boolean; signal?: AbortSignal } = {},
 ): Promise<PreviewExecutionResult> {
   const useShell = needsWindowsShell(executable)
-  if (useShell && args.some((arg) => WINDOWS_UNSAFE_ARG_RE.test(arg))) {
+  if (
+    useShell &&
+    (WINDOWS_UNSAFE_ARG_RE.test(executable) || args.some((arg) => WINDOWS_UNSAFE_ARG_RE.test(arg)))
+  ) {
     return {
       ok: false,
       exitCode: 2,
@@ -143,31 +160,32 @@ export async function execCliCommand(
   const targetExecutable = useShell ? (process.env.COMSPEC ?? 'cmd.exe') : executable
   const targetArgs = useShell ? ['/d', '/s', '/c', cmdLine] : args
 
-  const { FORCE_COLOR: _ignored, SHOTGRID_READ_ONLY: _ro, ...cleanEnv } = process.env
+  const cleanEnv: NodeJS.ProcessEnv = {}
+  for (const [key, value] of Object.entries(process.env)) {
+    const upper = key.toUpperCase()
+    if (upper === 'FORCE_COLOR' || upper === 'SHOTGRID_READ_ONLY') continue
+    cleanEnv[key] = value
+  }
   const readOnlyEnv: NodeJS.ProcessEnv =
     options.readOnly === false ? {} : { SHOTGRID_READ_ONLY: '1' }
   try {
     const { stdout, stderr } = await execFileAsync(targetExecutable, targetArgs, {
       cwd,
       timeout,
+      signal: options.signal,
       maxBuffer: 1024 * 1024,
       windowsVerbatimArguments: useShell,
       env: { ...cleanEnv, ...readOnlyEnv, NO_COLOR: '1' },
     })
     return { ok: true, exitCode: 0, stdout, stderr }
   } catch (err) {
-    const error = err as {
-      code?: number | string
-      stdout?: string
-      stderr?: string
-      message?: string
-    }
+    const record = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : {}
     return {
       ok: false,
-      exitCode: typeof error.code === 'number' ? error.code : 1,
-      stdout: error.stdout ?? '',
-      stderr: error.stderr ?? '',
-      error: error.message,
+      exitCode: typeof record.code === 'number' ? record.code : 1,
+      stdout: typeof record.stdout === 'string' ? record.stdout : '',
+      stderr: typeof record.stderr === 'string' ? record.stderr : '',
+      error: typeof record.message === 'string' ? record.message : undefined,
     }
   }
 }
@@ -188,15 +206,23 @@ export function parseContractFromCliOutputs(
   const diffVerbs = new Set<string>()
   const optionsWithValue = new Set<string>()
 
-  const catalogParsed = JSON.parse(commandsJson) as CatalogEnvelope
-  if (catalogParsed.ok === true && Array.isArray(catalogParsed.data)) {
+  let catalogParsed: CatalogEnvelope | undefined
+  try {
+    catalogParsed = JSON.parse(commandsJson) as CatalogEnvelope
+  } catch {
+    catalogParsed = undefined
+  }
+  if (catalogParsed?.ok === true && Array.isArray(catalogParsed.data)) {
     for (const row of catalogParsed.data) {
       if (!row.name) continue
       const key = row.name.trim()
       const effect = asEffect(row.effect)
       effects.set(key, effect)
       const head = key.split(/\s+/)[0]
-      if (head && !effects.has(head)) effects.set(head, effect)
+      if (head) {
+        const existing = effects.get(head)
+        effects.set(head, existing ? moreSevereEffect(existing, effect) : effect)
+      }
     }
   }
 
@@ -261,7 +287,8 @@ async function fetchAllCatalogRows(
     offset = nextOffset
   }
 
-  return rows
+  // Fail closed instead of silently truncating a huge command catalog.
+  return null
 }
 
 /**
@@ -277,8 +304,8 @@ export function loadCliContract(
   options: { discoveryTimeoutMs?: number; inspectConcurrency?: number } = {},
 ): Promise<CliContract> {
   const discoveryTimeoutMs = options.discoveryTimeoutMs ?? 5_000
-  const inspectConcurrency = options.inspectConcurrency ?? 4
-  const cacheKey = `${executable}::${prefixArgs.join(' ')}`
+  const inspectConcurrency = Math.max(1, options.inspectConcurrency ?? 4)
+  const cacheKey = JSON.stringify([cwd, executable, prefixArgs])
   const existing = contractCache.get(cacheKey)
   if (existing) return existing
 
@@ -289,10 +316,14 @@ export function loadCliContract(
       return FALLBACK_CONTRACT
     }
 
-    const names = rows
-      .map((row) => row.name?.trim())
-      .filter((name): name is string => Boolean(name))
-      .filter((name) => name.split(/\s+/).every((part) => SAFE_CMD_TOKEN_RE.test(part)))
+    const names = [
+      ...new Set(
+        rows
+          .map((row) => row.name?.trim())
+          .filter((name): name is string => Boolean(name))
+          .filter((name) => name.split(/\s+/).every((part) => SAFE_CMD_TOKEN_RE.test(part))),
+      ),
+    ]
 
     // Bound concurrent subprocesses to avoid Windows spawn spikes.
     const validInspects: string[] = []
@@ -314,8 +345,19 @@ export function loadCliContract(
     }
 
     const catalogEnvelope = JSON.stringify({ ok: true, data: rows })
-    return parseContractFromCliOutputs(catalogEnvelope, validInspects)
-  })()
+    const contract = parseContractFromCliOutputs(catalogEnvelope, validInspects)
+    if (names.length > 0 && validInspects.length === 0) {
+      contractCache.delete(cacheKey)
+      return {
+        ...contract,
+        optionsWithValue: new Set(FALLBACK_CONTRACT.optionsWithValue),
+      }
+    }
+    return contract
+  })().catch((error) => {
+    contractCache.delete(cacheKey)
+    throw error
+  })
 
   contractCache.set(cacheKey, promise)
   return promise
