@@ -3,6 +3,12 @@
 All notable changes to `pi-shotgrid` are documented in this file.
 
 - - -
+## pi-shotgrid-0.1.2 - 2026-12-27
+#### Bug Fixes
+- (**pi-shotgrid**) bind preview executable, harden shell guards, and fix partial cache and flag parsing - (fb32cb3) - ShawnDeng-code
+
+- - -
+
 ## pi-shotgrid-0.1.1 - 2026-12-27
 #### Bug Fixes
 - (**pi-shotgrid**) close guard bypasses and harden contract, preview, and tool handling - (acab898) - ShawnDeng-code
