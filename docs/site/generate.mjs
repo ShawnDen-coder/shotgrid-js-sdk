@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { render as renderMermaid } from 'pele'
 import { languages, localizedPages, repository } from './pages.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -33,18 +34,48 @@ async function rewriteLink(href, source) {
 
 async function transformMarkdown(markdown, source) {
   const lines = markdown.split(/\r?\n/)
+  const out = []
   let fence
-  for (const [index, line] of lines.entries()) {
-    const delimiter = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1]
-    if (delimiter) {
-      if (!fence) fence = delimiter
-      else if (delimiter[0] === fence[0] && delimiter.length >= fence.length) fence = undefined
+  let mermaidBuffer
+
+  for (const line of lines) {
+    const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+    if (fenceMatch) {
+      const [, delimiter, info] = fenceMatch
+      if (!fence) {
+        fence = delimiter
+        if (info.trim().toLowerCase() === 'mermaid') {
+          mermaidBuffer = []
+          continue
+        }
+        out.push(line)
+        continue
+      }
+      if (delimiter[0] === fence[0] && delimiter.length >= fence.length) {
+        fence = undefined
+        if (mermaidBuffer !== undefined) {
+          const { svg } = renderMermaid(mermaidBuffer.join('\n'))
+          const normalizedSvg = svg.replaceAll(' style="rx:var(--_r)"', '')
+          out.push(`<div class="pele-diagram">${normalizedSvg}</div>`)
+          mermaidBuffer = undefined
+          continue
+        }
+        out.push(line)
+        continue
+      }
+    }
+
+    if (mermaidBuffer !== undefined) {
+      mermaidBuffer.push(line)
       continue
     }
-    if (fence) continue
+    if (fence) {
+      out.push(line)
+      continue
+    }
     // The site shell supplies language navigation; the online link is useful only on GitHub.
     if (/^\[(?:English|Read online|在线文档)\]\(/.test(line)) {
-      lines[index] = ''
+      out.push('')
       continue
     }
     const matches = [...line.matchAll(/\]\(([^\s)]+)\)/g)]
@@ -56,9 +87,9 @@ async function transformMarkdown(markdown, source) {
         `](${href})` +
         rewritten.slice(match.index + match[0].length)
     }
-    lines[index] = rewritten
+    out.push(rewritten)
   }
-  return lines.join('\n')
+  return out.join('\n')
 }
 
 await rm(content, { recursive: true, force: true })
