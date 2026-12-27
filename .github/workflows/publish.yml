@@ -78,10 +78,10 @@ jobs:
         with:
           name: release-${{ needs.build.outputs.member }}
       # Node 24 ships npm 11.5.1+, required for OIDC Trusted Publishing without NPM_TOKEN.
+      # Omit registry-url so setup-node does not write a placeholder _authToken/NODE_AUTH_TOKEN that bypasses OIDC.
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
       - name: Publish unscoped package to npmjs.org
         run: npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org
 
