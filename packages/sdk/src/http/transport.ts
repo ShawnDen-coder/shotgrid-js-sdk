@@ -52,8 +52,9 @@ export class Transport {
       throw error
     }
     for (let attempt = 0; attempt < 2; attempt++) {
+      // Check abort before entering try so pre-send aborts are never misclassified as outcome: 'unknown'.
+      signal?.throwIfAborted()
       try {
-        signal?.throwIfAborted()
         const response = await this.httpClient.request<T>({
           ...limits,
           ...(options?.responseType ? { responseType: options.responseType } : {}),

@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { resolveAuth } from './auth/grants'
-import { AuthService } from './auth/service'
+import { AuthService, normalizeBaseUrl } from './auth/service'
 import { TokenManager } from './auth/token-manager'
 import { BatchService } from './entities/batch'
 import type { EntityQuery } from './entities/builder'
@@ -33,7 +33,7 @@ export class ShotGridClient {
   private readonly entities: EntityService
 
   constructor(options: ShotGridClientOptions) {
-    const baseUrl = options.baseUrl.replace(/\/+$/, '')
+    const baseUrl = normalizeBaseUrl(options.baseUrl)
     const apiVersion = options.apiVersion ?? 'v1.1'
     const http =
       options.httpClient ??
@@ -43,13 +43,11 @@ export class ShotGridClient {
         headers: { Accept: 'application/json' },
       })
     const source = options.auth ? resolveAuth(options.auth) : options.credentials
-    const tokens = new TokenManager(
-      new AuthService({ ...options, httpClient: http }),
-      source,
-      options.leewayMs,
-    )
+    const authService =
+      'type' in source ? undefined : new AuthService({ ...options, httpClient: http })
+    const tokens = new TokenManager(authService, source, options.leewayMs)
     this.auth = {
-      authenticate: (options) => waitForAuth(() => tokens.authenticate(), options?.signal),
+      authenticate: (authOptions) => waitForAuth(() => tokens.authenticate(), authOptions?.signal),
     }
     const defaults = {
       authReplay: options.authReplay,

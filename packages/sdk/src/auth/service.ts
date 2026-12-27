@@ -1,4 +1,4 @@
-import axios, { AxiosError, type AxiosInstance } from 'axios'
+import axios, { type AxiosInstance } from 'axios'
 import { requestLimits } from '../http/options'
 import { emitLog } from '../logging'
 import type {
@@ -24,6 +24,20 @@ export interface AuthServiceOptions extends RequestLimits {
   logger?: SdkLogger
 }
 
+const NON_RETRYABLE_AXIOS_CODES = new Set([
+  'ERR_BAD_OPTION',
+  'ERR_BAD_OPTION_VALUE',
+  'ERR_INVALID_URL',
+  'ERR_FR_MAX_BODY_LENGTH_EXCEEDED',
+  'ERR_FR_TOO_MANY_REDIRECTS',
+  'ERR_NOT_SUPPORT',
+  'ERR_CANCELED',
+])
+
+export function normalizeBaseUrl(baseUrl: string): string {
+  return baseUrl.replace(/\/+$/, '')
+}
+
 export class AuthService {
   private readonly limits: ReturnType<typeof requestLimits>
   private readonly logger?: SdkLogger
@@ -36,10 +50,18 @@ export class AuthService {
     this.limits = requestLimits(options)
     this.logger = options.logger
     const apiVersion = options.apiVersion ?? 'v1.1'
-    const normalizedBaseUrl = AuthService.normalizeBaseUrl(options.baseUrl)
+    const normalizedBaseUrl = normalizeBaseUrl(options.baseUrl)
     this.tokenUrl = `${normalizedBaseUrl}/api/${apiVersion}/auth/access_token`
-    this.maxRetries = Math.max(0, options.maxRetries ?? 2)
-    this.retryBaseDelayMs = Math.max(50, options.retryBaseDelayMs ?? 300)
+    const rawMaxRetries = options.maxRetries ?? 2
+    const rawRetryBaseDelayMs = options.retryBaseDelayMs ?? 300
+    if (!Number.isFinite(rawMaxRetries)) {
+      throw new TypeError('maxRetries must be a finite number.')
+    }
+    if (!Number.isFinite(rawRetryBaseDelayMs)) {
+      throw new TypeError('retryBaseDelayMs must be a finite number.')
+    }
+    this.maxRetries = Math.max(0, rawMaxRetries)
+    this.retryBaseDelayMs = Math.max(50, rawRetryBaseDelayMs)
 
     this.httpClient =
       options.httpClient ??
@@ -144,17 +166,13 @@ export class AuthService {
     return exponential + jitter
   }
 
-  private static normalizeBaseUrl(baseUrl: string): string {
-    return baseUrl.replace(/\/+$/, '')
-  }
-
   private static shouldRetry(error: unknown): boolean {
-    if (!(error instanceof AxiosError)) {
+    if (!axios.isAxiosError(error)) {
       return false
     }
 
     if (!error.response) {
-      return true
+      return !(error.code && NON_RETRYABLE_AXIOS_CODES.has(error.code))
     }
 
     const status = error.response.status
@@ -162,7 +180,7 @@ export class AuthService {
   }
 
   private static getHttpStatus(error: unknown): number | undefined {
-    if (error instanceof AxiosError) {
+    if (axios.isAxiosError(error)) {
       return error.response?.status
     }
     return undefined

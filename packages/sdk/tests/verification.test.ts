@@ -288,6 +288,32 @@ test('cancellation during a write ignores late adapter success and does not redi
   assert.equal(calls.length, 1)
 })
 
+test('query.where rejects zero filter values and AuthService/TokenManager reject NaN', async () => {
+  const { sg } = fixture(() => ({ data: [] }))
+  assert.throws(
+    () =>
+      (sg.query('Task') as unknown as { where: (f: string, o: string) => unknown }).where(
+        'id',
+        'is',
+      ),
+    TypeError,
+  )
+  const { AuthService, ShotGridClient } = await import('../src')
+  assert.throws(
+    () => new AuthService({ baseUrl: 'https://example.com', maxRetries: Number.NaN }),
+    TypeError,
+  )
+  assert.throws(
+    () =>
+      new ShotGridClient({
+        baseUrl: 'https://example.com',
+        auth: { type: 'token', getAccessToken: async () => ({ accessToken: 'tok' }) },
+        leewayMs: Number.NaN,
+      }),
+    TypeError,
+  )
+})
+
 test('401 replay policy bounds dispatch; timeouts and malformed receipts never cause a retry', async () => {
   for (const authReplay of ['always', 'read-only', 'never'] as const) {
     for (const read of [true, false]) {
