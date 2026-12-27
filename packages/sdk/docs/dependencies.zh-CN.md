@@ -4,12 +4,12 @@
 
 ## 为什么 Axios 会自动安装
 
-SDK 在 `dependencies` 中声明 Axios，无需单独安装。按[安装说明](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/README.zh-CN.md)登录 GitHub Packages 后，安装已发布的 SDK：
+SDK 在 `dependencies` 中声明 Axios，无需单独安装。直接从 npmjs.org 安装即可（GitHub Packages 镜像见[安装说明](../README.zh-CN.md#安装)）：
 
 ```sh
-npm install @shawnden-coder/shotgrid-js-sdk
+npm install shotgrid-js-sdk
 # or
-pnpm add @shawnden-coder/shotgrid-js-sdk
+pnpm add shotgrid-js-sdk
 ```
 
 早期声明使用 `peerDependencies`，README 因而明确安装两个包。Peer dependencies 表达与宿主包的兼容关系；npm 7+ 通常会自动安装，其他版本或配置可能需要使用者处理。SDK 默认自行创建 Axios 实例，因此普通运行时依赖更准确地表达归属。参见 [npm 依赖文档](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#peerdependencies)。

@@ -1,5 +1,6 @@
+import { resolve } from 'node:path'
 import { defineConfig } from '@rspress/core'
-import { base, languages, localizedPages, repository } from './pages.mjs'
+import { base, languages, localizedNav, localizedSidebar, repository } from './pages.mjs'
 
 const names: Record<string, string> = { zh: '简体中文', en: 'English' }
 
@@ -10,11 +11,17 @@ export default defineConfig({
   siteOrigin: 'https://shawnden-coder.github.io',
   lang: 'zh',
   route: { localeRedirect: 'never' },
+  globalStyles: resolve(import.meta.dirname, 'pele.css'),
   title: 'ShotGrid JS SDK',
-  description: 'ShotGrid TypeScript SDK 与离线命令行工具。',
+  description: 'ShotGrid TypeScript SDK、命令行工具（CLI）与 Pi coding agent 插件文档。',
   locales: [
     { lang: 'zh', label: names.zh },
-    { lang: 'en', label: names.en, description: 'ShotGrid TypeScript SDK and offline CLI.' },
+    {
+      lang: 'en',
+      label: names.en,
+      description:
+        'Documentation for the ShotGrid TypeScript SDK, CLI, and Pi coding agent plugin.',
+    },
   ],
   themeConfig: {
     socialLinks: [{ icon: 'github', mode: 'link', content: repository }],
@@ -22,11 +29,9 @@ export default defineConfig({
     locales: languages.map((lang) => ({
       lang,
       label: names[lang],
+      nav: localizedNav(lang),
       sidebar: {
-        [lang === 'zh' ? '/' : '/en/']: localizedPages(lang).map(({ route, label }) => ({
-          text: label,
-          link: route,
-        })),
+        [lang === 'zh' ? '/' : '/en/']: localizedSidebar(lang),
       },
     })),
   },

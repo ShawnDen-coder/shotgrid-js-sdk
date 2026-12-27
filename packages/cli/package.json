@@ -7,12 +7,22 @@
     "url": "git+https://github.com/ShawnDen-coder/shotgrid-js-sdk.git",
     "directory": "packages/cli"
   },
+  "homepage": "https://github.com/ShawnDen-coder/shotgrid-js-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/ShawnDen-coder/shotgrid-js-sdk/issues"
+  },
+  "author": {
+    "name": "ShawnDen-coder",
+    "url": "https://github.com/ShawnDen-coder"
+  },
   "type": "module",
   "bin": {
     "shotgrid": "dist/main.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "README.zh-CN.md"
   ],
   "engines": {
     "node": ">=22"

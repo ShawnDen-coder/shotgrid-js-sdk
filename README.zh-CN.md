@@ -4,15 +4,42 @@
 
 [在线文档](https://shawnden-coder.github.io/shotgrid-js-sdk/)
 
-面向 Autodesk Flow Production Tracking（ShotGrid / Shotgun）的 TypeScript SDK，提供类型安全的链式查询、OAuth 令牌管理和接近 Python SDK 习惯的实体方法，适用于服务端工具和全栈 TypeScript 应用。
+面向 **Autodesk Flow Production Tracking（ShotGrid / Shotgun）** 的 TypeScript 工具集。仓库采用三包 Monorepo 结构，提供核心 SDK、终端与 AI Agent 命令行工具，以及 Pi coding agent 插件。
 
-仓库中的 `shotgrid-js-sdk` 和 `shotgrid-cli` 分别位于 `packages/sdk/src/` 和 `packages/cli/src/`。两个包独立发布到 GitHub Packages，安装时使用 `@shawnden-coder` 作用域。根项目 `shotgrid-workspace` 不发布。
+```mermaid
+flowchart LR
+  SDK["shotgrid-js-sdk<br/>核心 TypeScript SDK"]
+  CLI["shotgrid-cli<br/>终端与 Agent CLI"]
+  PI["pi-shotgrid<br/>Pi coding agent 插件"]
+  SG["ShotGrid REST API v1.1"]
 
-## 服务端：初始化一次，在路由间复用
+  SG <--> SDK
+  SDK --> CLI
+  CLI -.->|"调用 shotgrid 可执行文件"| PI
+```
+
+三个包各自独立维护版本，同时发布到 **npmjs.org**（无作用域、免登录直接安装）和 **GitHub Packages**（`@shawnden-coder/*` 镜像）。根项目 `shotgrid-workspace` 为私有工作区，不会发布。
+
+## 选择合适的包
+
+| 使用场景 | 推荐包 | 文档入口 |
+| --- | --- | --- |
+| 编写服务端脚本、管线工具或全栈 TypeScript 应用 | [`shotgrid-js-sdk`](packages/sdk/README.zh-CN.md)（`1.2.0`） | [SDK 使用指南](packages/sdk/docs/usage.zh-CN.md) |
+| 在终端或任意 AI Agent 中查 Schema、筛选记录并安全写入 | [`shotgrid-cli`](packages/cli/README.zh-CN.md)（`0.3.0`） | [安装 Skill](docs/cli/install-skill.zh-CN.md) · [设计说明](docs/cli/brief.zh-CN.md) |
+| 在 Pi coding agent 内直接操作 ShotGrid，自带表格/关系图与写入审批 | [`pi-shotgrid`](packages/pi-shotgrid/README.zh-CN.md)（`0.1.0`） | [Pi 插件指南](packages/pi-shotgrid/README.zh-CN.md) |
+
+## 快速开始
+
+三个包均要求 **Node.js 22+**，可直接从 **npmjs.org** 安装，无需任何登录或令牌。
+
+### TypeScript SDK
+
+```sh
+npm install shotgrid-js-sdk
+```
 
 ```ts
-// server/shotgrid.ts — import this provider from your server routes/services
-import { ShotGridClient, createClientProvider } from '@shawnden-coder/shotgrid-js-sdk'
+import { ShotGridClient, createClientProvider } from 'shotgrid-js-sdk'
 
 export const getShotGrid = createClientProvider(() => new ShotGridClient({
   baseUrl: process.env.SHOTGRID_BASE_URL!,
@@ -22,136 +49,70 @@ export const getShotGrid = createClientProvider(() => new ShotGridClient({
     scriptKey: process.env.SHOTGRID_SCRIPT_KEY!,
   },
 }))
+
+const assets = await getShotGrid()
+  .query('Asset')
+  .where('project', 'is', { type: 'Project', id: 123 })
+  .select('code', 'sg_status_list')
+  .limit(50)
+  .all()
 ```
 
-```ts
-// server/assets.ts
-import { getShotGrid } from './shotgrid'
+认证方式、前后端安全边界、CRUD、聚合、文件传输和动态实体详见 [SDK README](packages/sdk/README.zh-CN.md)。
 
-export async function listAssets(projectId: number) {
-  return getShotGrid()
-    .query('Asset')
-    .where('project', 'is', { type: 'Project', id: projectId })
-    .select('code', 'sg_status_list')
-    .orderBy('code')
-    .limit(50)
-    .all()
-}
-```
-
-每个 provider 在第一次调用时创建一个客户端，复用进行中的认证请求以及轮换的令牌对。请在一个公共模块中导出 provider，不要在每个处理函数或组件中重复创建。仅当站点、身份及权限范围相同时复用。[实例生命周期与多用户指引](packages/sdk/docs/client-lifecycle.zh-CN.md)。
-
-## 前端：调用应用自己的 API
-
-脚本密钥留在服务端。经过用户认证的应用路由检查项目访问权限，再返回数量受限的列表。仓库提供[普通 HTTP 示例](packages/sdk/examples/fullstack/server/http.ts)。
-
-```ts
-// Browser code — import only the DTO type, not the credential-bearing server module
-import type { SelectedEntity } from '@shawnden-coder/shotgrid-js-sdk/types'
-
-type AssetDto = SelectedEntity<'Asset', readonly ['code', 'sg_status_list']>
-
-export async function loadAssets(projectId: number, signal?: AbortSignal): Promise<AssetDto[]> {
-  const response = await fetch(`/api/assets?projectId=${projectId}`, { signal })
-  if (!response.ok) throw new Error('Could not load assets.')
-  return response.json()
-}
-```
-
-需要端到端推导参数和返回类型时，可以参考 [oRPC 示例](packages/sdk/docs/fullstack.zh-CN.md)：包含输入校验、Fetch 处理器、类型化浏览器客户端，以及基于 TanStack Query 的 React hooks 和 Vue composables。这些是供应用采用的范本，不是 SDK 的必选依赖。SSR 可以直接调用同一个路由，无需向自身发送 HTTP 请求。
-
-## 安装
-
-在本机使用 GitHub 用户名和具备 `read:packages` 权限的个人访问令牌（classic）登录 GitHub Packages。仅将 `@shawnden-coder` 作用域指向该服务，令牌在密码提示处输入，不要提交到仓库。
-
-以下安装命令要求 GitHub Packages 已有 SDK 版本。若尚未发布，请在仓库根目录依次运行 `pnpm install --frozen-lockfile`、`pnpm --filter shotgrid-js-sdk build` 和 `pnpm --filter shotgrid-js-sdk pack`。在应用中安装本地 `.tgz` 时，导入名为 `shotgrid-js-sdk`，不带作用域。
+### ShotGrid CLI
 
 ```sh
-npm login --scope=@shawnden-coder --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install @shawnden-coder/shotgrid-js-sdk
-# or
-pnpm add @shawnden-coder/shotgrid-js-sdk
+npm install -g shotgrid-cli
+shotgrid entities -p 91
+shotgrid find Task -p 91 -w sg_status_list=ip --fields content,due_date
+shotgrid update Task/123 --set sg_status_list=ip --add task_assignees=HumanUser/456 -n --diff
 ```
 
-SDK 支持 Node.js 22+，为 ESM 和 CommonJS 入口提供 TypeScript 声明。
+完整命令表、`-f/--input` JSON 规则、退出码、登录 profile 和安全策略详见 [CLI README](packages/cli/README.zh-CN.md)。使用其他编程 Agent 时，可参考 [安装 `shotgrid-cli` skill](docs/cli/install-skill.zh-CN.md)。
 
-## 按习惯选择查询方式
+### Pi coding agent 插件
 
-```ts
-// Fluent: immutable, lazy builders with selected-field and operand inference
-const base = getShotGrid().entity('Asset').query()
-  .where('project', 'is', { type: 'Project', id: 123 })
-
-const hero = await base.where('code', 'is', 'Hero').select('code', 'project').first()
-const active = await base.where('sg_status_list', 'is', 'ip').select('code').all()
-
-// Python-style calls remain available
-const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['code', 'project'])
+```sh
+# 先安装 shotgrid-cli，再直接从 npmjs.org / Pi 插件市场安装：
+pi install npm:pi-shotgrid
 ```
 
-`first()` / `findOne()` 返回实体或 `null`，`all()` / `find()` 返回扁平实体数组。只有执行终结方法才会发送 HTTP 请求。查询构建器可以派生分支，但不缓存结果。大型数据集使用 `iterate()`，界面数据缓存交给应用查询库。
+在 Pi 中可直接使用结构化 `shotgrid` 工具，或输入 `/sg-find`、`/sg-graph`、`/sg-update`、`/sg-ro` 等斜杠命令。本地源码安装、`.pi-shotgrid.json` 配置与审批策略详见 [Pi 插件 README](packages/pi-shotgrid/README.zh-CN.md)。
 
-此外还提供带类型的 CRUD、批处理、汇总和 schema 读取。`sg.rest` 保留原始 REST 数据结构。工作室自定义字段可以通过扩展实体注册表声明。
+> **需要使用 GitHub Packages 镜像？** 三个包也会同步发布为 `@shawnden-coder/*`。注意 GitHub Packages 的 npm 源即便对公开包也强制要求带 `read:packages` 权限的 Token 登录，普通用户优先使用上方 npmjs.org 安装即可。具体镜像命令见各包 README。
 
-- [使用、认证与链式 API](packages/sdk/docs/usage.zh-CN.md)
-- [实例生命周期、性能与租户隔离](packages/sdk/docs/client-lifecycle.zh-CN.md)
-- [HTTP、oRPC、React、Vue 与 SSR 集成](packages/sdk/docs/fullstack.zh-CN.md)
-- [Python 兼容性与迁移](packages/sdk/docs/python-compatibility.zh-CN.md)
-- [依赖与运行时校验](packages/sdk/docs/dependencies.zh-CN.md)
-- [类型化工作流示例](packages/sdk/examples/python-compatible.ts)
+## 仓库目录
 
-## 功能范围与日志
+```text
+packages/
+  sdk/            核心 TypeScript SDK、专题文档、示例与测试
+  cli/            kubectl 风格 ShotGrid CLI 与测试
+  pi-shotgrid/    Pi 插件扩展、内置 Skill、Prompt 模板与测试
+docs/
+  cli/            CLI Skill 安装指南与设计说明
+  site/           中英双语 Rspress 文档站
+skills/
+  shotgrid-cli/   权威 Skill 源文件（与 pi-shotgrid 内置副本保持完全一致）
+verification/     三个包共用的脱敏样本、TLA+ 模型与 Lean 4 证明
+scripts/          依赖边界、文档校验、打包测试与发布脚本
+```
 
-核心运行时不依赖 oRPC、React、Vue、查询缓存或日志库。日志默认关闭，启用时也不使用 Node 专属日志库或读取环境变量。内置认证日志不记录原始错误和凭据；日志实现抛出异常不会影响请求结果。
+## 本地开发
 
-错误保留 `cause` 以便调试，但将其设为不可枚举，减少意外序列化 Axios 配置的机会。这并不意味着可以把整个错误发给浏览器：请像示例一样返回应用定义的消息和选定字段。
-
-`sg.files` 支持非分片附件及缩略图传输。当前高层 API 尚未覆盖完整 Python SDK、分片上传、文本搜索兼容层、过滤预设、schema 写入及 schema 转 TypeScript 生成。日期保留 API 字符串。测试使用协议范本，不连接真实 ShotGrid 站点。
-
-## ShotGrid CLI
-
-如果使用编程 Agent，可以[从 GitHub 安装 `shotgrid-cli` skill](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/install-skill.zh-CN.md)。
-
-CLI 是面向终端用户和 AI Agent 的独立 `kubectl` 风格命令行包。按上面的步骤登录 GitHub Packages 后，运行 `npm install -g @shawnden-coder/shotgrid-cli`，再运行 `shotgrid --help`。如需从源码运行，使用 Node.js 22+ 和仓库指定的 pnpm：
+请使用 Node.js 22 以及根 `package.json` 中指定的 pnpm 版本：
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --dir packages/cli build
-pnpm --silent cli --help
-pnpm --silent cli commands --json
-pnpm --silent cli inspect update --json
-pnpm --silent cli find Task -p 91 -w sg_status_list=ip --fields content,due_date --validate --json
+pnpm lint
+pnpm docs:check
+pnpm lint:boundaries
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:package
 ```
 
-顶层语义动词覆盖站点模型自省（`entities`、`explain`）、有界查询与聚合（`get`、`find`、`summarize`）、安全变更（`create`、`update`、`delete`、`revive`）、认证管理（`auth`）以及离线契约自省（`commands`、`inspect`）。使用 `-n / --dry-run`（`update` 与 `revive` 可加 `--diff`）预演变更，非交互写入需显式传 `-y / --yes`，`--read-only`（或 `SHOTGRID_READ_ONLY=1`）可锁定只读模式。
+运行 `pnpm docs:dev` 可在本地预览双语文档站；运行 `pnpm formal` 可校验 TLA+ 与 Lean 4 模型（详见 [verification/README.zh-CN.md](verification/README.zh-CN.md)）。协作规范与独立发版流程见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)。
 
-复杂嵌套过滤或 Agent 请求可将 UTF-8 JSON 保存为 `query.json`，通过 `-f query.json`（或管道 `-f -`）传入：
-
-```json
-{
-  "entity": "Task",
-  "fields": ["content", "task_assignees"],
-  "filters": {
-    "filter_operator": "all",
-    "filters": [
-      ["project", "is", {"type": "Project", "id": 91}],
-      ["sg_status_list", "in", ["ip", "wtg"]]
-    ]
-  },
-  "limit": 25
-}
-```
-
-```sh
-node packages/cli/dist/main.js find -f query.json --validate --json
-```
-
-不要将 `-f / --input` 与行内业务旗标混用。重复键、未知属性与同字段冲突操作会在联网前直接拦截。JSON 上限为 1 MiB、32 层、10000 个值。
-
-指定 `--json`（或 `-o json`）时，成功只写 stdout，失败只写 stderr，各为单份 JSON。退出码区分输入错误（`2`）、认证错误（`3`）、只读或缺少确认（`4`）、记录不存在（`5`）、请求超时（`6`）、写入结果未知（`7`，返回只读 `verify_result` 核验命令，禁止自动重放）与 `SIGINT` 中断（`130`）。详见 [packages/cli/README.zh-CN.md](packages/cli/README.zh-CN.md) 与 [docs/cli/brief.zh-CN.md](docs/cli/brief.zh-CN.md)。
-
-## 开发
-
-[贡献指南](CONTRIBUTING.zh-CN.md)介绍 Biome、提交前检查、类型断言、浏览器构建和发布包检查。[模块架构](packages/sdk/docs/architecture.zh-CN.md)说明内部职责划分。
-
-参考：[Python SDK](https://developers.shotgridsoftware.com/python-api/reference.html)、[REST API](https://developers.shotgridsoftware.com/rest-api/)。
+参考：[ShotGrid Python API](https://developers.shotgridsoftware.com/python-api/reference.html) · [ShotGrid REST API](https://developers.shotgridsoftware.com/rest-api/)

@@ -33,6 +33,19 @@
   "engines": {
     "node": ">=22"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShawnDen-coder/shotgrid-js-sdk.git",
+    "directory": "packages/pi-shotgrid"
+  },
+  "homepage": "https://github.com/ShawnDen-coder/shotgrid-js-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/ShawnDen-coder/shotgrid-js-sdk/issues"
+  },
+  "author": {
+    "name": "ShawnDen-coder",
+    "url": "https://github.com/ShawnDen-coder"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.tests.json",

@@ -36,7 +36,7 @@ try {
   assert.equal(manifest.version, version)
   assert(!manifest.private)
   const files = fs.readdirSync(pkg)
-  for (const path of ['verification', 'tests', 'src', '.env.local', 'moba.local'])
+  for (const path of ['verification', 'tests', 'src', 'scripts', '.env.local', 'moba.local'])
     assert(!files.includes(path), path)
   if (name === 'pi-shotgrid') {
     assert.deepEqual(manifest.pi?.extensions, ['./extensions/index.ts'])
@@ -48,6 +48,8 @@ try {
       'skills/shotgrid-cli/SKILL.md',
       'prompts/sg-triage.md',
       'prompts/sg-review-change.md',
+      'README.md',
+      'README.zh-CN.md',
       'dist/index.js',
       'dist/index.d.ts',
     ])
@@ -68,14 +70,17 @@ try {
       )
     }
     assert.deepEqual(Object.keys(manifest.dependencies), ['axios'])
+    assert(!files.includes('CONTRIBUTING.md'))
     for (const path of [
+      'README.md',
+      'README.zh-CN.md',
       'docs/usage.md',
-      'docs/brief.zh-CN.md',
       'examples/python-compatible.ts',
       'dist/index.d.ts',
     ])
       fs.readFileSync(join(pkg, path))
   } else {
+    for (const rel of ['README.md', 'README.zh-CN.md']) fs.readFileSync(join(pkg, rel))
     const bin = join('node_modules', '.bin', 'shotgrid')
     assert.equal(JSON.parse(execSync(`${bin} commands --json`, options)).ok, true)
     execFileSync(

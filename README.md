@@ -4,15 +4,42 @@
 
 [Read online](https://shawnden-coder.github.io/shotgrid-js-sdk/en/)
 
-TypeScript SDK for Autodesk Flow Production Tracking (ShotGrid / Shotgun), with typed fluent queries, OAuth token management, and Python-style entity methods. Built for server tools and full-stack TypeScript applications.
+A TypeScript toolkit for **Autodesk Flow Production Tracking (ShotGrid / Shotgun)**, organized as a three-package monorepo: a core SDK, a terminal and AI-agent CLI, and a Pi coding agent plugin.
 
-The workspace members `shotgrid-js-sdk` and `shotgrid-cli` have sources in `packages/sdk/src/` and `packages/cli/src/`. Both publish independently to GitHub Packages under `@shawnden-coder`. The private `shotgrid-workspace` root is not published.
+```mermaid
+flowchart LR
+  SDK["shotgrid-js-sdk<br/>Core TypeScript SDK"]
+  CLI["shotgrid-cli<br/>Terminal & Agent CLI"]
+  PI["pi-shotgrid<br/>Pi Coding Agent Plugin"]
+  SG["ShotGrid REST API v1.1"]
 
-## Server: initialize once, reuse across routes
+  SG <--> SDK
+  SDK --> CLI
+  CLI -.->|"invokes shotgrid binary"| PI
+```
+
+Each package versions and publishes independently to **npmjs.org** (unscoped, no login needed) and **GitHub Packages** (`@shawnden-coder/*`). The root `shotgrid-workspace` package is private and is never published.
+
+## Choose the right package
+
+| Need | Package | Guide |
+| --- | --- | --- |
+| Build server tools, pipelines, or full-stack TypeScript apps | [`shotgrid-js-sdk`](packages/sdk/README.md) (`1.2.0`) | [SDK docs](packages/sdk/docs/usage.md) |
+| Query, inspect schemas, and make safe edits from a shell or any AI agent | [`shotgrid-cli`](packages/cli/README.md) (`0.3.0`) | [Install skill](docs/cli/install-skill.md) · [Design](docs/cli/brief.md) |
+| Use ShotGrid directly inside the Pi coding agent with approvals, tables, and graphs | [`pi-shotgrid`](packages/pi-shotgrid/README.md) (`0.1.0`) | [Pi plugin guide](packages/pi-shotgrid/README.md) |
+
+## Quick start by package
+
+All three packages require **Node.js 22+** and install directly from **npmjs.org** with no authentication required.
+
+### TypeScript SDK
+
+```sh
+npm install shotgrid-js-sdk
+```
 
 ```ts
-// server/shotgrid.ts — import this provider from your server routes/services
-import { ShotGridClient, createClientProvider } from '@shawnden-coder/shotgrid-js-sdk'
+import { ShotGridClient, createClientProvider } from 'shotgrid-js-sdk'
 
 export const getShotGrid = createClientProvider(() => new ShotGridClient({
   baseUrl: process.env.SHOTGRID_BASE_URL!,
@@ -22,136 +49,70 @@ export const getShotGrid = createClientProvider(() => new ShotGridClient({
     scriptKey: process.env.SHOTGRID_SCRIPT_KEY!,
   },
 }))
-```
 
-```ts
-// server/assets.ts
-import { getShotGrid } from './shotgrid'
-
-export async function listAssets(projectId: number) {
-  return getShotGrid()
-    .query('Asset')
-    .where('project', 'is', { type: 'Project', id: projectId })
-    .select('code', 'sg_status_list')
-    .orderBy('code')
-    .limit(50)
-    .all()
-}
-```
-
-The provider constructs one client lazily per provider instance. That client shares its in-flight authentication and rotating token pair. Export the provider once; do not create it inside every handler or component. Reuse it only for the same site, identity and permission scope. [Lifecycle and multi-user guidance](packages/sdk/docs/client-lifecycle.md).
-
-## Frontend: call your application API
-
-Keep script credentials on the server. Your authenticated route checks project access and returns a bounded list; a [plain HTTP example](packages/sdk/examples/fullstack/server/http.ts) is included.
-
-```ts
-// Browser code — import only the DTO type, not the credential-bearing server module
-import type { SelectedEntity } from '@shawnden-coder/shotgrid-js-sdk/types'
-
-type AssetDto = SelectedEntity<'Asset', readonly ['code', 'sg_status_list']>
-
-export async function loadAssets(projectId: number, signal?: AbortSignal): Promise<AssetDto[]> {
-  const response = await fetch(`/api/assets?projectId=${projectId}`, { signal })
-  if (!response.ok) throw new Error('Could not load assets.')
-  return response.json()
-}
-```
-
-Want end-to-end inferred inputs/results? The [oRPC example](packages/sdk/docs/fullstack.md) includes a validated router, Fetch handler, typed browser client, and React hooks / Vue composables built on TanStack Query. These are application recipes, not required SDK dependencies. SSR can call the same router directly without an HTTP loopback.
-
-## Install
-
-Sign in to GitHub Packages with your GitHub username and a personal access token (classic) with `read:packages`. Enter the token at the password prompt. Scope the registry to `@shawnden-coder` and keep credentials out of Git.
-
-The install commands require a published SDK version on GitHub Packages. If none is available, run `pnpm install --frozen-lockfile`, `pnpm --filter shotgrid-js-sdk build` and `pnpm --filter shotgrid-js-sdk pack` at the repository root. Install the local `.tgz` in your app and import it as `shotgrid-js-sdk` without the scope.
-
-```sh
-npm login --scope=@shawnden-coder --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install @shawnden-coder/shotgrid-js-sdk
-# or
-pnpm add @shawnden-coder/shotgrid-js-sdk
-```
-
-The SDK supports Node.js 22+ and provides TypeScript declarations for ESM and CommonJS.
-
-## Query your way
-
-```ts
-// Fluent: immutable, lazy builders with selected-field and operand inference
-const base = getShotGrid().entity('Asset').query()
+const assets = await getShotGrid()
+  .query('Asset')
   .where('project', 'is', { type: 'Project', id: 123 })
-
-const hero = await base.where('code', 'is', 'Hero').select('code', 'project').first()
-const active = await base.where('sg_status_list', 'is', 'ip').select('code').all()
-
-// Python-style calls remain available
-const same = await getShotGrid().findOne('Asset', [['code', 'is', 'Hero']], ['code', 'project'])
+  .select('code', 'sg_status_list')
+  .limit(50)
+  .all()
 ```
 
-`first()` / `findOne()` return an entity or `null`. `all()` / `find()` return flat entity arrays. No HTTP happens until a terminal call. Builders can be branched; they do not cache results. Use `iterate()` for large result sets and application query libraries for UI result caching.
+Read the full [SDK README](packages/sdk/README.md) for authentication modes, frontend DTO boundaries, CRUD, summaries, files, and dynamic entities.
 
-Typed CRUD, batch operations, summaries and schema reads are also available. `sg.rest` preserves the original REST wire format. Extend the entity registry for your studio's fields.
-
-- [Usage, authentication and fluent API](packages/sdk/docs/usage.md)
-- [Client lifecycle, performance and tenant isolation](packages/sdk/docs/client-lifecycle.md)
-- [HTTP, oRPC, React, Vue and SSR integration](packages/sdk/docs/fullstack.md)
-- [Python compatibility and migration](packages/sdk/docs/python-compatibility.md)
-- [Dependencies and runtime validation](packages/sdk/docs/dependencies.md)
-- [Typed workflow example](packages/sdk/examples/python-compatible.ts)
-
-## Scope and logging
-
-Core runtime dependencies do not include oRPC, React, Vue, a query cache, or a logging library. Logging is opt-in, defaults to silence, and uses no Node-specific logger or environment lookup. Built-in auth logs omit raw errors and credentials; logger failures do not alter request behavior.
-
-Error causes are retained for debugging but are non-enumerable to avoid accidentally serializing Axios configuration. That does not make whole errors safe to send to browsers: expose application-level messages and selected fields, as the examples do.
-
-`sg.files` supports single-part file and thumbnail transfers. Full Python parity, multipart uploads, text-search compatibility, filter presets, schema writes, and Schema-to-TypeScript generation remain outside the current high-level API. Dates remain API strings. Tests use protocol fixtures rather than a real ShotGrid site.
-
-## ShotGrid CLI
-
-Using a coding agent? [Install the `shotgrid-cli` skill from GitHub](https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/docs/cli/install-skill.md).
-
-The CLI is a separate `kubectl`-style package for terminal users and AI agents. After signing in to GitHub Packages as above, run `npm install -g @shawnden-coder/shotgrid-cli`, then `shotgrid --help`. To run from source with Node.js 22+ and the pinned pnpm version:
+### ShotGrid CLI
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm --dir packages/cli build
-pnpm --silent cli --help
-pnpm --silent cli commands --json
-pnpm --silent cli inspect update --json
-pnpm --silent cli find Task -p 91 -w sg_status_list=ip --fields content,due_date --validate --json
+npm install -g shotgrid-cli
+shotgrid entities -p 91
+shotgrid find Task -p 91 -w sg_status_list=ip --fields content,due_date
+shotgrid update Task/123 --set sg_status_list=ip --add task_assignees=HumanUser/456 -n --diff
 ```
 
-Top-level verbs cover site schema discovery (`entities`, `explain`), bounded reads and aggregations (`get`, `find`, `summarize`), safe mutations (`create`, `update`, `delete`, `revive`), authentication (`auth`) and offline contract reflection (`commands`, `inspect`). Pass `-n / --dry-run` (and `--diff` on `update` / `revive`) to preview changes, `-y / --yes` to authorize non-interactive writes, and `--read-only` (or `SHOTGRID_READ_ONLY=1`) to forbid remote mutations.
+Read the full [CLI README](packages/cli/README.md) for all commands, `-f/--input` JSON limits, exit codes, authentication profiles, and safety rules. Using another coding agent? [Install the `shotgrid-cli` skill](docs/cli/install-skill.md).
 
-For complex nested filters or agent payloads, save UTF-8 JSON in `query.json` and pass `-f query.json` (or `-f -` for stdin):
-
-```json
-{
-  "entity": "Task",
-  "fields": ["content", "task_assignees"],
-  "filters": {
-    "filter_operator": "all",
-    "filters": [
-      ["project", "is", {"type": "Project", "id": 91}],
-      ["sg_status_list", "in", ["ip", "wtg"]]
-    ]
-  },
-  "limit": 25
-}
-```
+### Pi coding agent plugin
 
 ```sh
-node packages/cli/dist/main.js find -f query.json --validate --json
+# Install shotgrid-cli first, then add the plugin from npmjs.org / Pi package gallery:
+pi install npm:pi-shotgrid
 ```
 
-Do not mix `-f / --input` with inline entity flags. Duplicate keys, unknown properties and conflicting field operations fail validation before network calls. JSON limits are 1 MiB, 32 levels and 10000 values.
+Inside Pi, use the structured `shotgrid` tool or slash commands such as `/sg-find`, `/sg-graph`, `/sg-update`, and `/sg-ro`. Read the [Pi plugin README](packages/pi-shotgrid/README.md) for local checkout installation, `.pi-shotgrid.json`, and approval policies.
 
-With `--json` (or `-o json`), success writes one JSON document to stdout only; failure writes one to stderr only. Exit codes distinguish input errors (`2`), auth errors (`3`), read-only or missing confirmation (`4`), missing records (`5`), network timeouts (`6`), unconfirmed writes (`7`, returning a read-only `verify_result` command without automatic replay) and `SIGINT` (`130`). See [packages/cli/README.md](packages/cli/README.md) and [docs/cli/brief.md](docs/cli/brief.md) for details.
+> **Prefer GitHub Packages?** Mirrored `@shawnden-coder/*` packages are also published to `https://npm.pkg.github.com`. Note that GitHub Packages' npm registry requires authentication (a classic PAT with `read:packages`) even for public packages. See each package README for the mirror install command.
+
+## Repository layout
+
+```text
+packages/
+  sdk/            Core TypeScript SDK, docs, examples, and tests
+  cli/            kubectl-style ShotGrid CLI and tests
+  pi-shotgrid/    Pi plugin extension, bundled skill, prompts, and tests
+docs/
+  cli/            CLI skill installation guide and architecture brief
+  site/           Bilingual Rspress documentation site
+skills/
+  shotgrid-cli/   Canonical agent skill (kept identical to pi-shotgrid's copy)
+verification/     Shared fixtures, TLA+ models, and Lean 4 proofs for all 3 packages
+scripts/          Boundary, docs, packaging, and release automation scripts
+```
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers Biome, pre-commit checks, type assertions, browser builds and package checks. [Module architecture](packages/sdk/docs/architecture.md) describes the internal boundaries.
+Use Node.js 22 and the pnpm version pinned in root `package.json`:
 
-References: [Python SDK](https://developers.shotgridsoftware.com/python-api/reference.html), [REST API](https://developers.shotgridsoftware.com/rest-api/).
+```sh
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm docs:check
+pnpm lint:boundaries
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:package
+```
+
+Run `pnpm docs:dev` to preview the bilingual documentation site locally, and `pnpm formal` to check the TLA+ and Lean 4 models (see [verification/README.md](verification/README.md)). Full workflow and independent release rules live in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+References: [ShotGrid Python API](https://developers.shotgridsoftware.com/python-api/reference.html) · [ShotGrid REST API](https://developers.shotgridsoftware.com/rest-api/)
