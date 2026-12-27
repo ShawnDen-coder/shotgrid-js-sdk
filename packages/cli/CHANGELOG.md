@@ -1,6 +1,12 @@
 # Changelog
 
 - - -
+## cli-0.3.2 - 2026-12-27
+#### Bug Fixes
+- (**cli**) emit single JSON help, preserve auth error causes, and sanitize explain output - (06d6768) - ShawnDeng-code
+
+- - -
+
 ## cli-0.3.1 - 2026-12-27
 #### Bug Fixes
 - (**cli**) fix token refresh binding, filter coercion, abort handling, and schema checks - (e7105a7) - ShawnDeng-code
