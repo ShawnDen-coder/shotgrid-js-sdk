@@ -4,7 +4,7 @@ import { withReadClient } from '../client.js'
 import { CliErrors } from '../errors.js'
 import { entityName, positiveId } from '../find.js'
 import { entityPattern, parseEntityName } from '../input.js'
-import { formatCollection, formatSingleRecord } from '../output.js'
+import { formatCollection, formatSingleRecord, sanitizeInline } from '../output.js'
 import type { CommandContext, FieldOperation } from '../types.js'
 
 export const entitiesInput = z.strictObject({
@@ -265,7 +265,7 @@ export async function runExplain(input: z.infer<typeof explainInput>, context: C
     meta: { count: fields.length, nextOffset },
     text: formatCollection(fields, ['name', 'type', 'required', 'editable', 'label'], context, {
       footer,
-      nameMapper: (row) => `${entity}.${String(row.name)}`,
+      nameMapper: (row) => `${sanitizeInline(entity)}.${sanitizeInline(String(row.name))}`,
     }),
   }
 }

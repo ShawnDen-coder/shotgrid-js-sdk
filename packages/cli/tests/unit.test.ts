@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FieldSchemaInfo } from 'shotgrid-js-sdk'
 import { onTestFinished, test } from 'vitest'
-import { classifyWriteOutcome } from '../dist/client.js'
+import { classifyWriteOutcome, mapReadError, mapWriteError } from '../dist/client.js'
 import { coerceScalarOrLink } from '../dist/coercion.js'
 import { CliErrors, EXIT_CODES, guardPreWrite } from '../dist/errors.js'
 import { findInput } from '../dist/find.js'
@@ -21,6 +21,7 @@ import {
   describe,
   suggestCommand,
 } from '../dist/registry.js'
+import { normalizeCliArgv } from '../dist/terminal.js'
 import type { Descriptor, Effect, ExecutionMode } from '../src/types.ts'
 
 const sampleFields = JSON.parse(
@@ -319,4 +320,26 @@ test('coercion and where filters validate multi_entity, dates, numeric literals 
     coerceScalarOrLink('option_1', 'sg_status_list', shotSchema.sg_status_list),
     'option_1',
   )
+})
+
+test('normalizeCliArgv handles help entity with value flags and maps wrapped CliError causes', () => {
+  assert.deepEqual(normalizeCliArgv(['help', 'entity', '-o', 'json', 'find'], new Set(['find'])), [
+    '-o',
+    'json',
+    'find',
+    '--help',
+  ])
+
+  const signal = new AbortController().signal
+  const storageErr = CliErrors.storageUnavailable('DPAPI store locked')
+  const wrapped = { kind: 'auth_failed', cause: storageErr }
+  assert.equal(mapReadError(wrapped, signal), storageErr)
+
+  const writeMapped = mapWriteError(
+    { kind: 'auth_failed', outcome: 'not_sent', cause: storageErr },
+    signal,
+    { entity: 'Task', verifyRecovery: { action: 'verify_result', command: ['find', 'Task'] } },
+  )
+  assert.equal(writeMapped.code, 'AUTH_STORAGE_UNAVAILABLE')
+  assert.equal(writeMapped.outcome, 'not_attempted')
 })

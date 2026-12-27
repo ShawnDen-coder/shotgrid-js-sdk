@@ -40,6 +40,15 @@ const meta: { contractVersion: number; command: string | null; mode: string } = 
   mode: 'discover',
 }
 
+const helpChunks: string[] = []
+
+function flushJsonHelp() {
+  if (!json || helpChunks.length === 0) return
+  const help = helpChunks.join('')
+  helpChunks.length = 0
+  emitSuccess({ help })
+}
+
 function readCliVersion(): string {
   try {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
@@ -176,7 +185,7 @@ async function main() {
     .addOption(new Option('-V, --version', 'Show CLI and contract version.'))
     .configureOutput({
       writeOut: (help) => {
-        if (json) emitSuccess({ help })
+        if (json) helpChunks.push(help)
         else process.stdout.write(help)
       },
       writeErr: () => {},
@@ -333,10 +342,14 @@ async function main() {
   }
 
   await root.parseAsync(argv, { from: 'user' })
+  flushJsonHelp()
 }
 
 main().catch((error) => {
-  if (error instanceof CommanderError && error.exitCode === 0) return
+  if (error instanceof CommanderError && error.exitCode === 0) {
+    flushJsonHelp()
+    return
+  }
   const failure =
     error instanceof CliError
       ? error

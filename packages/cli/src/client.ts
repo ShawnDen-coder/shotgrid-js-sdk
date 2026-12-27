@@ -26,7 +26,9 @@ export function classifyWriteOutcome(
 
 function asSdkError(
   error: unknown,
-): { kind?: string; outcome?: 'not_sent' | 'unknown'; status?: number } | undefined {
+):
+  | { kind?: string; outcome?: 'not_sent' | 'unknown'; status?: number; cause?: unknown }
+  | undefined {
   if (typeof error !== 'object' || error === null) return undefined
   const record = error as Record<string, unknown>
   return {
@@ -34,6 +36,7 @@ function asSdkError(
     outcome:
       record.outcome === 'not_sent' || record.outcome === 'unknown' ? record.outcome : undefined,
     status: typeof record.status === 'number' ? record.status : undefined,
+    cause: record.cause,
   }
 }
 
@@ -60,7 +63,11 @@ async function resolveConnection(
       maxResponseBytes: maxPayloadBytes,
     })
     if (authReplay === 'never') {
-      await client.connect({ signal: context.signal })
+      try {
+        await client.connect({ signal: context.signal })
+      } catch (error) {
+        throw mapReadError(error, context.signal).withOutcome('not_attempted')
+      }
     }
   } else {
     const store = createAuthStore(context.signal)
@@ -139,6 +146,7 @@ export function mapReadError(error: unknown, signal: AbortSignal, entity?: strin
     return CliErrors.cancelled()
   }
   const err = asSdkError(error)
+  if (err?.kind === 'auth_failed' && err.cause instanceof CliError) return err.cause
   if (err?.kind === 'auth_failed' || err?.status === 401) {
     return CliErrors.authRequired(
       'ShotGrid rejected the credentials or expired token. Run shotgrid auth login or provide fresh credentials.',
@@ -193,6 +201,9 @@ export function mapWriteError(
   const outcome = classifyWriteOutcome(dispatched, false, explicitRefusal)
 
   if (outcome === 'not_attempted') {
+    if (err?.kind === 'auth_failed' && err.cause instanceof CliError) {
+      return err.cause.withOutcome('not_attempted')
+    }
     if (signal.aborted && signal.reason instanceof CliError) {
       return signal.reason.withOutcome('not_attempted')
     }
