@@ -71,5 +71,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     permissions:
       contents: write
+      id-token: write
       packages: write
+    secrets: inherit
     uses: ./.github/workflows/release.yml
