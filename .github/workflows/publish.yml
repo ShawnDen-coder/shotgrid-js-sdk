@@ -10,7 +10,7 @@ on:
         type: string
     secrets:
       NPM_TOKEN:
-        required: true
+        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -85,9 +85,14 @@ jobs:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
       - name: Publish unscoped package to npmjs.org
-        run: npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "Missing NPM_TOKEN secret. Add it under Settings -> Secrets and variables -> Actions." >&2
+            exit 1
+          fi
+          npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org
 
   publish-gpr:
     needs: build
@@ -140,4 +145,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file notes.md --title "$TAG"
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; skipping creation."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file notes.md --title "$TAG"
+          fi
