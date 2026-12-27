@@ -7,23 +7,23 @@ import type {
   RestFilterGroup,
 } from '../types'
 
+const ARRAY_OPERATORS = new Set([
+  'in',
+  'not_in',
+  'between',
+  'not_between',
+  'in_last',
+  'not_in_last',
+  'in_next',
+  'not_in_next',
+])
+
 /** Python flattens condition arguments; REST expects one value (possibly an array). */
 function condition<E extends EntityType>(filter: FilterCondition<E>): RestFilterCondition {
   const [field, operator, ...values] = filter
   if (!field || !operator || !values.length)
     throw new TypeError('A filter requires a field, operator and value.')
-  if (
-    [
-      'in',
-      'not_in',
-      'between',
-      'not_between',
-      'in_last',
-      'not_in_last',
-      'in_next',
-      'not_in_next',
-    ].includes(operator)
-  ) {
+  if (ARRAY_OPERATORS.has(operator)) {
     return [field, operator, values.length === 1 && Array.isArray(values[0]) ? values[0] : values]
   }
   if (values.length !== 1) throw new TypeError(`Filter operator ${operator} expects one value.`)

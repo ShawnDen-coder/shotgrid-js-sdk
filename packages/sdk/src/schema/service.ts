@@ -29,12 +29,21 @@ export class SchemaService {
     options?: OperationOptions,
   ): Promise<Record<string, FieldSchemaInfo>> {
     const base = `/schema/${encodeURIComponent(snakeCase(entity))}/fields`
+    const params = projectId === undefined ? undefined : { project_id: projectId }
+    if (field) {
+      // A single field endpoint returns that field's schema directly.
+      const response = await this.rest.get<JsonApiResponse<FieldSchemaInfo>>(
+        `${base}/${encodeURIComponent(field)}`,
+        params,
+        options,
+      )
+      return { [field]: response.data }
+    }
     const response = await this.rest.get<JsonApiResponse<Record<string, FieldSchemaInfo>>>(
-      field ? `${base}/${encodeURIComponent(field)}` : base,
-      projectId === undefined ? undefined : { project_id: projectId },
+      base,
+      params,
       options,
     )
-    // A single field endpoint returns that field's schema directly.
-    return field ? { [field]: response.data as unknown as FieldSchemaInfo } : response.data
+    return response.data
   }
 }

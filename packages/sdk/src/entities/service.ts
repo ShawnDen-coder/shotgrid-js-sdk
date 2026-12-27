@@ -57,18 +57,24 @@ export class EntityService {
   ): AsyncGenerator<SelectedEntity<E, F>> {
     const query = prepareQuery(filters, fields ?? ['id'], options)
     const pathEntity = restEntityName(entity)
+    const requestOptions: OperationOptions = {
+      signal: options.signal,
+      authReplay: options.authReplay,
+      timeoutMs: options.timeoutMs,
+      maxRequestBytes: options.maxRequestBytes,
+      maxResponseBytes: options.maxResponseBytes,
+    }
     // Compute logical offsets independently of REST's page size, including limits >500.
     let page = Math.floor(query.offset / query.pageSize) + 1
     let skip = query.offset % query.pageSize
     let yielded = 0
-    const seen = new Set<string>()
     while (true) {
       options.signal?.throwIfAborted()
       const response = await this.rest.search<JsonApiResponse<JsonApiRecord[]>>(
         pathEntity,
         { filters: query.filters },
         {
-          ...options,
+          ...requestOptions,
           params: { ...query.params, 'page[size]': query.pageSize, 'page[number]': page },
         },
       )
@@ -87,10 +93,9 @@ export class EntityService {
       // Never follow server-provided hosts; use only the next page number, with fixed query parameters.
       const nextUrl = new URL(next, 'https://pagination.invalid')
       const nextPage = Number(nextUrl.searchParams.get('page[number]') ?? page + 1)
-      if (!Number.isSafeInteger(nextPage) || nextPage <= page || seen.has(next)) {
+      if (!Number.isSafeInteger(nextPage) || nextPage <= page) {
         throw new TypeError('ShotGrid returned a non-advancing pagination link.')
       }
-      seen.add(next)
       page = nextPage
     }
   }

@@ -14,17 +14,20 @@ export class TokenManager {
   private tokens: TokenState | null = null
   private tokenRequest: Promise<TokenState> | null = null
   private refreshOnlyFailure: unknown
-  private readonly authService: AuthService
+  private readonly authService?: AuthService
   private readonly credentials: AuthCredentials | AccessTokenProvider
   private readonly leewayMs: number
 
   constructor(
-    authService: AuthService,
+    authService: AuthService | undefined,
     credentials: AuthCredentials | AccessTokenProvider,
     leewayMs = 30_000,
   ) {
     this.authService = authService
     this.credentials = credentials
+    if (!Number.isFinite(leewayMs)) {
+      throw new TypeError('leewayMs must be a finite number.')
+    }
     this.leewayMs = Math.max(0, leewayMs)
   }
 
@@ -55,10 +58,11 @@ export class TokenManager {
       if ('type' in this.credentials) {
         const provided = await this.credentials.getAccessToken()
         const expiresAt = provided.expiresAt ?? Infinity
+        const now = Date.now()
         if (
           typeof provided.accessToken !== 'string' ||
           provided.accessToken.length === 0 ||
-          (expiresAt !== Infinity && (!Number.isFinite(expiresAt) || expiresAt <= Date.now()))
+          (expiresAt !== Infinity && (!Number.isFinite(expiresAt) || expiresAt <= now))
         ) {
           throw new TypeError('Token provider must return a non-empty, unexpired access token.')
         }
@@ -66,8 +70,11 @@ export class TokenManager {
           accessToken: provided.accessToken,
           tokenType: 'Bearer',
           expiresAt,
-          expiresIn: (expiresAt - Date.now()) / 1000,
+          expiresIn: Math.max(0, (expiresAt - now) / 1000),
         }
+      }
+      if (!this.authService) {
+        throw new TypeError('AuthService is required for credential-based authentication.')
       }
       if (current?.refreshToken) {
         try {

@@ -30,8 +30,12 @@ export class SummaryService {
       'POST',
       `${entityPath(restEntityName(entity))}/_summarize`,
       {
+        signal: options.signal,
+        authReplay: options.authReplay,
+        timeoutMs: options.timeoutMs,
+        maxRequestBytes: options.maxRequestBytes,
+        maxResponseBytes: options.maxResponseBytes,
         contentType: 'application/vnd+shotgun.api3_hash+json',
-        ...options,
         data: {
           filters: toRestFilters(filters, options.filter_operator),
           summary_fields: summaryFields,

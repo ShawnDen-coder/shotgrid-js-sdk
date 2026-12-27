@@ -53,6 +53,9 @@ export class EntityQuery<
     operator: O,
     ...values: FilterArguments<E, K, O>
   ): EntityQuery<E, F> {
+    if (values.length === 0) {
+      throw new TypeError('A filter requires a field, operator and value.')
+    }
     const [value, ...rest] = values
     const condition: FilterCondition<E> = [field, operator, value, ...rest]
     return new EntityQuery(
@@ -67,7 +70,7 @@ export class EntityQuery<
   /** Add a nested group; all filter()/where() calls are ANDed together. */
   filter(filters: Filters<E>): EntityQuery<E, F> {
     const group: FilterGroup<E> = Array.isArray(filters)
-      ? { filter_operator: 'all', filters }
+      ? { filter_operator: 'all', filters: [...filters] }
       : (filters as FilterGroup<E>)
     return new EntityQuery(
       this.service,

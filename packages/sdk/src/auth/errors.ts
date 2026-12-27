@@ -1,5 +1,4 @@
-import { AxiosError } from 'axios'
-import type { ShotGridErrorResponse } from '../types/shotgrid-error'
+import { extractShotGridError } from '../http/errors'
 
 export class AuthServiceError extends Error {
   readonly status?: number
@@ -37,22 +36,13 @@ export function toAuthServiceError(error: unknown): AuthServiceError {
     return error
   }
 
-  if (error instanceof AxiosError) {
-    const status = error.response?.status
-    const errorPayload = error.response?.data as ShotGridErrorResponse | undefined
-    const firstError = errorPayload?.errors?.[0]
-
-    const detail = firstError?.detail
-    const title = firstError?.title
-    const code = firstError?.code
-
-    const message = detail || title || error.message || 'ShotGrid authentication failed.'
-
-    return new AuthServiceError(message, {
-      status,
-      code,
-      title,
-      detail,
+  const extracted = extractShotGridError(error, 'ShotGrid authentication failed.')
+  if (extracted) {
+    return new AuthServiceError(extracted.message, {
+      status: extracted.status,
+      code: extracted.code,
+      title: extracted.title,
+      detail: extracted.detail,
       cause: error,
     })
   }

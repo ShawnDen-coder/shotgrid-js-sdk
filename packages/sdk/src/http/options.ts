@@ -25,7 +25,10 @@ export async function waitForAuth<T>(start: () => Promise<T>, signal?: AbortSign
     signal.addEventListener('abort', abort, { once: true })
   })
   try {
-    return await Promise.race([start(), cancelled])
+    const pending = start()
+    // Prevent unhandledRejection if signal aborts before pending settles and no other caller awaits it.
+    void pending.catch(() => {})
+    return await Promise.race([pending, cancelled])
   } finally {
     signal.removeEventListener('abort', abort)
   }

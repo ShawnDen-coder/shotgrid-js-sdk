@@ -46,8 +46,10 @@ export class BatchService {
     }
     return response.data.map((item, index) => {
       if (requests[index].request_type === 'delete') {
-        // A successful atomic REST batch may represent a delete with null/record.
-        return typeof item === 'boolean' ? item : true
+        // A successful atomic REST batch represents a delete with boolean, null, or a record object.
+        if (typeof item === 'boolean') return item
+        if (item === null || (typeof item === 'object' && !Array.isArray(item))) return true
+        throw new TypeError('Expected a boolean, null, or record for a batch delete.')
       }
       if (!item || typeof item === 'boolean')
         throw new TypeError('Expected a record for a batch mutation.')

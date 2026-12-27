@@ -47,16 +47,20 @@ async function readReceipt(response: Response, maxBytes: number) {
   const decoder = new TextDecoder()
   let json = ''
   let size = 0
+  let completed = false
   try {
     for (;;) {
       const { done, value } = await reader.read()
-      if (done) break
+      if (done) {
+        completed = true
+        break
+      }
       size += value.byteLength
       if (size > maxBytes) throw new RangeError('Upload receipt exceeds response limit.')
       json += decoder.decode(value, { stream: true })
     }
   } finally {
-    await reader.cancel().catch(() => {})
+    if (!completed) await reader.cancel().catch(() => {})
   }
   const data = JSON.parse(json + decoder.decode())?.data
   if (typeof data?.upload_id !== 'string' || !data.upload_id)
@@ -103,6 +107,7 @@ export class FileService {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       headers: { 'Content-Type': contentType ?? 'application/octet-stream' },
+      // Copy isolates async uploads from caller mutation and narrows to Uint8Array<ArrayBuffer> for BodyInit.
       body: new Uint8Array(bytes),
       signal: AbortSignal.any(signals),
     })
