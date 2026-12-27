@@ -8,6 +8,9 @@ on:
       tag:
         required: true
         type: string
+    secrets:
+      NPM_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       tag:
@@ -77,13 +80,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: release-${{ needs.build.outputs.member }}
-      # Node 24 ships npm 11.5.1+, required for OIDC Trusted Publishing without NPM_TOKEN.
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
       - name: Publish unscoped package to npmjs.org
         run: npm publish ./*.tgz --ignore-scripts --access public --provenance --registry https://registry.npmjs.org
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-gpr:
     needs: build

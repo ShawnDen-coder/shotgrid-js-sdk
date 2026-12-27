@@ -106,5 +106,6 @@ jobs:
       id-token: write
       packages: write
     uses: ./.github/workflows/publish.yml
+    secrets: inherit
     with:
       tag: ${{ matrix.tag }}

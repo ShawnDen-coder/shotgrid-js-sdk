@@ -79,16 +79,13 @@ After a merge to `master`, CI runs quality checks, all three package checks, and
 1. **Preview**: open **Actions → Release → Run workflow** on `master`. Manual runs compute versions and changelogs only inside the temporary runner without pushing or publishing.
 2. **Automatic bump**: Release updates only affected package manifests and changelogs, then pushes commits and tags atomically with `GITHUB_TOKEN`.
 3. **Automatic dual publish**: Publish runs two registry jobs in parallel, then creates the GitHub Release:
-   - **`publish-npm`**: publishes the unscoped package (`shotgrid-js-sdk`, `shotgrid-cli`, or `pi-shotgrid`) to **npmjs.org** using **OIDC Trusted Publishing** (`id-token: write`, Node 24 / npm 11.5.1+, `--provenance --access public`). No `NPM_TOKEN` secret is required. Because `pi-shotgrid` includes the `pi-package` keyword and `pi` manifest, npmjs.org releases are automatically indexed on [pi.dev/packages](https://pi.dev/packages).
+   - **`publish-npm`**: publishes the unscoped package (`shotgrid-js-sdk`, `shotgrid-cli`, or `pi-shotgrid`) to **npmjs.org** using the `NPM_TOKEN` repository secret (`--access public --provenance`). Because `pi-shotgrid` includes the `pi-package` keyword and `pi` manifest, npmjs.org releases are automatically indexed on [pi.dev/packages](https://pi.dev/packages).
    - **`publish-gpr`**: adds the `@shawnden-coder/` scope, rewrites `shotgrid-cli`'s `shotgrid-js-sdk` dependency to `npm:@shawnden-coder/shotgrid-js-sdk@<range>`, and publishes the mirror to **GitHub Packages** using `GITHUB_TOKEN`.
 
-One-time setup for **npmjs.org Trusted Publishing**:
+One-time setup for **npmjs.org publishing**:
 
-1. Publish each package manually once (`npm publish --access public`) so it exists on npmjs.org.
-2. On npmjs.com, open **Package → Settings → Trusted Publisher → GitHub Actions** and configure:
-   - Owner: `ShawnDen-coder`
-   - Repository: `shotgrid-js-sdk`
-   - Workflow: `publish.yml`
+1. Create an npm **Granular Access Token** (with **Read and write** access to packages) or a classic **Automation** token on npmjs.com.
+2. Add it to GitHub under **Settings → Secrets and variables → Actions** as `NPM_TOKEN`.
 
 Run local release checks without publishing credentials:
 
