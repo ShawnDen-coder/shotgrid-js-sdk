@@ -1,7 +1,7 @@
 import type { FieldSchemaInfo } from 'shotgrid-js-sdk'
 import { coerceScalarOrLink } from './coercion.js'
 import { CliErrors } from './errors.js'
-import { parseCsvValues, parseEntityLinkList } from './input.js'
+import { entityPattern, parseCsvValues, parseEntityLinkList } from './input.js'
 import type { DiffChange } from './types.js'
 
 export interface CompiledMutations {
@@ -17,7 +17,7 @@ function splitAssignment(entry: string, flagName: string): [string, string] {
       flagName,
     )
   const field = entry.slice(0, idx).trim()
-  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(field))
+  if (!entityPattern.test(field))
     throw CliErrors.invalidInput(`Invalid field API name '${field}' in --${flagName}.`, field)
   return [field, entry.slice(idx + 1)]
 }
@@ -88,7 +88,7 @@ export function compileMutationFlags(
   }
 
   for (const fieldRaw of parseCsvValues(flags.clear, 'clear')) {
-    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(fieldRaw))
+    if (!entityPattern.test(fieldRaw))
       throw CliErrors.invalidInput(`Invalid field API name '${fieldRaw}' in --clear.`, 'clear')
     const info = claim(fieldRaw)
     if (info?.mandatory?.value === true) {
@@ -124,7 +124,9 @@ export function inferProjectIdFromMutation(
     typeof proj === 'object' &&
     proj !== null &&
     (proj as Record<string, unknown>).type === 'Project' &&
-    typeof (proj as Record<string, unknown>).id === 'number'
+    typeof (proj as Record<string, unknown>).id === 'number' &&
+    Number.isSafeInteger((proj as { id: number }).id) &&
+    (proj as { id: number }).id > 0
   ) {
     return (proj as { id: number }).id
   }

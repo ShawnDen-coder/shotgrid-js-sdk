@@ -12,6 +12,7 @@ export function detectEarlyOutput(tokens: readonly string[]): { json: boolean; c
     else if ((token === '-o' || token === '--output') && tokens[i + 1] === 'json') json = true
     else if (token.startsWith('--output=') && token.slice(9) === 'json') json = true
     else if (token.startsWith('-o=') && token.slice(3) === 'json') json = true
+    else if (token === '-ojson') json = true
     else if (token === '--no-color') color = 'never'
     else if (token === '--color' && tokens[i + 1]) {
       const next = tokens[i + 1]
@@ -46,12 +47,24 @@ export function normalizeCliArgv(
   }
 
   if (positionalIndices.length >= 1) {
-    const firstIdx = positionalIndices[0]
-    const first = head[firstIdx]
+    let firstIdx = positionalIndices[0]
+    let first = head[firstIdx]
     // Support `shotgrid help [subcommand...]` per cli-guidelines.
     if (first === 'help') {
       head.splice(firstIdx, 1)
       if (!head.includes('--help') && !head.includes('-h')) head.push('--help')
+      if (positionalIndices.length < 2) return [...head, ...tail]
+      firstIdx = positionalIndices[1] - 1
+      first = head[firstIdx]
+      const nextPositional = head.slice(firstIdx + 1).findIndex((tok) => !tok.startsWith('-'))
+      if (first === 'entity') {
+        if (nextPositional >= 0 && entityVerbs.has(head[firstIdx + 1 + nextPositional])) {
+          head.splice(firstIdx, 1)
+          return [...head, ...tail]
+        }
+        head.splice(firstIdx, 1, 'commands', 'entity')
+        return [...head.filter((item) => item !== '--help' && item !== '-h'), ...tail]
+      }
       return [...head, ...tail]
     }
     // Backwards-compatible `shotgrid entity <verb> ...` -> `shotgrid <verb> ...`
@@ -62,7 +75,7 @@ export function normalizeCliArgv(
       }
       if (head.includes('--help') || head.includes('-h')) {
         head.splice(firstIdx, 1, 'commands', 'entity')
-        return head.filter((item) => item !== '--help' && item !== '-h')
+        return [...head.filter((item) => item !== '--help' && item !== '-h'), ...tail]
       }
     }
   }

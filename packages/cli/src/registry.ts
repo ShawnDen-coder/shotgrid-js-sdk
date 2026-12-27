@@ -398,7 +398,7 @@ export const commands: Descriptor[] = [
     ],
     input: getInput,
     run: async (values, context) => {
-      const prepared = await prepareGetRequest(values, context.timeoutMs)
+      const prepared = await prepareGetRequest(values, context.timeoutMs, context.signal)
       return await runGet(
         { mode: prepared.mode, input: parseSchema(getInput, prepared.raw) },
         context,
@@ -460,7 +460,7 @@ export const commands: Descriptor[] = [
     ],
     input: findInput,
     run: async (values, context) => {
-      const prepared = await prepareFindRequest(values, context.timeoutMs)
+      const prepared = await prepareFindRequest(values, context.timeoutMs, context.signal)
       return await runFind(prepared, (candidate) => parseSchema(findInput, candidate), context)
     },
     output: findCommandOutput,
@@ -515,7 +515,7 @@ export const commands: Descriptor[] = [
     ],
     input: summarizeInput,
     run: async (values, context) => {
-      const prepared = await prepareSummarizeRequest(values, context.timeoutMs)
+      const prepared = await prepareSummarizeRequest(values, context.timeoutMs, context.signal)
       return await runSummarize(
         prepared,
         (candidate) => parseSchema(summarizeInput, candidate),
@@ -566,7 +566,7 @@ export const commands: Descriptor[] = [
     ],
     input: createInput,
     run: async (values, context) => {
-      const prepared = await prepareCreateRequest(values, context.timeoutMs)
+      const prepared = await prepareCreateRequest(values, context.timeoutMs, context.signal)
       return await runCreate(prepared, (candidate) => parseSchema(createInput, candidate), context)
     },
     output: createCommandOutput,
@@ -631,7 +631,7 @@ export const commands: Descriptor[] = [
     ],
     input: updateInput,
     run: async (values, context) => {
-      const prepared = await prepareUpdateRequest(values, context.timeoutMs)
+      const prepared = await prepareUpdateRequest(values, context.timeoutMs, context.signal)
       return await runUpdate(prepared, (candidate) => parseSchema(updateInput, candidate), context)
     },
     output: updateCommandOutput,
@@ -691,7 +691,7 @@ export const commands: Descriptor[] = [
     ],
     input: targetRecordInput,
     run: async (values, context) => {
-      const prepared = await prepareLifecycleRequest(values, context.timeoutMs)
+      const prepared = await prepareLifecycleRequest(values, context.timeoutMs, context.signal)
       return await runDelete(
         prepared,
         (candidate) => parseSchema(targetRecordInput, candidate),
@@ -732,7 +732,7 @@ export const commands: Descriptor[] = [
     ],
     input: targetRecordInput,
     run: async (values, context) => {
-      const prepared = await prepareLifecycleRequest(values, context.timeoutMs)
+      const prepared = await prepareLifecycleRequest(values, context.timeoutMs, context.signal)
       return await runRevive(
         prepared,
         (candidate) => parseSchema(targetRecordInput, candidate),
@@ -789,7 +789,10 @@ function normalizeCommandPath(path: readonly string[]): string[] {
   return [...path]
 }
 
-function editDistance(a: string, b: string): number {
+function editDistance(a: string, b: string, maxDistance?: number): number {
+  if (maxDistance !== undefined && Math.abs(a.length - b.length) > maxDistance) {
+    return maxDistance + 1
+  }
   const dp = Array.from({ length: a.length + 1 }, (_, i) =>
     Array.from({ length: b.length + 1 }, (__, j) => (i === 0 ? j : j === 0 ? i : 0)),
   )
@@ -808,8 +811,8 @@ export function suggestCommand(attempt: string): string | undefined {
   const candidates = [...commands.map((c) => c.path.join(' ')), ...resourceDescriptions.keys()]
   let best: { name: string; score: number } | undefined
   for (const candidate of candidates) {
-    const score = editDistance(clean, candidate)
     const threshold = Math.max(2, Math.floor(candidate.length / 3))
+    const score = editDistance(clean, candidate, threshold)
     if (score <= threshold && (!best || score < best.score)) {
       best = { name: candidate, score }
     }

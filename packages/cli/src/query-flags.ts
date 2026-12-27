@@ -1,6 +1,6 @@
 import type { FieldSchemaInfo } from 'shotgrid-js-sdk'
 import { coerceComparableOperand, coerceScalarOrLink } from './coercion.js'
-import { CliErrors } from './errors.js'
+import { CliError, CliErrors } from './errors.js'
 import { parseCsvValues, parseFieldPath, parseNonNegativeInt, parseSignedInt } from './input.js'
 
 const units = new Set(['HOUR', 'DAY', 'WEEK', 'MONTH', 'YEAR'])
@@ -22,14 +22,15 @@ export function parseWhereClause(
     const [, field, op, restRaw] = keywordMatch
     const rest = restRaw.trim()
     const schema = resolveSchema?.(field)
+    const isTextSchema = schema?.data_type?.value === 'text'
     if (op === 'is' || op === 'is_not') {
-      if (rest === 'null') return [field, op, null]
+      if (rest === 'null' && !isTextSchema) return [field, op, null]
       return [field, op, coerceComparableOperand(rest, field, schema)]
     }
     if (op === 'in' || op === 'not_in') {
       const unwrapped = rest.startsWith('[') && rest.endsWith(']') ? rest.slice(1, -1).trim() : rest
       const items = parseCsvValues(unwrapped, path).map((item) =>
-        item === 'null' ? null : coerceComparableOperand(item, field, schema),
+        item === 'null' && !isTextSchema ? null : coerceComparableOperand(item, field, schema),
       )
       if (!items.length)
         throw CliErrors.invalidInput(`Operator '${op}' requires at least one item.`, path)
@@ -77,10 +78,10 @@ export function parseWhereClause(
   switch (symbol) {
     case '=':
       if (rhs.trim() === 'null' && !isTextSchema) return [field, 'is', null]
-      return [field, 'is', coerceScalarOrLink(rhs, field, schema)]
+      return [field, 'is', coerceScalarOrLink(rhs, field, schema, { forFilter: true })]
     case '!=':
       if (rhs.trim() === 'null' && !isTextSchema) return [field, 'is_not', null]
-      return [field, 'is_not', coerceScalarOrLink(rhs, field, schema)]
+      return [field, 'is_not', coerceScalarOrLink(rhs, field, schema, { forFilter: true })]
     case '~':
       return [field, 'contains', rhs]
     case '!~':
@@ -143,17 +144,35 @@ export async function createFilterSchemaResolver(
     }
   }
   const linkedSchemas = new Map<string, Record<string, FieldSchemaInfo>>()
-  for (const targetEntity of linkedEntities) {
-    const loaded = await getEntityFields(targetEntity, projectId).catch(() => undefined)
-    if (loaded) linkedSchemas.set(targetEntity, loaded)
+  const entries = await Promise.all(
+    [...linkedEntities].map(async (targetEntity) => {
+      try {
+        const loaded = await getEntityFields(targetEntity, projectId)
+        return [targetEntity, loaded] as const
+      } catch (error) {
+        if (
+          error instanceof CliError &&
+          (error.code === 'NOT_FOUND' || error.code === 'INVALID_FIELD_VALUE')
+        ) {
+          return undefined
+        }
+        throw error
+      }
+    }),
+  )
+  for (const entry of entries) {
+    if (entry) linkedSchemas.set(entry[0], entry[1])
   }
   return (path: string): FieldSchemaInfo | undefined => {
     const parts = path.split('.')
-    if (parts.length === 1) return rootSchema[parts[0]]
+    if (parts.length === 1) {
+      return Object.hasOwn(rootSchema, parts[0]) ? rootSchema[parts[0]] : undefined
+    }
     if (parts.length >= 3) {
       const targetEntity = parts[parts.length - 2]
       const targetField = parts[parts.length - 1]
-      return linkedSchemas.get(targetEntity)?.[targetField]
+      const schema = linkedSchemas.get(targetEntity)
+      return schema && Object.hasOwn(schema, targetField) ? schema[targetField] : undefined
     }
     return undefined
   }

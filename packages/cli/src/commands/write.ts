@@ -6,6 +6,7 @@ import { CliErrors, guardPreWrite } from '../errors.js'
 import { entityLink, entityName, positiveId, uniqueFields, validationResult } from '../find.js'
 import {
   asStringArray,
+  entityPattern,
   parseCsvValues,
   parseEntityName,
   parseTarget,
@@ -25,7 +26,7 @@ const offlineValidText = 'Valid local input. Site schema, permissions and record
 
 const mutableFieldName = z
   .string()
-  .regex(/^[A-Za-z][A-Za-z0-9_]*$/)
+  .regex(entityPattern)
   .refine(
     (key) => !['id', 'type', '__proto__', 'constructor', 'prototype'].includes(key),
     'Reserved or immutable field name.',
@@ -127,10 +128,10 @@ export const updateCommandOutput = z.union([
 export const deleteCommandOutput = z.union([lifecycleOutput, planPreviewOutput, validationResult])
 export const reviveCommandOutput = z.union([lifecycleOutput, planPreviewOutput, validationResult])
 
-function formatOfflineValidation(input: unknown, fromJson: boolean) {
-  const unchecked = fromJson
-    ? ['siteSchema', 'permissions', 'records']
-    : ['siteSchema', 'fieldTypes', 'permissions', 'records']
+function formatOfflineValidation(input: unknown, hasInlineFields: boolean) {
+  const unchecked = hasInlineFields
+    ? ['siteSchema', 'fieldTypes', 'permissions', 'records']
+    : ['siteSchema', 'permissions', 'records']
   return {
     data: { valid: true as const, input, unchecked },
     meta: { mode: 'validate', outcome: 'not_attempted', writeAttempted: false },
@@ -138,10 +139,15 @@ function formatOfflineValidation(input: unknown, fromJson: boolean) {
   }
 }
 
-export async function prepareCreateRequest(rawValues: Record<string, unknown>, timeoutMs: number) {
+export async function prepareCreateRequest(
+  rawValues: Record<string, unknown>,
+  timeoutMs: number,
+  signal?: AbortSignal,
+) {
   const source = await resolveRequestSource(rawValues, ['entity', 'set', 'clear', 'returnFields'], {
     allowDryRun: true,
     timeoutMs,
+    signal,
   })
   if (source.fromJson) {
     return { mode: source.mode, fromJson: true, flags: undefined, raw: source.raw }
@@ -195,7 +201,7 @@ export async function runCreate(
   })
 
   if (decision === 'localOnly') {
-    if (mode === 'validate') return formatOfflineValidation(localInput, fromJson)
+    if (mode === 'validate') return formatOfflineValidation(localInput, !fromJson)
     const changes = buildDiffChanges(localInput.data)
     return {
       data: {
@@ -260,11 +266,15 @@ export async function runCreate(
   }
 }
 
-export async function prepareUpdateRequest(rawValues: Record<string, unknown>, timeoutMs: number) {
+export async function prepareUpdateRequest(
+  rawValues: Record<string, unknown>,
+  timeoutMs: number,
+  signal?: AbortSignal,
+) {
   const source = await resolveRequestSource(
     rawValues,
     ['target', 'id', 'set', 'add', 'remove', 'clear'],
-    { allowDryRun: true, timeoutMs },
+    { allowDryRun: true, timeoutMs, signal },
   )
   if (source.fromJson) {
     return { mode: source.mode, fromJson: true, flags: undefined, raw: source.raw }
@@ -347,7 +357,7 @@ export async function runUpdate(
   })
 
   if (decision === 'localOnly') {
-    if (mode === 'validate') return formatOfflineValidation(localInput, fromJson)
+    if (mode === 'validate') return formatOfflineValidation(localInput, !fromJson)
     const changes = buildDiffChanges(localInput.data, localInput.multiEntityUpdateModes)
     return {
       data: {
@@ -451,10 +461,12 @@ export async function runUpdate(
 export async function prepareLifecycleRequest(
   rawValues: Record<string, unknown>,
   timeoutMs: number,
+  signal?: AbortSignal,
 ) {
   const source = await resolveRequestSource(rawValues, ['target', 'id'], {
     allowDryRun: true,
     timeoutMs,
+    signal,
   })
   if (source.fromJson) return { mode: source.mode, raw: source.raw }
 
@@ -489,7 +501,7 @@ export async function runDelete(
   })
 
   if (decision === 'localOnly') {
-    if (mode === 'validate') return formatOfflineValidation(targetInput, true)
+    if (mode === 'validate') return formatOfflineValidation(targetInput, false)
     return {
       data: {
         dryRun: true as const,
@@ -552,7 +564,7 @@ export async function runRevive(
   })
 
   if (decision === 'localOnly') {
-    if (mode === 'validate') return formatOfflineValidation(targetInput, true)
+    if (mode === 'validate') return formatOfflineValidation(targetInput, false)
     return {
       data: {
         dryRun: true as const,

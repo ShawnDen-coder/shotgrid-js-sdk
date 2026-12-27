@@ -1,5 +1,4 @@
-import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { type FileHandle, open } from 'node:fs/promises'
 import { visit } from 'jsonc-parser'
 import { CliError, CliErrors } from './errors.js'
 import { resolveExecutionMode } from './policy.js'
@@ -8,8 +7,8 @@ import type { EntityRef, ExecutionMode } from './types.js'
 export { CliError as InputError }
 
 const maxBytes = 1024 * 1024
-const entityPattern = /^[A-Za-z][A-Za-z0-9_]*$/
-const fieldPattern = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/
+export const entityPattern = /^[A-Za-z][A-Za-z0-9_]*$/
+export const fieldPattern = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/
 export const linkLiteralPattern = /^([A-Za-z][A-Za-z0-9_]*)[/:]([1-9]\d*)$/
 
 // JSON.parse silently overwrites duplicate keys. Scan decoded keys before parsing,
@@ -44,20 +43,41 @@ export function decodeJsonText(text: string, path = 'input'): unknown {
     },
     { disallowComments: true },
   )
-  return JSON.parse(text)
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw CliErrors.invalidInput('Expected strict JSON.', path)
+  }
 }
 
-export async function readInput(source: string, timeoutMs: number): Promise<unknown> {
+export async function readInput(
+  source: string,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  signal?.throwIfAborted()
   const stdin = source === '-'
   if (stdin && process.stdin.isTTY)
     throw CliErrors.invalidInput('Pipe a JSON object to stdin.', 'input')
-  if (!stdin && !(await stat(source).catch(() => undefined))?.isFile())
-    throw CliErrors.invalidInput('Expected a readable JSON file.', 'input')
-  const stream = stdin ? process.stdin : createReadStream(source)
+  let handle: FileHandle | undefined
+  if (!stdin) {
+    try {
+      handle = await open(source, 'r')
+      const stats = await handle.stat()
+      if (!stats.isFile()) throw CliErrors.invalidInput('Expected a readable JSON file.', 'input')
+    } catch (error) {
+      await handle?.close().catch(() => {})
+      if (error instanceof CliError) throw error
+      throw CliErrors.invalidInput('Expected a readable JSON file.', 'input')
+    }
+  }
+  const stream = handle ? handle.createReadStream({ autoClose: true }) : process.stdin
+  const onAbort = () => stream.destroy(signal?.reason ?? CliErrors.cancelled())
+  signal?.addEventListener('abort', onAbort, { once: true })
   const timer = setTimeout(
     () => stream.destroy(CliErrors.deadlineExceeded('Input timed out.', 'input')),
     timeoutMs,
-  )
+  ).unref()
   try {
     const chunks: Buffer[] = []
     let size = 0
@@ -66,13 +86,17 @@ export async function readInput(source: string, timeoutMs: number): Promise<unkn
       if (size > maxBytes) throw CliErrors.invalidInput('Input exceeds 1 MiB.', 'input')
       chunks.push(chunk)
     }
+    signal?.throwIfAborted()
     const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))
     return decodeJsonText(text, 'input')
   } catch (error) {
     if (error instanceof CliError) throw error
+    if (signal?.aborted) throw signal.reason
     throw CliErrors.invalidInput('Expected readable UTF-8 JSON.', 'input')
   } finally {
     clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
+    await handle?.close().catch(() => {})
   }
 }
 
@@ -250,7 +274,7 @@ const controlKeys = new Set(['input', 'validate', 'dryRun', 'diff', 'yes'])
 export async function resolveRequestSource(
   rawValues: Record<string, unknown>,
   inlineKeys: readonly string[],
-  options: { allowDryRun: boolean; timeoutMs: number },
+  options: { allowDryRun: boolean; timeoutMs: number; signal?: AbortSignal },
 ): Promise<
   | { mode: ExecutionMode; fromJson: true; raw: unknown }
   | { mode: ExecutionMode; fromJson: false; inline: Record<string, unknown> }
@@ -279,7 +303,7 @@ export async function resolveRequestSource(
     return {
       mode,
       fromJson: true,
-      raw: await readInput(String(rawValues.input), options.timeoutMs),
+      raw: await readInput(String(rawValues.input), options.timeoutMs, options.signal),
     }
   }
 

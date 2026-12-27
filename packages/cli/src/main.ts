@@ -116,7 +116,7 @@ function resolveGlobalSettings(rootOpts: Record<string, unknown>) {
     )
   }
   const outputFormat = rawOutput as OutputFormat
-  if (outputFormat === 'json') json = true
+  json = outputFormat === 'json'
 
   const rawColor =
     rootOpts.color === false ? 'never' : ((rootOpts.color as string | undefined) ?? colorMode)
@@ -149,6 +149,13 @@ async function main() {
   const argv = normalizeCliArgv(rawArgv, entityVerbs)
 
   if (headFlags.includes('-V') || headFlags.includes('--version')) {
+    const versionRoot = new Command('shotgrid')
+      .exitOverride()
+      .allowUnknownOption(true)
+      .allowExcessArguments(true)
+    for (const [flag, description] of globalOptions) addOption(versionRoot, { flag, description })
+    versionRoot.parse(rawArgv, { from: 'user' })
+    resolveGlobalSettings(versionRoot.opts())
     meta.command = 'version'
     meta.mode = 'discover'
     emitSuccess(
@@ -230,7 +237,6 @@ async function main() {
         const value = values[attr]
         if (typeof value !== 'string') continue
         if (opt.encoding === 'integer') values[attr] = parseNonNegativeInt(value, attr)
-        if (opt.encoding === 'csv') values[attr] = value.split(',').map((f) => f.trim())
       }
 
       const interactive =
@@ -274,6 +280,7 @@ async function main() {
           noHeaders: settings.noHeaders,
           quiet: settings.quiet,
           colorStdout: shouldUseColor(process.stdout, colorMode, json),
+          stdoutIsTTY: Boolean(process.stdout.isTTY),
           readOnly: settings.readOnly,
           yes: Boolean(values.yes),
           interactive,

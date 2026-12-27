@@ -37,6 +37,7 @@ export interface CommandContext extends AuthContext {
   noHeaders: boolean
   quiet: boolean
   colorStdout: boolean
+  stdoutIsTTY?: boolean
   readOnly: boolean
   yes: boolean
   interactive: boolean
@@ -57,7 +58,7 @@ export interface CommandResult {
 export interface OptionDefinition {
   flag: string
   description: string
-  encoding?: 'csv' | 'integer'
+  encoding?: 'integer'
   repeatable?: boolean
 }
 

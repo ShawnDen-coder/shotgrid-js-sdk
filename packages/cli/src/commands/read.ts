@@ -1,4 +1,4 @@
-import type { DynamicFilters, SummaryType } from 'shotgrid-js-sdk'
+import type { DynamicFilters, SummaryGroup, SummaryType } from 'shotgrid-js-sdk'
 import { z } from 'zod'
 import { withReadClient } from '../client.js'
 import { CliErrors } from '../errors.js'
@@ -20,7 +20,7 @@ import {
   parseTarget,
   resolveRequestSource,
 } from '../input.js'
-import { formatCollection, formatSingleRecord, renderCard, renderTsv } from '../output.js'
+import { formatCollection, formatSingleRecord } from '../output.js'
 import { buildFilterList, createFilterSchemaResolver, parseSortFields } from '../query-flags.js'
 import type { CommandContext } from '../types.js'
 
@@ -42,10 +42,15 @@ export const getInput = z.strictObject({
 
 export const getCommandOutput = z.union([recordOutputSchema, validationResult])
 
-export async function prepareGetRequest(rawValues: Record<string, unknown>, timeoutMs: number) {
+export async function prepareGetRequest(
+  rawValues: Record<string, unknown>,
+  timeoutMs: number,
+  signal?: AbortSignal,
+) {
   const source = await resolveRequestSource(rawValues, ['target', 'id', 'fields', 'retired'], {
     allowDryRun: false,
     timeoutMs,
+    signal,
   })
   if (source.fromJson) return { mode: source.mode as 'validate' | 'execute', raw: source.raw }
 
@@ -110,11 +115,15 @@ export async function runGet(
 
 export const findCommandOutput = z.union([z.array(recordOutputSchema), validationResult])
 
-export async function prepareFindRequest(rawValues: Record<string, unknown>, timeoutMs: number) {
+export async function prepareFindRequest(
+  rawValues: Record<string, unknown>,
+  timeoutMs: number,
+  signal?: AbortSignal,
+) {
   const source = await resolveRequestSource(
     rawValues,
     ['entity', 'project', 'where', 'fields', 'sort', 'retired', 'limit', 'page'],
-    { allowDryRun: false, timeoutMs },
+    { allowDryRun: false, timeoutMs, signal },
   )
   if (source.fromJson) {
     return {
@@ -217,7 +226,7 @@ export async function runFind(
       const hasMore = records.length < query.limit ? false : null
       const columns = ['id', ...query.fields.filter((f) => f !== 'id' && f !== 'type')]
       const footer =
-        hasMore === null && process.stdout.isTTY
+        hasMore === null && (context.stdoutIsTTY ?? process.stdout.isTTY)
           ? `Returned ${records.length} records (page ${query.page}, limit ${query.limit}). Pass --page ${query.page + 1} to check for more.`
           : undefined
 
@@ -320,7 +329,7 @@ function parseAggSpecs(raw: string | readonly string[] | undefined) {
       )
     return {
       field: parseFieldPath(parts[0], 'agg'),
-      type: aggAliases[parts[1]] ?? parts[1],
+      type: Object.hasOwn(aggAliases, parts[1]) ? aggAliases[parts[1]] : parts[1],
     }
   })
 }
@@ -346,11 +355,12 @@ function parseGroupSpecs(raw: string | readonly string[] | undefined) {
 export async function prepareSummarizeRequest(
   rawValues: Record<string, unknown>,
   timeoutMs: number,
+  signal?: AbortSignal,
 ) {
   const source = await resolveRequestSource(
     rawValues,
     ['entity', 'project', 'where', 'agg', 'by'],
-    { allowDryRun: false, timeoutMs },
+    { allowDryRun: false, timeoutMs, signal },
   )
   if (source.fromJson) {
     return {
@@ -383,15 +393,8 @@ export async function prepareSummarizeRequest(
   }
 }
 
-interface SummaryGroupNode {
-  group_name: string
-  group_value: unknown
-  summaries: Record<string, unknown>
-  groups?: SummaryGroupNode[]
-}
-
 function flattenSummaryGroups(
-  groups: readonly SummaryGroupNode[],
+  groups: readonly SummaryGroup[],
   groupFields: readonly string[],
   summaryCols: readonly { field: string; label: string }[],
   depth = 0,
@@ -405,7 +408,10 @@ function flattenSummaryGroups(
       rows.push(...flattenSummaryGroups(grp.groups, groupFields, summaryCols, depth + 1, current))
     } else {
       const row: Record<string, unknown> = { ...current }
-      for (const col of summaryCols) row[col.label] = grp.summaries?.[col.field] ?? null
+      for (const col of summaryCols) {
+        const key = Object.hasOwn(current, col.label) ? `summary_${col.label}` : col.label
+        row[key] = grp.summaries?.[col.field] ?? null
+      }
       rows.push(row)
     }
   }
@@ -460,27 +466,26 @@ export async function runSummarize(
         label: `${s.field}_${s.type}`,
       }))
       const groupFields = query.grouping?.map((g) => g.field) ?? []
+      const groupFieldSet = new Set(groupFields)
+      const effectiveSummaryCols = summaryCols.map((c) =>
+        groupFieldSet.has(c.label) ? `summary_${c.label}` : c.label,
+      )
       let text: string
       if (result.groups && result.groups.length > 0) {
-        const rows = flattenSummaryGroups(
-          result.groups as SummaryGroupNode[],
-          groupFields,
-          summaryCols,
-        )
-        const cols = [...groupFields, ...summaryCols.map((c) => c.label)]
+        const rows = flattenSummaryGroups(result.groups, groupFields, summaryCols)
+        const cols = [...groupFields, ...effectiveSummaryCols]
         text = formatCollection(rows, cols, context)
       } else {
         const card = Object.fromEntries(
           summaryCols.map((col) => [col.label, result.summaries?.[col.field] ?? null]),
         )
-        text =
-          context.outputFormat === 'tsv'
-            ? renderTsv(
-                [card],
-                summaryCols.map((c) => c.label),
-                { noHeaders: context.noHeaders },
-              )
-            : renderCard(card, { title: `Summary for ${query.entity}`, color: context.colorStdout })
+        const labels = summaryCols.map((c) => c.label)
+        text = formatSingleRecord(card, context, {
+          ref: query.entity,
+          cardRecord: card,
+          cardTitle: `Summary for ${query.entity}`,
+          columns: labels,
+        })
       }
 
       return {

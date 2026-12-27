@@ -76,22 +76,40 @@ export function formatCell(value: unknown, emptyPlaceholder = '-'): string {
   return sanitizeInline(JSON.stringify(value))
 }
 
+function resolveColumns(
+  rows: readonly Record<string, unknown>[],
+  columns?: readonly string[],
+): string[] {
+  return columns && columns.length > 0
+    ? [...columns]
+    : Array.from(new Set(rows.flatMap((row) => Object.keys(row))))
+}
+
+function maxLength(values: Iterable<number>, initial = 0): number {
+  let max = initial
+  for (const value of values) {
+    if (value > max) max = value
+  }
+  return max
+}
+
+function getOwnCell(row: Record<string, unknown>, col: string): unknown {
+  return Object.hasOwn(row, col) ? row[col] : undefined
+}
+
 export function renderTable(
   rows: readonly Record<string, unknown>[],
   columns?: readonly string[],
   options: { noHeaders?: boolean; color?: boolean; footer?: string } = {},
 ): string {
   if (rows.length === 0) return options.noHeaders ? '' : 'No matching records.'
-  const cols =
-    columns && columns.length > 0
-      ? [...columns]
-      : Array.from(new Set(rows.flatMap((row) => Object.keys(row))))
+  const cols = resolveColumns(rows, columns)
   const headers = cols.map((col) => sanitizeInline(col.toUpperCase()))
-  const matrix = rows.map((row) => cols.map((col) => formatCell(row[col], '-')))
+  const matrix = rows.map((row) => cols.map((col) => formatCell(getOwnCell(row, col), '-')))
   const widths = cols.map((_, idx) =>
-    Math.max(
+    maxLength(
+      matrix.map((line) => line[idx].length),
       options.noHeaders ? 0 : headers[idx].length,
-      ...matrix.map((line) => line[idx].length),
     ),
   )
   const formatRow = (cells: readonly string[], header = false) => {
@@ -115,14 +133,11 @@ export function renderTsv(
   options: { noHeaders?: boolean } = {},
 ): string {
   if (rows.length === 0) return ''
-  const cols =
-    columns && columns.length > 0
-      ? [...columns]
-      : Array.from(new Set(rows.flatMap((row) => Object.keys(row))))
+  const cols = resolveColumns(rows, columns)
   const lines: string[] = []
   if (!options.noHeaders) lines.push(cols.map((col) => sanitizeInline(col)).join('\t'))
   for (const row of rows) {
-    lines.push(cols.map((col) => formatCell(row[col], '')).join('\t'))
+    lines.push(cols.map((col) => formatCell(getOwnCell(row, col), '')).join('\t'))
   }
   return lines.join('\n')
 }
@@ -149,7 +164,7 @@ export function renderCard(
     lines.push(paint(Boolean(options.color), 'bold', sanitizeInline(options.title)))
   }
   if (entries.length === 0) return lines.join('\n') || '(empty)'
-  const width = Math.max(...entries.map(([key]) => sanitizeInline(key).length)) + 1
+  const width = maxLength(entries.map(([key]) => sanitizeInline(key).length)) + 1
   for (const [key, value] of entries) {
     const label = `${sanitizeInline(key)}:`.padEnd(width)
     lines.push(`${paint(Boolean(options.color), 'cyan', label)}  ${formatCell(value, '-')}`)
@@ -182,7 +197,7 @@ export function formatCollection(
             color: context.colorStdout,
           }),
         )
-        .join('\n\n') || 'No matching records.'
+        .join('\n\n') || (context.noHeaders ? '' : 'No matching records.')
     )
   }
   return renderTable(rows, columns, {
@@ -230,7 +245,11 @@ export function renderDiff(
   const lines = [
     paint(color, 'bold', `${options.hasObserved ? 'Diff' : 'Dry-run plan'} for ${header}:`),
   ]
-  const width = Math.max(...changes.map((c) => sanitizeInline(c.field).length), 4) + 1
+  const width =
+    maxLength(
+      changes.map((c) => sanitizeInline(c.field).length),
+      4,
+    ) + 1
   for (const change of changes) {
     const label = `  ${sanitizeInline(change.field)}:`.padEnd(width + 2)
     const after = formatCell(change.proposed, 'null')

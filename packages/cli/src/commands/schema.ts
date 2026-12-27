@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { withReadClient } from '../client.js'
 import { CliErrors } from '../errors.js'
 import { entityName, positiveId } from '../find.js'
-import { parseEntityName } from '../input.js'
+import { entityPattern, parseEntityName } from '../input.js'
 import { formatCollection, formatSingleRecord } from '../output.js'
 import type { CommandContext, FieldOperation } from '../types.js'
 
@@ -48,7 +48,7 @@ export async function runEntities(input: z.infer<typeof entitiesInput>, context:
   const data = all.slice(input.offset, input.offset + input.limit)
   const nextOffset = input.offset + input.limit < all.length ? input.offset + input.limit : null
   const footer =
-    nextOffset !== null && process.stdout.isTTY
+    nextOffset !== null && (context.stdoutIsTTY ?? process.stdout.isTTY)
       ? `Showing ${data.length} of ${all.length} entities. Pass --offset ${nextOffset} for more.`
       : undefined
 
@@ -162,7 +162,7 @@ export function parseExplainTarget(target: string): { entity: string; field?: st
     )
   const entity = parseEntityName(parts[0], 'target')
   if (parts.length === 1) return { entity }
-  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(parts[1]))
+  if (!entityPattern.test(parts[1]))
     throw CliErrors.invalidInput(
       'Expected a valid field API name after dot (e.g. Task.step).',
       'target',
@@ -181,13 +181,18 @@ async function explainSingleField(
       'List filter flags (--search, --type, --editable, --required) apply only when explaining an entity, not a single field.',
       'target',
     )
+  if (input.offset !== 0 || input.limit !== 50)
+    throw CliErrors.invalidInput(
+      'Pagination flags (--limit, --offset) apply only when explaining an entity, not a single field.',
+      'target',
+    )
   const result = await withReadClient(
     context,
     ({ client }) =>
       client.dynamic.fieldRead(entity, field, input.project, { signal: context.signal }),
     entity,
   )
-  const info = result?.[field]
+  const info = result && Object.hasOwn(result, field) ? result[field] : undefined
   if (!info) {
     throw CliErrors.notFound(`Field '${field}' was not found on ${entity}.`, 'target', {
       hint: `List fields on ${entity} with: shotgrid explain ${entity}`,
@@ -251,7 +256,7 @@ export async function runExplain(input: z.infer<typeof explainInput>, context: C
   const fields = all.slice(input.offset, input.offset + input.limit)
   const nextOffset = input.offset + input.limit < all.length ? input.offset + input.limit : null
   const footer =
-    nextOffset !== null && process.stdout.isTTY
+    nextOffset !== null && (context.stdoutIsTTY ?? process.stdout.isTTY)
       ? `Showing ${fields.length} of ${all.length} fields on ${entity}. Pass --offset ${nextOffset} for more.`
       : undefined
 
