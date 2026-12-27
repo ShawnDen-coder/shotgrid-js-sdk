@@ -79,16 +79,13 @@ Pre-commit 仅对暂存文件运行 Biome 检查并执行完整 typecheck，不�
 1. **预览**：在 `master` 上手动运行 **Actions → Release → Run workflow**。手动触发只在临时环境中预览版本号与 changelog，不会推送或发布。
 2. **自动升版**：Release 仅更新受影响包的 `package.json` 和 `CHANGELOG.md`，使用内置 `GITHUB_TOKEN` 原子推送提交和 tag。
 3. **自动双发**：Publish 并行执行两个仓库发布任务，全部成功后创建 GitHub Release：
-   - **`publish-npm`**：通过 **OIDC Trusted Publishing**（`id-token: write`、Node 24 / npm 11.5.1+、`--provenance --access public`）将无作用域包名（`shotgrid-js-sdk`、`shotgrid-cli`、`pi-shotgrid`）发布到 **npmjs.org**，无需保存 `NPM_TOKEN`。由于 `pi-shotgrid` 已包含 `pi-package` 关键词与 `pi` 清单，发布到 npmjs.org 后会自动进入 [Pi 插件市场（pi.dev/packages）](https://pi.dev/packages)。
+   - **`publish-npm`**：使用仓库 Secret `NPM_TOKEN` 将无作用域包名（`shotgrid-js-sdk`、`shotgrid-cli`、`pi-shotgrid`）发布到 **npmjs.org**（`--access public --provenance`）。由于 `pi-shotgrid` 已包含 `pi-package` 关键词与 `pi` 清单，发布到 npmjs.org 后会自动进入 [Pi 插件市场（pi.dev/packages）](https://pi.dev/packages)。
    - **`publish-gpr`**：添加 `@shawnden-coder/` 作用域，将 `shotgrid-cli` 的 `shotgrid-js-sdk` 依赖改写为 `npm:@shawnden-coder/shotgrid-js-sdk@<range>`，并使用 `GITHUB_TOKEN` 将镜像发布到 **GitHub Packages**。
 
-**npmjs.org Trusted Publishing 一次性配置**：
+**npmjs.org 发布一次性配置**：
 
-1. 先手动发布一次各包（`npm publish --access public`），确保包已在 npmjs.org 创建。
-2. 在 npmjs.com 打开 **Package → Settings → Trusted Publisher → GitHub Actions**，填入：
-   - Owner：`ShawnDen-coder`
-   - Repository：`shotgrid-js-sdk`
-   - Workflow：`publish.yml`
+1. 在 npmjs.com 创建一个具备 **Read and write** 包权限的 **Granular Access Token**（或 classic **Automation** token）。
+2. 在 GitHub 仓库 **Settings → Secrets and variables → Actions** 中新增 Secret：`NPM_TOKEN`。
 
 本地无发布凭证也可验证发布逻辑：
 
