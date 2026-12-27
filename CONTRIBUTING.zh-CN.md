@@ -1,8 +1,12 @@
 [English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
-# 贡献指南
+# 参与贡献
 
-请在源码仓库根目录执行以下命令。使用与 CI 一致的 Node.js 22 和根 `package.json` 中 `packageManager` 指定的 pnpm 版本。SDK 构建 ESM、CommonJS 和类型声明，CLI 构建 `shotgrid` 命令入口。
+本仓库采用 pnpm workspace，独立维护并发布三个包：`shotgrid-js-sdk`（`packages/sdk`）、`shotgrid-cli`（`packages/cli`）和 `pi-shotgrid`（`packages/pi-shotgrid`）。
+
+## 环境与日常检查
+
+请在仓库根目录使用 Node.js 22 和根 `package.json` 指定的 pnpm 版本执行：
 
 ```sh
 pnpm install --frozen-lockfile
@@ -15,47 +19,78 @@ pnpm build
 pnpm test:package
 ```
 
-在源码仓库中，`pnpm formal` 单独运行 SDK 和 CLI 的形式化验证。工具准备及共享样本说明见 `verification/README.md`。
+开发单个包时可单独运行测试：
 
-根项目只负责工程命令。`packages/sdk` 和 `packages/cli` 各自维护版本与依赖，使用 `pnpm --filter shotgrid-js-sdk test` 或 `pnpm --filter shotgrid-cli test` 分别测试。`pnpm lint:boundaries` 检查生产源码和包声明，禁止 SDK 依赖 CLI，也禁止跨包访问私有文件。SDK 指南直接维护在 `packages/sdk/docs/`。打包时只复制根目录 README、贡献指南和 CLI 设计稿。
+```sh
+pnpm --filter shotgrid-js-sdk test
+pnpm --filter shotgrid-cli test
+pnpm --filter pi-shotgrid test
+```
 
-- `docs:check` 检查中英文标题和代码块结构、表格行数、语言切换及本地链接。文档变更请同步维护两种语言。
-- `typecheck` 检查两个包的源码，以及 SDK 示例、测试和 `packages/sdk/tests/types.test-d.ts` 中的类型断言。
-- `test` 运行 SDK 协议测试和 CLI 离线测试，无需真实站点或凭据。SDK 的 HTTP 超时测试需要本机回环端口。
-- 先执行 `pnpm build`，再执行 `pnpm test:package`。后者分别安装两个包的归档，验证 SDK 的 ESM、CommonJS 和类型声明，以及 CLI 的命令入口与退出码。
-- `fmt` 用 Biome 格式化支持的文件。`lint` 检查格式、导入顺序和推荐规则，`lint:fix` 应用安全修复。
+`pi-shotgrid` 的测试脚本会自动先构建 `shotgrid-cli`，用于执行真实 CLI 契约测试。
 
-修改兼容行为时，更新 [Python 行为约定](packages/sdk/docs/python-compatibility.zh-CN.md)，并为可观察差异补充协议范本。协议测试不代表真实服务器上的一致性验证。请勿在测试中放入私有站点地址、凭据或生产数据。
+源码仓库中可单独运行形式化验证：`pnpm formal`（或 `pnpm formal:sdk`、`pnpm formal:cli`、`pnpm formal:pi`）。工具准备、保证范围与变异检查见 [verification/README.zh-CN.md](verification/README.zh-CN.md)。
 
-新增代码前请阅读[模块架构](packages/sdk/docs/architecture.zh-CN.md)。环境示例使用服务端 `SHOTGRID_*` 变量，不要把脚本密钥写入浏览器打包示例。
+## 各项检查的作用
 
-## 文档站
+- `docs:check`：校验根文档、三个包的 README、SDK 专题文档、CLI 文档与验证文档的中英标题/代码块/表格结构一致性；同时校验语言切换行格式、`skills/shotgrid-cli/SKILL.md` 与 `packages/pi-shotgrid/skills/shotgrid-cli/SKILL.md` 完全一致，以及用户指南中没有重新混入已废弃的旧命令示例。
+- `lint:boundaries`：校验 `packages/sdk` 和 `packages/cli` 的生产导入与依赖清单，防止反向依赖或跨包引用私有源码。
+- `typecheck`：检查全部包源码、SDK 示例、测试以及 `packages/sdk/tests/types.test-d.ts` 类型断言。
+- `test`：在无需真实 ShotGrid 站点和凭证的前提下，运行 SDK 协议测试、离线 CLI 测试以及 Pi 插件策略/契约测试。
+- `test:package`：需先运行 `pnpm build`。将三个包各自打包为 `.tgz` 并在隔离临时目录安装，验证模块导出、类型声明、CLI 可执行文件、清单字段和打包内容。
+- `fmt` / `lint` / `lint:fix`：使用 Biome 执行格式化、导入排序与 lint 检查。
 
-在仓库根目录运行 `pnpm docs:dev`，按终端输出的本地地址访问 `/shotgrid-js-sdk/` 下的中英文文档。用 `pnpm docs:build` 构建并检查发布产物，用 `pnpm docs:preview` 预览产物。请编辑原有 Markdown，不要修改 `docs/site/.generated` 或 `docs/site/dist` 内的生成文件。要发布新页面，请在 `docs/site/pages.mjs` 中登记两个语言版本。
+## 维护文档与文档站
 
-启用部署时，在仓库的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。Documentation 工作流会在 PR 中构建，但只从 `master` 部署。手动重新部署时，在 **Actions → Documentation → Run workflow** 中选择 `master`。
+三个包各自在仓库内维护独立的中英 README（`packages/sdk/README*.md`、`packages/cli/README*.md`、`packages/pi-shotgrid/README*.md`）；根 `README*.md` 只作为 Monorepo 门户。
+
+- 请同步更新英文（`.md`）与中文（`.zh-CN.md`）版本。
+- 只编辑原始 Markdown 文件，不要修改 `docs/site/.generated/` 或 `docs/site/dist/` 中的生成产物。
+- 在可独立发布的包 README 中链接仓库内其他位置的文件时，请使用完整 GitHub URL（`https://github.com/ShawnDen-coder/shotgrid-js-sdk/blob/master/...`），文档站构建脚本会自动将其改写为站内路由。
+- 新增需要发布的页面时，请将它加入 `docs/site/pages.mjs` 对应的语义化分组中。
+
+本地预览与构建检查：
+
+```sh
+pnpm docs:dev      # 在 /shotgrid-js-sdk/ 下启动本地预览
+pnpm docs:build    # 生成页面、构建站点并校验全部静态链接
+pnpm docs:preview  # 本地预览 docs/site/dist
+```
+
+站点通过 GitHub Actions 部署（**Settings → Pages → Build and deployment → Source → GitHub Actions**）。PR 会执行构建与链接校验，推送到 `master` 后自动部署。
+
+## 代码约定
+
+- 变更 Python 兼容行为时，请同步更新 [packages/sdk/docs/python-compatibility.zh-CN.md](packages/sdk/docs/python-compatibility.zh-CN.md) 并补充协议测试样本。不要提交真实站点地址、凭证或生产数据。
+- 新增 SDK 模块前请先阅读 [packages/sdk/docs/architecture.zh-CN.md](packages/sdk/docs/architecture.zh-CN.md)。
+- 可选全栈集成依赖（`@orpc/*`、`zod`、`react`、`vue`、`@tanstack/*-query`）仅作为精确锁版本的 devDependencies 供示例验证使用，不得进入核心运行时导入或 peerDependencies。
+- 浏览器构建测试会同时打包核心 SDK 和前端示例，并拒绝任何 Node 内建模块或含凭证的服务端模块泄漏。
 
 ## 提交前检查
 
-`pnpm install` 的 prepare 脚本会在仓库检出目录安装 Lefthook，CI 和仅生产依赖安装会跳过。依赖自身的 postinstall 被禁用，由本项目脚本明确控制安装。可运行 `pnpm hooks:install` 手动重装。
+`pnpm install` 会通过 prepare 脚本在源码仓库安装 Lefthook（CI 和生产安装会跳过）。如需手动重装，运行 `pnpm hooks:install`。
 
-pre-commit 用 Biome 检查暂存文件，并检查全部源码、示例和测试的类型。它只检查，不改写、重新暂存或 stash 部分暂存文件。CI 也检查整个目录，避免未暂存文件掩盖问题。此处 Biome 不格式化 Markdown/YAML，这些文件需要直接维护。VS Code 配置使用 Biome 与 tsx。
+Pre-commit 仅对暂存文件运行 Biome 检查并执行完整 typecheck，不会自动改写或重新暂存文件；CI 会检查完整工作树。
 
-## 集成与发布包检查
+## 独立发版
 
-oRPC、Zod、React/Vue 和 TanStack Query 是验证示例所用的可选开发依赖，精确固定版本，不应进入核心运行时导入或 peer dependencies。浏览器集成测试构建核心库和前端范本，拒绝 Node 内置模块垫片及含服务端凭据的模块。RPC 测试使用内存中的真实 Fetch 请求和直接 SSR 调用，不监听端口，也不需要真实凭据。Hooks/composables 进行类型检查，未进行挂载界面的测试。
+合并到 `master` 后，CI 会等待质量检查、三个包的打包检查以及形式化验证全部通过，再触发 Release 工作流。Cocogitto（`cog.toml`）根据改动路径与 Conventional Commits 只为受影响的包递增版本（tag 格式为 `sdk-*`、`cli-*`、`pi-shotgrid-*`）。
 
-`packages/sdk/tests/package/tsconfig.json` 故意不配置源码别名，用于检查实际发布的声明文件及仅类型子路径。源码和示例使用自引用别名，使示例始终使用公共包导入，而无需先构建。
+1. **预览**：在 `master` 上手动运行 **Actions → Release → Run workflow**。手动触发只在临时环境中预览版本号与 changelog，不会推送或发布。
+2. **自动升版**：Release 仅更新受影响包的 `package.json` 和 `CHANGELOG.md`，使用内置 `GITHUB_TOKEN` 原子推送提交和 tag。
+3. **自动双发**：Publish 并行执行两个仓库发布任务，全部成功后创建 GitHub Release：
+   - **`publish-npm`**：通过 **OIDC Trusted Publishing**（`id-token: write`、Node 24 / npm 11.5.1+、`--provenance --access public`）将无作用域包名（`shotgrid-js-sdk`、`shotgrid-cli`、`pi-shotgrid`）发布到 **npmjs.org**，无需保存 `NPM_TOKEN`。由于 `pi-shotgrid` 已包含 `pi-package` 关键词与 `pi` 清单，发布到 npmjs.org 后会自动进入 [Pi 插件市场（pi.dev/packages）](https://pi.dev/packages)。
+   - **`publish-gpr`**：添加 `@shawnden-coder/` 作用域，将 `shotgrid-cli` 的 `shotgrid-js-sdk` 依赖改写为 `npm:@shawnden-coder/shotgrid-js-sdk@<range>`，并使用 `GITHUB_TOKEN` 将镜像发布到 **GitHub Packages**。
 
-## 独立发布
+**npmjs.org Trusted Publishing 一次性配置**：
 
-合并到 `master` 后，CI 等待质量检查、两个包的测试和形式化验证全部通过，再调用 Release。Cocogitto 7.0.0 按改动路径和 Conventional Commits 分别计算版本。例如，修改 SDK 源码的 `fix` 只升 SDK 补丁版本。没有符合条件的提交就跳过该包。
+1. 先手动发布一次各包（`npm publish --access public`），确保包已在 npmjs.org 创建。
+2. 在 npmjs.com 打开 **Package → Settings → Trusted Publisher → GitHub Actions**，填入：
+   - Owner：`ShawnDen-coder`
+   - Repository：`shotgrid-js-sdk`
+   - Workflow：`publish.yml`
 
-1. 预演：在 **Actions → Release → Run workflow** 选择 `master`，默认预览两个包的自动升版。也可指定单个包或试算 `patch`、`minor`、`major`。手动运行只在临时检出中生成版本与 CHANGELOG，结果见运行摘要，不推送或发布。
-2. 自动升版：首次迁移时，runner 将历史 `v1.2.0` 映射为本地 `sdk-1.2.0`，不推送该别名。Release 只修改待升版包的 `package.json` 和 CHANGELOG。它使用内置的 `GITHUB_TOKEN` 一次性推送版本提交和新标签，不创建第二个 PR。若分支或标签规则拒绝写入，整个推送失败，不会发布。
-3. 自动发布：Release 直接为每个新标签调用 Publish。合并前请确认仓库允许 Actions 更新 `master`、创建标签及 GitHub Release，并配置好下面的发布权限。
-
-本地验证不需要发布凭证：
+本地无发布凭证也可验证发布逻辑：
 
 ```sh
 pnpm test:release
@@ -63,4 +98,4 @@ pnpm build
 pnpm test:package
 ```
 
-Publish 只使用仓库内置的 `GITHUB_TOKEN`，需要 `packages: write` 和 `contents: write`。工作流给包名添加 `@shawnden-coder/` 前缀，上传到 GitHub Packages，成功后创建 GitHub Release。维护者直接推送 `sdk-1.2.1` 或 `cli-0.1.0` 这类稳定标签也会触发 Publish。若包已上传但缺少 Release，在 **Actions → Publish → Run workflow** 选择 `master`，填写原标签，将 `target` 设为 `release`。仅在确认该版本未上传时使用 `both`，不要重打标签。
+如需单独补发某个目标或补建缺失的 GitHub Release，请在 `master` 上手动运行 **Actions → Publish → Run workflow**，填入原 tag（如 `sdk-1.2.1`、`cli-0.3.1` 或 `pi-shotgrid-0.1.1`），并选择 `target`：`all`、`npm`、`gpr` 或 `release`。不要重新打 tag。

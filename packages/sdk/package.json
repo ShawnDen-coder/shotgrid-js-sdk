@@ -20,14 +20,11 @@
     "dist",
     "docs",
     "examples",
-    "scripts/install-hooks.mjs",
-    "CONTRIBUTING.md",
-    "README.zh-CN.md",
-    "CONTRIBUTING.zh-CN.md"
+    "README.md",
+    "README.zh-CN.md"
   ],
   "scripts": {
     "build": "vite build",
-    "prepack": "node ../../scripts/sdk-docs.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
     "test": "vitest run --config ../../vitest.config.ts --project sdk",
     "test:package": "vitest run --config ../../vitest.config.ts --project sdk-package && tsc --noEmit -p tests/package/tsconfig.json && node ../../scripts/test-packed.mjs"

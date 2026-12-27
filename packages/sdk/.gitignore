@@ -1,5 +1,0 @@
-# Materialized by scripts/sdk-docs.mjs for the original package layout.
-/docs/brief*.md
-/README*.md
-/CONTRIBUTING*.md
-/scripts/install-hooks.mjs
