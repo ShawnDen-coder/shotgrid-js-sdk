@@ -136,8 +136,11 @@ export async function login(_: unknown, context: AuthContext) {
       'name',
     )
   const previous = (await store.read()).profiles.find((item) => item.name === name.data)
-  if (previous && (await ask(`Replace profile ${name.data}? [y/N]: `)).trim().toLowerCase() !== 'y')
-    throw CliErrors.invalidInput('The existing profile was not changed.', 'name')
+  if (previous) {
+    const answer = (await ask(`Replace profile ${name.data}? [y/N]: `)).trim().toLowerCase()
+    if (answer !== 'y' && answer !== 'yes')
+      throw CliErrors.invalidInput('The existing profile was not changed.', 'name')
+  }
   const site = rootSite((await ask('ShotGrid HTTPS site: ')).trim(), 'site')
   const choice = (
     await ask('Method: [1] Username and password, [2] Script, [3] Session token: ')
@@ -156,7 +159,7 @@ export async function login(_: unknown, context: AuthContext) {
         grantType: 'password',
         username: await required('Username'),
         password: await required('Password', true),
-        authToken: (await ask('Two-factor code (Enter to skip): ', true)) || undefined,
+        authToken: (await ask('Two-factor code (Enter to skip): ', true)).trim() || undefined,
       }
       break
     case '2':
@@ -200,10 +203,10 @@ export async function login(_: unknown, context: AuthContext) {
         profiles: [...config.profiles.filter((entry) => entry.name !== item.name), item],
       })
     } catch (error) {
-      await store.remove(item.id)
+      await store.remove(item.id).catch(() => {})
       throw error
     }
-    if (previous) await store.remove(previous.id)
+    if (previous) await store.remove(previous.id).catch(() => {})
     return {
       data: summarize(item),
       text: `Signed in to ${item.site} as profile ${item.name}. Local session expires ${new Date(item.expiresAt).toISOString()}.`,
@@ -257,22 +260,44 @@ export async function logout(_: unknown, context: AuthContext) {
 }
 
 type Store = Pick<ReturnType<typeof createAuthStore>, 'locked' | 'read' | 'load' | 'save'>
+export interface GetProfileSessionOptions {
+  expectedProfile?: { id: string; site: string }
+  forceRenew?: boolean
+  currentAccessToken?: string
+}
+
 export async function getProfileSession(
   store: Store,
   refresh: (site: string, refreshToken: string) => Promise<AuthTokens>,
   now = Date.now,
+  options: GetProfileSessionOptions = {},
 ) {
   return await store.locked(async () => {
     const config = await store.read()
     const item = config.profiles.find((entry) => entry.name === config.current)
     if (!item) return reauthenticate()
+    if (
+      options.expectedProfile &&
+      (item.id !== options.expectedProfile.id || item.site !== options.expectedProfile.site)
+    ) {
+      return reauthenticate(
+        'The active authentication profile changed in another terminal. Re-run the command.',
+      )
+    }
     if (item.expiresAt <= now())
       return reauthenticate('The local session has expired. Run shotgrid auth login.')
     const site = rootSite(item.site, 'site')
     const session = await store.load(item)
+    if (
+      options.currentAccessToken !== undefined &&
+      session.accessToken !== options.currentAccessToken &&
+      session.accessExpiresAt > now()
+    ) {
+      return { session, verified: false }
+    }
+    if (!options.forceRenew && session.accessExpiresAt > now()) return { session, verified: false }
     if (!session.refreshToken)
       return reauthenticate('The previous renewal did not complete. Run shotgrid auth login.')
-    if (session.accessExpiresAt > now()) return { session, verified: false }
     // Persist the no-replay state before starting the single-use exchange.
     await store.save({ ...session, refreshToken: null })
     let result: AuthTokens

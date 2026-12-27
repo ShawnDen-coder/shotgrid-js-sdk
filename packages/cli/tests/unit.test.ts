@@ -285,3 +285,38 @@ test('UTF-8 input enforces inclusive byte, depth and value budgets, with per-obj
     await assert.rejects(read(text), { code: 'INVALID_INPUT', path: 'input' })
   }
 })
+
+test('coercion and where filters validate multi_entity, dates, numeric literals and text null', () => {
+  const taskSchema = sampleFields.Task
+  const shotSchema = sampleFields.Shot
+  const textField: FieldSchemaInfo = {
+    data_type: { value: 'text', editable: false },
+    name: { value: 'content', editable: false },
+  }
+  const floatField: FieldSchemaInfo = {
+    data_type: { value: 'float', editable: false },
+    name: { value: 'ratio', editable: false },
+  }
+  const resolveTask = (f: string) => (f === 'content' ? textField : taskSchema[f])
+
+  assert.deepEqual(parseWhereClause('task_assignees=HumanUser/456', 0, resolveTask), [
+    'task_assignees',
+    'is',
+    { type: 'HumanUser', id: 456 },
+  ])
+  assert.deepEqual(parseWhereClause('content is null', 1, resolveTask), ['content', 'is', 'null'])
+  assert.throws(() => coerceScalarOrLink('2026-02-31', 'due_date', taskSchema.due_date), {
+    code: 'INVALID_FIELD_VALUE',
+  })
+  assert.throws(() => coerceScalarOrLink('0x10', 'ratio', floatField), {
+    code: 'INVALID_FIELD_VALUE',
+  })
+  assert.throws(() => coerceScalarOrLink('0b10', 'ratio', floatField), {
+    code: 'INVALID_FIELD_VALUE',
+  })
+  assert.equal(coerceScalarOrLink('1.5e2', 'ratio', floatField), 150)
+  assert.equal(
+    coerceScalarOrLink('option_1', 'sg_status_list', shotSchema.sg_status_list),
+    'option_1',
+  )
+})

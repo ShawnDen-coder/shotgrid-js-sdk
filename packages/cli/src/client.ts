@@ -24,6 +24,19 @@ export function classifyWriteOutcome(
   return 'unknown'
 }
 
+function asSdkError(
+  error: unknown,
+): { kind?: string; outcome?: 'not_sent' | 'unknown'; status?: number } | undefined {
+  if (typeof error !== 'object' || error === null) return undefined
+  const record = error as Record<string, unknown>
+  return {
+    kind: typeof record.kind === 'string' ? record.kind : undefined,
+    outcome:
+      record.outcome === 'not_sent' || record.outcome === 'unknown' ? record.outcome : undefined,
+    status: typeof record.status === 'number' ? record.status : undefined,
+  }
+}
+
 async function resolveConnection(
   context: AuthContext,
   authReplay: 'read-only' | 'never',
@@ -60,6 +73,7 @@ async function resolveConnection(
       exchange(targetSite, { grantType: 'refresh_token', refreshToken }, context),
     )
     site = initial.session.site
+    const expectedProfile = { id: initial.session.id, site }
     let currentSession = initial.session
     let handedInitialToken = false
     client = new ShotGridClient({
@@ -80,41 +94,17 @@ async function resolveConnection(
               expiresAt: currentSession.accessExpiresAt,
             }
           }
-          const renewed = await store.locked(async () => {
-            const config = await store.read()
-            const item = config.profiles.find((entry) => entry.name === config.current)
-            if (!item || item.expiresAt <= Date.now()) {
-              throw CliErrors.authRequired(
-                'The local session has expired. Run shotgrid auth login.',
-              )
-            }
-            const loaded = await store.load(item)
-            if (
-              loaded.accessToken !== currentSession.accessToken &&
-              loaded.accessExpiresAt > Date.now()
-            ) {
-              return loaded
-            }
-            if (!loaded.refreshToken) {
-              throw CliErrors.authRequired(
-                'The previous renewal did not complete. Run shotgrid auth login.',
-              )
-            }
-            await store.save({ ...loaded, refreshToken: null })
-            const tokens = await exchange(
-              item.site,
-              { grantType: 'refresh_token', refreshToken: loaded.refreshToken },
-              context,
-            )
-            const next = {
-              ...item,
-              accessToken: tokens.accessToken,
-              accessExpiresAt: tokens.expiresAt,
-              refreshToken: tokens.refreshToken,
-            }
-            await store.save(next)
-            return next
-          })
+          const { session: renewed } = await getProfileSession(
+            store,
+            (targetSite, refreshToken) =>
+              exchange(targetSite, { grantType: 'refresh_token', refreshToken }, context),
+            Date.now,
+            {
+              expectedProfile,
+              forceRenew,
+              currentAccessToken: currentSession.accessToken,
+            },
+          )
           currentSession = renewed
           return {
             accessToken: renewed.accessToken,
@@ -148,7 +138,7 @@ export function mapReadError(error: unknown, signal: AbortSignal, entity?: strin
     if (signal.reason instanceof CliError) return signal.reason
     return CliErrors.cancelled()
   }
-  const err = error as { kind?: string; status?: number }
+  const err = asSdkError(error)
   if (err?.kind === 'auth_failed' || err?.status === 401) {
     return CliErrors.authRequired(
       'ShotGrid rejected the credentials or expired token. Run shotgrid auth login or provide fresh credentials.',
@@ -195,10 +185,11 @@ export function mapWriteError(
   const target = id ? `${entity}/${id}` : entity
   if (error instanceof CliError && error.outcome) return error
 
-  const err = error as { kind?: string; outcome?: 'not_sent' | 'unknown'; status?: number }
+  const err = asSdkError(error)
   const status = err?.status
   const dispatched = err?.outcome !== 'not_sent'
-  const explicitRefusal = typeof status === 'number' && status >= 400 && status < 500
+  const explicitRefusal =
+    typeof status === 'number' && status >= 400 && status < 500 && status !== 408
   const outcome = classifyWriteOutcome(dispatched, false, explicitRefusal)
 
   if (outcome === 'not_attempted') {
@@ -229,6 +220,12 @@ export function mapWriteError(
         `Target ${target} was not found or is not visible on ShotGrid.`,
         id ? 'id' : 'entity',
         { outcome },
+      )
+    }
+    if (status === 429) {
+      return CliErrors.requestFailed(
+        `ShotGrid rate-limited the write request for ${target} (429).`,
+        { outcome, retryable: true },
       )
     }
     return CliErrors.invalidField(

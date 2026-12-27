@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { CliErrors } from './errors.js'
+import { CliError, CliErrors } from './errors.js'
 
 export const authMethod = z.enum(['script', 'password', 'session'])
 export const profileName = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/)
@@ -46,11 +46,13 @@ function missing(error: unknown) {
 
 async function atomicWrite(path: string, text: string) {
   const temporary = `${path}.${randomUUID()}.tmp`
+  let renamed = false
   try {
     await writeFile(temporary, text, { flag: 'wx', mode: 0o600 })
     await rename(temporary, path)
+    renamed = true
   } finally {
-    await rm(temporary, { force: true })
+    if (!renamed) await rm(temporary, { force: true })
   }
 }
 
@@ -90,16 +92,22 @@ export function protectWindows(
   return new Promise<string>((resolve, reject) => {
     const child = shell(script, process.env, signal)
     let output = ''
+    let overflow = false
+    const failure = () => (signal.aborted ? signal.reason : storeError())
     child.stdout.setEncoding('ascii').on('data', (chunk: string) => {
+      if (overflow) return
       output += chunk
-      if (output.length > 1024 * 1024) child.kill()
+      if (output.length > 1024 * 1024) {
+        overflow = true
+        child.kill()
+      }
     })
-    child.on('error', () => reject(storeError()))
+    child.on('error', () => reject(failure()))
     child.on('close', (code) => {
-      if (code === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(output)) resolve(output)
-      else reject(storeError())
+      if (!overflow && code === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(output)) resolve(output)
+      else reject(failure())
     })
-    child.stdin.on('error', () => reject(storeError()))
+    child.stdin.on('error', () => reject(failure()))
     child.stdin.end(value)
   })
 }
@@ -177,6 +185,8 @@ export function createAuthStore(
           throw storeError()
         return session
       } catch (error) {
+        if (signal.aborted) throw signal.reason
+        if (error instanceof CliError) throw error
         if (missing(error))
           throw CliErrors.authRequired('Run shotgrid auth login to restore this profile.')
         throw storeError()

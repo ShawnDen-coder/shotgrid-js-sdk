@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { entityPattern, fieldPattern } from './input.js'
 
-export const entityName = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/)
-export const fieldPath = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/)
+export const entityName = z.string().regex(entityPattern)
+export const fieldPath = z.string().regex(fieldPattern)
 export const positiveId = z.int().positive()
 export const entityLink = z.strictObject({ type: entityName, id: positiveId })
 const value = z.union([z.string(), z.number(), z.boolean(), z.null(), entityLink])
