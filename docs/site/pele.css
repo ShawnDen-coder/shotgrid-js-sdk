@@ -1,0 +1,28 @@
+.pele-diagram {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--rp-c-divider-light);
+  border-radius: 8px;
+  background: var(--rp-c-bg-soft);
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.pele-diagram .pele {
+  --pele-bg: var(--rp-c-bg-soft);
+  --pele-fg: var(--rp-c-text-1);
+  --pele-muted: var(--rp-c-text-2);
+  --pele-line: var(--rp-c-text-2);
+  --pele-surface: var(--rp-c-bg);
+  --pele-surface-alt: var(--rp-c-bg-mute);
+  --pele-border: var(--rp-c-divider);
+  --pele-accent: var(--rp-c-brand);
+  --pele-font: var(--rp-font-family-base, sans-serif);
+  --pele-font-mono: var(--rp-font-family-mono, monospace);
+  --pele-radius: 6px;
+}
+
+.pele-diagram .pele-node.pele-shape-rect > rect {
+  rx: var(--pele-radius);
+}
