@@ -74,15 +74,15 @@ Pre-commit checks staged files with Biome and runs the full typecheck without re
 
 ## Independent releases
 
-After a merge to `master`, CI runs quality checks, all three package checks, and formal verification before invoking the Release workflow. Cocogitto (`cog.toml`) bumps only the packages affected by Conventional Commits under their paths (`sdk-*`, `cli-*`, `pi-shotgrid-*`).
+After a merge to `master`, CI runs quality checks, all three package checks, and formal verification with read-only permissions. Once CI succeeds, the top-level **Publish** workflow (`publish.yml`) runs via `workflow_run` so **both automatic and manual releases share one workflow file and one npmjs.org Trusted Publisher rule (`publish.yml`)**. Cocogitto (`cog.toml`) bumps only the packages affected by Conventional Commits under their paths (`sdk-*`, `cli-*`, `pi-shotgrid-*`).
 
-1. **Preview**: open **Actions → Release → Run workflow** on `master`. Manual runs compute versions and changelogs only inside the temporary runner without pushing or publishing.
-2. **Automatic bump**: Release updates only affected package manifests and changelogs, then pushes commits and tags atomically with `GITHUB_TOKEN`.
-3. **Automatic dual publish**: Publish runs two registry jobs in parallel, then creates the GitHub Release (skipping creation if it already exists):
-   - **`publish-npm`**: publishes the unscoped package (`shotgrid-js-sdk`, `shotgrid-cli`, or `pi-shotgrid`) to **npmjs.org** using **OIDC Trusted Publishing** (Node 24 / npm 11.5.1+, `id-token: write`, `--access public --provenance`). No `NPM_TOKEN` secret is required. Because `pi-shotgrid` includes the `pi-package` keyword and `pi` manifest, npmjs.org releases are automatically indexed on [pi.dev/packages](https://pi.dev/packages).
-   - **`publish-gpr`**: adds the `@shawnden-coder/` scope, rewrites `shotgrid-cli`'s `shotgrid-js-sdk` dependency to `npm:@shawnden-coder/shotgrid-js-sdk@<range>`, and publishes the mirror to **GitHub Packages** using `GITHUB_TOKEN`.
+1. **Preview**: open **Actions → Publish → Run workflow** on `master` and leave `tag` empty. Manual runs compute versions and changelogs only inside the temporary runner without pushing or publishing.
+2. **Automatic bump**: after CI passes on `master`, Publish updates only affected package manifests and changelogs, then pushes commits and tags atomically with `GITHUB_TOKEN`.
+3. **Unified per-tag publish**: for each tag, Publish verifies the tarball in an isolated `build` job, then runs a single `publish` job that publishes to both registries and creates the GitHub Release (skipping creation if it already exists):
+   - **npmjs.org**: publishes the unscoped package (`shotgrid-js-sdk`, `shotgrid-cli`, or `pi-shotgrid`) using **OIDC Trusted Publishing** (Node 24 / npm 11.5.1+, `id-token: write`, `--access public --provenance`, without `registry-url`). No `NPM_TOKEN` secret is required. Because `pi-shotgrid` includes the `pi-package` keyword and `pi` manifest, npmjs.org releases are automatically indexed on [pi.dev/packages](https://pi.dev/packages).
+   - **GitHub Packages**: adds the `@shawnden-coder/` scope, rewrites `shotgrid-cli`'s `shotgrid-js-sdk` dependency to `npm:@shawnden-coder/shotgrid-js-sdk@<range>`, and publishes the mirror using `GITHUB_TOKEN` with a step-local `.npmrc`.
 
-Each package on npmjs.com must have a **Trusted Publisher** configured for **GitHub Actions** (`ShawnDen-coder` / `shotgrid-js-sdk` / `publish.yml`).
+Each package on npmjs.com only needs **one Trusted Publisher** configured for **GitHub Actions** (`ShawnDen-coder` / `shotgrid-js-sdk` / `publish.yml`).
 
 Run local release checks without publishing credentials:
 
@@ -92,4 +92,4 @@ pnpm build
 pnpm test:package
 ```
 
-To re-run a single destination or create a missing GitHub Release, open **Actions → Publish → Run workflow** on `master`, enter the original tag (e.g. `sdk-1.2.1`, `cli-0.3.1`, or `pi-shotgrid-0.1.1`), and choose `target`: `all`, `npm`, `gpr`, or `release`. Do not retag.
+To re-run a single destination or create a missing GitHub Release, open **Actions → Publish → Run workflow** on `master`, enter the original tag (e.g. `sdk-1.2.2`, `cli-0.3.2`, or `pi-shotgrid-0.1.2`), and choose `target`: `all`, `npm`, `gpr`, or `release`. Do not retag.

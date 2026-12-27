@@ -74,15 +74,15 @@ Pre-commit 仅对暂存文件运行 Biome 检查并执行完整 typecheck，不�
 
 ## 独立发版
 
-合并到 `master` 后，CI 会等待质量检查、三个包的打包检查以及形式化验证全部通过，再触发 Release 工作流。Cocogitto（`cog.toml`）根据改动路径与 Conventional Commits 只为受影响的包递增版本（tag 格式为 `sdk-*`、`cli-*`、`pi-shotgrid-*`）。
+合并到 `master` 后，CI 以只读权限运行质量检查、三个包的打包检查以及形式化验证。CI 全部通过后，顶层 **Publish** 工作流（`publish.yml`）通过 `workflow_run` 自动启动，使**自动发版与手动补发共用同一份工作流文件与同一条 npmjs.org Trusted Publisher 配置（`publish.yml`）**。Cocogitto（`cog.toml`）根据改动路径与 Conventional Commits 只为受影响的包递增版本（tag 格式为 `sdk-*`、`cli-*`、`pi-shotgrid-*`）。
 
-1. **预览**：在 `master` 上手动运行 **Actions → Release → Run workflow**。手动触发只在临时环境中预览版本号与 changelog，不会推送或发布。
-2. **自动升版**：Release 仅更新受影响包的 `package.json` 和 `CHANGELOG.md`，使用内置 `GITHUB_TOKEN` 原子推送提交和 tag。
-3. **自动双发**：Publish 并行执行两个仓库发布任务，全部成功后创建 GitHub Release（若已存在则自动跳过）：
-   - **`publish-npm`**：通过 **OIDC Trusted Publishing**（Node 24 / npm 11.5.1+、`id-token: write`、`--access public --provenance`）将无作用域包名（`shotgrid-js-sdk`、`shotgrid-cli`、`pi-shotgrid`）发布到 **npmjs.org**，无需保存 `NPM_TOKEN`。由于 `pi-shotgrid` 已包含 `pi-package` 关键词与 `pi` 清单，发布到 npmjs.org 后会自动进入 [Pi 插件市场（pi.dev/packages）](https://pi.dev/packages)。
-   - **`publish-gpr`**：添加 `@shawnden-coder/` 作用域，将 `shotgrid-cli` 的 `shotgrid-js-sdk` 依赖改写为 `npm:@shawnden-coder/shotgrid-js-sdk@<range>`，并使用 `GITHUB_TOKEN` 将镜像发布到 **GitHub Packages**。
+1. **预览**：在 `master` 上手动运行 **Actions → Publish → Run workflow** 且 `tag` 留空。手动触发只在临时环境中预览版本号与 changelog，不会推送或发布。
+2. **自动升版**：`master` 上的 CI 通过后，Publish 仅更新受影响包的 `package.json` 和 `CHANGELOG.md`，使用内置 `GITHUB_TOKEN` 原子推送提交和 tag。
+3. **统一按 tag 发布**：对每个 tag 先在只读 `build` 任务中验证 tarball，再在独立的 `publish` 任务中双发并创建 GitHub Release（若已存在则自动跳过）：
+   - **npmjs.org**：通过 **OIDC Trusted Publishing**（Node 24 / npm 11.5.1+、`id-token: write`、`--access public --provenance`，不设置 `registry-url`）将无作用域包名（`shotgrid-js-sdk`、`shotgrid-cli`、`pi-shotgrid`）发布到 **npmjs.org**，无需保存 `NPM_TOKEN`。由于 `pi-shotgrid` 已包含 `pi-package` 关键词与 `pi` 清单，发布到 npmjs.org 后会自动进入 [Pi 插件市场（pi.dev/packages）](https://pi.dev/packages)。
+   - **GitHub Packages**：添加 `@shawnden-coder/` 作用域，将 `shotgrid-cli` 的 `shotgrid-js-sdk` 依赖改写为 `npm:@shawnden-coder/shotgrid-js-sdk@<range>`，并通过仅作用于该步骤的临时 `.npmrc` 与 `GITHUB_TOKEN` 发布镜像。
 
-三个包在 npmjs.com 上都必须配置 **Trusted Publisher → GitHub Actions**（`ShawnDen-coder` / `shotgrid-js-sdk` / `publish.yml`）。
+三个包在 npmjs.com 上都只需配置**唯一一条 Trusted Publisher → GitHub Actions**（`ShawnDen-coder` / `shotgrid-js-sdk` / `publish.yml`）。
 
 本地无发布凭证也可验证发布逻辑：
 
@@ -92,4 +92,4 @@ pnpm build
 pnpm test:package
 ```
 
-如需单独补发某个目标或补建缺失的 GitHub Release，请在 `master` 上手动运行 **Actions → Publish → Run workflow**，填入原 tag（如 `sdk-1.2.1`、`cli-0.3.1` 或 `pi-shotgrid-0.1.1`），并选择 `target`：`all`、`npm`、`gpr` 或 `release`。不要重新打 tag。
+如需单独补发某个目标或补建缺失的 GitHub Release，请在 `master` 上手动运行 **Actions → Publish → Run workflow**，填入原 tag（如 `sdk-1.2.2`、`cli-0.3.2` 或 `pi-shotgrid-0.1.2`），并选择 `target`：`all`、`npm`、`gpr` 或 `release`。不要重新打 tag。
