@@ -27,6 +27,7 @@ export interface AuthServiceOptions extends RequestLimits {
 const NON_RETRYABLE_AXIOS_CODES = new Set([
   'ERR_BAD_OPTION',
   'ERR_BAD_OPTION_VALUE',
+  'ERR_BAD_REQUEST',
   'ERR_INVALID_URL',
   'ERR_FR_MAX_BODY_LENGTH_EXCEEDED',
   'ERR_FR_TOO_MANY_REDIRECTS',
@@ -172,7 +173,14 @@ export class AuthService {
     }
 
     if (!error.response) {
-      return !(error.code && NON_RETRYABLE_AXIOS_CODES.has(error.code))
+      if (error.code && NON_RETRYABLE_AXIOS_CODES.has(error.code)) return false
+      if (
+        error.code === 'ERR_BAD_RESPONSE' &&
+        error.message.startsWith('maxContentLength size of ')
+      ) {
+        return false
+      }
+      return true
     }
 
     const status = error.response.status

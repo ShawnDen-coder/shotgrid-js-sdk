@@ -314,6 +314,60 @@ test('query.where rejects zero filter values and AuthService/TokenManager reject
   )
 })
 
+test('binary error payloads preserve ShotGrid details and pre-dispatch path errors stay not_sent', async () => {
+  const { sg } = fixture((config) => {
+    const payload = new TextEncoder().encode(
+      JSON.stringify({
+        errors: [{ code: 103, title: 'Forbidden', detail: 'No access to asset file' }],
+      }),
+    )
+    throw new AxiosError(
+      'Request failed with status code 403',
+      'ERR_BAD_REQUEST',
+      config,
+      undefined,
+      {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: { 'content-type': 'application/json' },
+        config,
+        data: payload.buffer,
+      },
+    )
+  })
+  await assert.rejects(sg.files.download('Asset', 1, 'image'), {
+    kind: 'http_error',
+    status: 403,
+    code: 103,
+    title: 'Forbidden',
+    detail: 'No access to asset file',
+    message: 'No access to asset file',
+  })
+  await assert.rejects(sg.rest.get('//evil.example.com/steal'), {
+    kind: 'unexpected',
+    outcome: 'not_sent',
+  })
+})
+
+test('EntityQuery.filter clones FilterGroup inputs to preserve immutability', async () => {
+  const captured: unknown[] = []
+  const { sg } = fixture((config) => {
+    captured.push(JSON.parse(String(config.data)))
+    return { data: [] }
+  })
+  const group = { filter_operator: 'any' as const, filters: [['id', 'is', 1] as const] }
+  const q = sg.query('Task').filter(group)
+  group.filter_operator = 'all' as unknown as 'any'
+  ;(group.filters as unknown[]).push(['id', 'is', 2])
+  await q.all()
+  assert.deepEqual(captured[0], {
+    filters: {
+      logical_operator: 'and',
+      conditions: [{ logical_operator: 'or', conditions: [['id', 'is', 1]] }],
+    },
+  })
+})
+
 test('401 replay policy bounds dispatch; timeouts and malformed receipts never cause a retry', async () => {
   for (const authReplay of ['always', 'read-only', 'never'] as const) {
     for (const read of [true, false]) {

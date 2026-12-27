@@ -19,6 +19,7 @@ export function validateApiPath(path: string): void {
       'Expected an API-relative path without traversal or query strings.',
       {
         kind: 'unexpected',
+        outcome: 'not_sent',
       },
     )
   }
