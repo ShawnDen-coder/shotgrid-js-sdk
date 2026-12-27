@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
+
+const trackedPackageReadmes = execFileSync('git', ['ls-files', 'packages/*/README.md'], {
+  encoding: 'utf8',
+})
+  .split(/\r?\n/)
+  .map((line) => line.trim())
+  .filter(Boolean)
 
 const files = [
   'README.md',
   'CONTRIBUTING.md',
-  'packages/cli/README.md',
-  'packages/pi-shotgrid/README.md',
+  ...trackedPackageReadmes,
   ...['docs/cli', 'packages/sdk/docs'].flatMap((dir) =>
     readdirSync(dir)
       .filter(

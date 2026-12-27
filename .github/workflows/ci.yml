@@ -6,13 +6,26 @@ permissions:
   contents: read
 
 jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: list
+        run: echo "targets=$(node scripts/workspace-packages.mjs --ci-matrix)" >> "$GITHUB_OUTPUT"
+
   checks:
     name: ${{ matrix.target }}
+    needs: discover
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        target: [quality, shotgrid-js-sdk, shotgrid-cli, pi-shotgrid]
+        target: ${{ fromJSON(needs.discover.outputs.targets) }}
     steps:
       - uses: actions/checkout@v4
         with:
