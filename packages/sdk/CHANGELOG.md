@@ -1,6 +1,26 @@
 # Changelog
 
 - - -
+## sdk-1.2.1 - 2026-12-27
+#### Bug Fixes
+- (**sdk**) harden abort handling, error extraction, validation, and pagination - (ca7c12a) - ShawnDeng-code
+#### Documentation
+- rewrite three-package docs, split SDK README, and group site navigation - (3df1c58) - ShawnDeng-code
+#### Tests
+- migrate package and release-target tests to Vitest - (6e45dc2) - ShawnDeng-code
+- migrate SDK and CLI test suites to Vitest - (c28a6f6) - ShawnDeng-code
+#### Build system
+- (**release**) adopt Cocogitto for independent SDK and CLI releases and simplify package checks - (2d47287) - ShawnDen-coder
+#### Continuous Integration
+- (**release**) publish SDK and CLI exclusively to GitHub Packages - (b6e3563) - ShawnDen-coder
+- (**release**) automate independent Cocogitto releases after master checks - (abb4299) - ShawnDen-coder
+#### Refactoring
+- (**workspace**) move SDK into packages and verify package boundaries, releases and formal models in CI - (3f9e062) - ShawnDen-coder
+#### Miscellaneous Chores
+- add MIT license and package license metadata - (0e2bb8b) - ShawnDeng-code
+
+- - -
+
 
 ## [1.2.0](https://github.com/ShawnDen-coder/shotgrid-js-sdk/compare/v1.1.2...v1.2.0) (2026-12-25)
 
