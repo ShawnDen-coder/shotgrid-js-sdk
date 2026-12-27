@@ -56,9 +56,19 @@ export function normalizeCliArgv(
       if (positionalIndices.length < 2) return [...head, ...tail]
       firstIdx = positionalIndices[1] - 1
       first = head[firstIdx]
-      const nextPositional = head.slice(firstIdx + 1).findIndex((tok) => !tok.startsWith('-'))
+      let nextPosIdx = -1
+      for (let i = firstIdx + 1; i < head.length; i++) {
+        const tok = head[i]
+        if (globalFlagsWithValue.has(tok)) {
+          i++
+          continue
+        }
+        if (tok.startsWith('-')) continue
+        nextPosIdx = i
+        break
+      }
       if (first === 'entity') {
-        if (nextPositional >= 0 && entityVerbs.has(head[firstIdx + 1 + nextPositional])) {
+        if (nextPosIdx >= 0 && entityVerbs.has(head[nextPosIdx])) {
           head.splice(firstIdx, 1)
           return [...head, ...tail]
         }
